@@ -12,6 +12,9 @@ namespace Multiplayer.Client.Util;
 public static class VersionChecker
 {
     private static Release? latestContinuousRelease;
+    // Updated when our fork is rebased onto upstream. Custom commits are not
+    // comparable to upstream by hash or commit date.
+    private const string IncludedUpstreamCommit = "ddfccdb";
 
     public static void Init()
     {
@@ -22,8 +25,10 @@ public static class VersionChecker
                 if (IsContinuousRelease)
                 {
                     latestContinuousRelease = await GetLatestContinuousRelease();
+                    if (latestContinuousRelease != null)
+                        latestContinuousRelease.UpstreamAhead = await IsUpstreamAhead();
                     if (MpVersion.IsDebug) return;
-                    if (latestContinuousRelease is { IsInstalled: false } release)
+                    if (latestContinuousRelease is { UpstreamAhead: true } release)
                         Log.Warning($"Newer Multiplayer version is available at {release.html_url}");
                 }
             }
@@ -53,11 +58,29 @@ public static class VersionChecker
         return resp.FirstOrDefault(release => release.tag_name == "continuous");
     }
 
+    private static async Task<bool> IsUpstreamAhead()
+    {
+        var client = new RestClient("https://api.github.com/")
+            .AddDefaultHeader("Accept", "application/vnd.github+json")
+            .AddDefaultHeader("X-GitHub-Api-Version", "2022-11-28");
+        // Compare to the release tag itself, not its target branch, which can
+        // advance independently of the released artifact.
+        var comparison = await client.GetAsync<Comparison>(new RestRequest($"repos/rwmt/Multiplayer/compare/{IncludedUpstreamCommit}...continuous"));
+        return IsNewer(comparison?.status, comparison?.ahead_by ?? 0);
+    }
+
+    public static bool IsNewer(string? status, int aheadBy) => status == "ahead" && aheadBy > 0;
+    public class Comparison
+    {
+        public string status { get; set; } = string.Empty;
+        public int ahead_by { get; set; }
+    }
+
     public static void OpenNewVersionDialogIfApplicable()
     {
         if (MpVersion.IsDebug) return;
         var release = latestContinuousRelease;
-        if (!IsContinuousRelease || release is not { IsInstalled: false }) return;
+        if (!IsContinuousRelease || release is not { UpstreamAhead: true }) return;
         var dialog =
             new Dialog_MessageBox(
                 "A new version of Multiplayer is available. Update now for the latest features, improvements and bug fixes.",
@@ -75,6 +98,6 @@ public static class VersionChecker
         public string target_commitish { get; set; } = string.Empty;
         public string html_url { get; set; } = string.Empty;
 
-        public bool IsInstalled => MpVersion.GitHash != null && target_commitish.StartsWith(MpVersion.GitHash);
+        public bool UpstreamAhead { get; set; }
     }
 }
