@@ -1,3 +1,18 @@
+# Version 0.1.1: role abilities and ritual role selection
+
+Role ability calculations now run in the pawn's faction and explicitly use that
+faction's role activity state, avoiding a Mono-inlined unscoped check. The ritual
+role-selection list is rebuilt from the current ritual ideology and colony while
+it is drawn, then the previous static list is restored. This addresses a possible
+stale role-list problem; unrelated required participants have not been reproduced
+and need in-game testing. Ritual assignments are not filtered or rewritten.
+
+43 fixture checks pass on ARM64 and Rosetta, including the real ability tracker
+with another current faction and a role-list selection test. The fixture uses a
+headless game assembly copy and does not execute the full Unity ritual dialog.
+Previously cached abilities are rebuilt when pawn ability caches are invalidated;
+restart all players and check both newly appointed and existing roles.
+
 # Multiplayer Ideology Faction Fix 0.1.0
 
 Install the complete IdeologyFactionFix folder in Mods. Enable it after Multiplayer

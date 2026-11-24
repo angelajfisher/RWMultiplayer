@@ -11,7 +11,7 @@ public sealed class IdeologyFactionFixMod : Mod
     public IdeologyFactionFixMod(ModContentPack content) : base(content)
     {
         ApplyPatches();
-        Log.Message("[MP Ideology Faction Fix] v0.1.0: faction follower counts, role holders and map/faction tree history.");
+        Log.Message("[MP Ideology Faction Fix] v0.1.1: faction follower counts, role holders and map/faction tree history.");
     }
     public static void ApplyPatches() => new Harmony("angelajfisher.ideologyfactionfix").PatchAll(typeof(IdeologyFactionFixMod).Assembly);
 }

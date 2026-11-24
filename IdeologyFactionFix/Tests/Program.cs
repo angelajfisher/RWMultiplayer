@@ -79,6 +79,20 @@ static class Program
         var seq=role.ChosenPawns(); Set(fm,"ofPlayer",a); Check(seq.Single()==p3,"chosen-pawn iterator captures the scoped holder before the outer state is restored");
         var sa=data.Read(role,a); var sb=data.Read(role,b); sa.instance.abilities=new List<Ability>(); sb.instance.abilities=new List<Ability>();
         Check(!ReferenceEquals(role.AbilitiesFor(p1),role.AbilitiesFor(p3)),"role abilities are stored separately for each faction");
+        var ability = Empty<Ability>(); ability.def = Empty<AbilityDef>(); ability.def.defName="FixturePreachHealth"; sb.instance.abilities.Add(ability);
+        var tracker = new Pawn_AbilityTracker(p3); p3.abilities = tracker;
+        h.Patch(AccessTools.PropertyGetter(typeof(ModsConfig),nameof(ModsConfig.IdeologyActive)),prefix:new HarmonyMethod(typeof(Program),nameof(Valid)));
+        h.Patch(AccessTools.PropertyGetter(typeof(ModsConfig),nameof(ModsConfig.AnomalyActive)),prefix:new HarmonyMethod(typeof(Program),nameof(Disabled)));
+        sb.active=true; sa.active=false; Set(fm,"ofPlayer",a);
+        var actual = (List<Ability>)AccessTools.PropertyGetter(typeof(Pawn_AbilityTracker),nameof(Pawn_AbilityTracker.AllAbilitiesForReading)).Invoke(tracker,null);
+        Check(actual.Contains(ability),"pawn ability list includes its own faction's active role while another faction is current");
+        Check(RimWorld.Faction.OfPlayer==a && FactionContext.stack.Count==0,"ability tracker restores the prior faction context");
+        sa.active=true;
+        var unrelated=new Ideo { id=13 }; var foreignRole=new Precept_RoleSingle { ideo=unrelated,def=new PreceptDef() }; unrelated.cachedPossibleRoles.Add(foreignRole);
+        var ritual=Empty<Precept_Ritual>(); ritual.ideo=ideo;
+        var selector=AccessTools.Method(typeof(IdeologyFactionFixMod).Assembly.GetType("IdeologyFactionFix.RitualRoleSelection"),"ForRitual");
+        var choices=(List<Precept_Role>)selector.Invoke(null,new object[]{ritual,a});
+        Check(choices.Contains(role) && !choices.Contains(foreignRole),"ritual role selector uses current ritual ideology rather than stale unrelated roles");
         int count=data.roles.Count; var unused=Faction(33); using(RoleScope.Enter(role,unused,false)) { _=role.ChosenPawnSingle(); }
         Check(data.roles.Count==count,"read-only UI scope does not add persistent save state");
         int depth=FactionContext.stack.Count; var original=role.chosenPawn;
@@ -186,6 +200,7 @@ static class Program
         if(type==null)return true; __result=type; return false;
     }
     static bool Print(string text) { Console.WriteLine("GAME LOG: "+text); return false; }
+    static bool Disabled(ref bool __result) { __result=false; return false; }
     static bool Skip() => false;
     static bool Valid(ref bool __result) { __result=true; return false; }
     sealed class DummyConnection:ConnectionBase { protected override void SendRaw(byte[] raw,bool reliable=true){} protected override void OnClose(ServerDisconnectPacket? packet){} }
