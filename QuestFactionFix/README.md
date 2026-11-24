@@ -1,3 +1,38 @@
+# Version 0.3.8: old quest icons stay dismissed after rejoining
+
+The current save contained 21 old NewQuestLetter icons in the active stack,
+including completed and dismissed quests. Version 0.3.7 only hid spectators'
+notifications; joining a colony could still restore the host snapshot's old icons.
+
+- Historical/expired/dismissed offers and manually accepted offers no longer show
+  their old "quest available" icon. Newly auto-accepted quest announcements remain
+  visible. Quest outcome letters and genuine pending decisions keep their rules.
+- Closing a live quest-offer icon records a local UI preference by persistent world
+  ID, player faction and logical quest ID. Different letter IDs in a host snapshot
+  cannot resurrect it after reconnecting. The preference survives game restarts.
+- For an existing active-offer backlog (such as Mechanoid Transport), select
+  Options > Mod settings > Multiplayer Quest Faction Fix > **Dismiss current
+  quest-offer icons** once. These quests remain available in the quest tab.
+
+Preferences are stored in this mod's local settings, not multiplayer save data.
+Another colony/world and another player's computer have independent preferences.
+Simulation/catch-up removal does not write them. No letter IDs, archived letters,
+quest states or shared pending decisions are deleted by the presentation filter.
+Manual archive inspection still works. Dismissal does not reject the quest.
+Dismissals made before this version cannot be reconstructed from the host's save;
+close still-active icons once or use the bulk button. Spectator suppression remains.
+
+The UI uses hash lookups; writes happen only on actual local dismissals, once per
+bulk action. No new per-tick scans were added. Validation: 147 checks pass on each
+of ARM64 and Rosetta, including the installed ally-sharing integration, historical
+and live rejoin offers, logical IDs, world/faction isolation, one-click dismissal,
+archive opening, simulation guards and real local-settings serialization/reload.
+The native fixture uses a separate headless assembly copy and controlled UI bodies;
+full in-game confirmation after restarting is still needed.
+
+Install the same version on every player machine and restart. No core mod update
+or manual save edit is required.
+
 # Version 0.3.7: suppress spectator quest notifications
 
 Spectators do not see quest notification buttons or automatic quest popups,

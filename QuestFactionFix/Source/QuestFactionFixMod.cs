@@ -1,5 +1,6 @@
 using HarmonyLib;
 using Verse;
+using UnityEngine;
 
 namespace MultiplayerQuestFactionFix;
 
@@ -10,9 +11,19 @@ public sealed class QuestFactionFixMod : Mod
 	public QuestFactionFixMod(ModContentPack content)
 		: base(content)
 	{
+        QuestOfferNotices.Configure(GetSettings<QuestNotificationSettings>(),WriteSettings);
 		ApplyPatches();
-		Log.Message("[MP Quest Faction Fix] v0.3.7 loaded: faction quest routing; spectator quest notifications hidden.");
+		Log.Message("[MP Quest Faction Fix] v0.3.8 loaded: old quest icons hidden; local quest-offer dismissals survive rejoin.");
 	}
+
+    public override string SettingsCategory() => "Multiplayer Quest Faction Fix";
+    public override void DoSettingsWindowContents(Rect rect)
+    {
+        var listing=new Listing_Standard(); listing.Begin(rect);
+        listing.Label("Quest-offer icons dismissed here stay hidden after reconnecting. Quests remain available in the quest tab and history.");
+        if (listing.ButtonText("Dismiss current quest-offer icons")) QuestOfferNotices.DismissCurrent();
+        listing.End();
+    }
 
 	public static void ApplyPatches()
 	{

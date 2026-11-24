@@ -17,7 +17,14 @@ internal static class QuestSelectionPatch
 [HarmonyPatch(typeof(NewQuestLetter), nameof(NewQuestLetter.OpenLetter))]
 internal static class QuestOfferOpenPatch
 {
-    private static bool Prefix(NewQuestLetter __instance) => ActionableLetters.VisibleToViewer(__instance);
+    private static bool Prefix(NewQuestLetter __instance)
+    {
+        if (!QuestOwnership.Enabled) return true;
+        var viewer=MP.RealPlayerFaction;
+        // Archive inspection remains available even if the active icon was
+        // dismissed locally or became obsolete. Spectators still cannot open it.
+        return viewer != MP.game?.worldComp?.spectatorFaction && QuestOwnership.ShouldShow(__instance.quest,viewer);
+    }
 }
 
 // Stop before reward selection/pre-accept callbacks, not only at Quest.Accept.

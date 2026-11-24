@@ -38,6 +38,9 @@ public static class ActionableLetters
         // Pending decisions remain in shared simulation state. Suppress only
         // this viewer's presentation, including ownerless/public replayed offers.
         if (viewer != null && viewer == Multiplayer.Client.Multiplayer.game?.worldComp?.spectatorFaction) return false;
+        // Offer icons are informational, including ones restored from a host's
+        // old active-letter snapshot. Real pending choice letters are untouched.
+        if (letter is NewQuestLetter && (QuestOfferNotices.IsObsolete(quest) || QuestOfferNotices.IsDismissed(quest,viewer))) return false;
         // Ordinary quest-offer letters can open the same acceptance UI.
         if (letter is StandardLetter || letter is NewQuestLetter) return QuestOwnership.ShouldShow(quest, viewer);
         var owner = QuestOwnership.Owner(quest);
