@@ -18,6 +18,7 @@ public static class QuestOwnership
     {
         internal readonly List<MapParent> targets = new();
         internal readonly HashSet<MapParent> seen = new();
+        internal bool publicTradeRequest;
         internal void Add(MapParent target)
         {
             if (IsColonyFaction(target?.Faction) && seen.Add(target)) targets.Add(target);
@@ -31,7 +32,7 @@ public static class QuestOwnership
     }
     private static void Return(TargetBuffer buffer)
     {
-        buffer.targets.Clear(); buffer.seen.Clear();
+        buffer.targets.Clear(); buffer.seen.Clear(); buffer.publicTradeRequest = false;
         if (buffers.Count < 8) buffers.Push(buffer);
     }
     private static MapParent NoParent(QuestPart part) => null;
@@ -68,6 +69,10 @@ public static class QuestOwnership
         foreach (var part in parts)
         {
             if (part == null) continue;
+            // A trade request's settlement is the seller's destination, not a
+            // colony targeted by the quest. A player settlement there does not
+            // make the requesting player faction the owner.
+            if (part is QuestPart_InitiateTradeRequest) { buffer.publicTradeRequest = true; continue; }
             foreach (var target in part.QuestLookTargets)
                 if (target.HasWorldObject && target.WorldObject is MapParent parent) buffer.Add(parent);
         }
@@ -110,8 +115,9 @@ public static class QuestOwnership
         try { Gather(quest, buffer); foreach (var target in buffer.targets) yield return target; }
         finally { Return(buffer); }
     }
-    private static Faction OwnerFromTargets(Quest quest, List<MapParent> targets)
+    private static Faction OwnerFromTargets(Quest quest, TargetBuffer buffer)
     {
+        var targets = buffer.targets;
         Faction owner = null;
         foreach (var target in targets)
         {
@@ -119,6 +125,8 @@ public static class QuestOwnership
             owner = target.Faction;
         }
         if (owner != null) return owner;
+        // Override stale owner memories previously inferred from the requester.
+        if (buffer.publicTradeRequest || quest?.root?.defName == "TradeRequest") return null;
         var remembered = QuestOwnerMemory.Owner(quest);
         if (IsColonyFaction(remembered)) return remembered;
         var accepter = quest?.AccepterPawn?.Faction;
@@ -128,7 +136,7 @@ public static class QuestOwnership
     public static Faction Owner(Quest quest)
     {
         var buffer = Borrow();
-        try { Gather(quest, buffer); return OwnerFromTargets(quest, buffer.targets); }
+        try { Gather(quest, buffer); return OwnerFromTargets(quest, buffer); }
         finally { Return(buffer); }
     }
     public static KeyValuePair<Faction, Map> ResolveContext(Quest quest)
@@ -137,7 +145,7 @@ public static class QuestOwnership
         try
         {
             Gather(quest, buffer);
-            return new KeyValuePair<Faction, Map>(OwnerFromTargets(quest, buffer.targets), buffer.targets.Count == 0 ? null : buffer.targets[0].Map);
+            return new KeyValuePair<Faction, Map>(OwnerFromTargets(quest, buffer), buffer.targets.Count == 0 ? null : buffer.targets[0].Map);
         }
         finally { Return(buffer); }
     }
@@ -191,7 +199,7 @@ public static class QuestOwnership
         try
         {
             Gather(quest, buffer);
-            if (OwnerFromTargets(quest, buffer.targets) == null) return null;
+            if (OwnerFromTargets(quest, buffer) == null) return null;
             foreach (var target in buffer.targets)
             {
                 var map = target.Map;

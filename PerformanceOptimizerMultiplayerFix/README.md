@@ -1,0 +1,71 @@
+# Performance Optimizer Multiplayer Compatibility 0.1.0 (candidate)
+
+This is a narrow standalone compatibility addon. It prevents Performance
+Optimizer's single- and multi-holder ideology role `RecacheActivity` throttles
+from suppressing per-faction role refreshes in multifaction multiplayer. It
+checks the actual optional optimizer hook signatures and rebuilds their Harmony
+callers after patching to account for Mono inlining. Ordinary single-player and
+single-faction sessions retain optimizer throttling. Both participants must use
+identical builds and fully restart. This candidate has not been tested in a live
+multiplayer session and is not installed automatically.
+
+## Why
+
+The installed Performance Optimizer caches the last role refresh tick in a
+static dictionary keyed only by the shared precept object. Its 30-tick throttle
+allows the first faction's call and skips the second call. The separate ideology
+faction addon deliberately refreshes the same precept once per relevant faction.
+Therefore the optimizer key is missing faction identity and the warm-cache path
+can suppress another colony's role state update. Both single- and multi-holder
+variants use this pattern. Bypassing this throttle only in multifaction preserves
+all underlying game/other mod role logic, at the cost of this one throttle.
+
+The smoke fixture invokes actual installed Performance Optimizer Prefix methods
+and actual Harmony-wrapped game role refresh targets using a controlled body:
+9 checks pass separately under game Mono ARM64 and x86-64/Rosetta. It reproduces
+single precept warm-cache suppression; checks both guarded prefix registrations,
+multifaction bypass, single-faction throttle and re-entry into multifaction. A separate integration runs the existing 43 ideology-addon checks with the actual
+Performance Optimizer single-role prefix and this guard installed, on both Mono
+architectures. The fake ability used in the ability-list test is cleared before
+saving because it has no game DefDatabase or Unity verb. These fixtures do not
+simulate live join/catch-up, multiplayer networking or interactions with every
+other Harmony patch.
+
+## Why this is not a universal cache fix
+
+The installed optimizer contains many unrelated caches and throttles: mood,
+mental-break thresholds, sun glow, social mode, plant aging, job forbiddenness,
+quest lodging, rendering and more. Some return cached results, some skip original
+work, and some rewrite tick increments. Keys, invalidation, clocks and side effects
+vary. An arbitrary asynchronous host cache snapshot cannot safely service a
+synchronous client simulation query: it may arrive after the decision, omit an
+entry, use a different map/faction context, or carry a stale value. Syncing all
+entries also does not fix UI or other mods mutating simulation-visible caches.
+
+A meaningful replacement must treat each cache separately: classify simulation
+and UI use; define complete keys including faction/map and all mutable inputs;
+make cache lifetime and invalidation deterministic across same-tick state changes;
+restore cache state before any join/catch-up simulation; preserve original side
+effects and random draws; and validate actual mod interactions and identical
+host/client state over joins, saves, multiple maps, factions and game speeds.
+Host synchronization is only viable with explicit tick-boundary ordering,
+versioning and join snapshots, and is not automatically faster after bandwidth,
+serialization and stalls. Pure derived caches with complete deterministic keys
+may avoid networking entirely. Run live correctness tests and profiling before
+re-enabling a specific optimization.
+
+Existing MenuMultiplayerFix 1.5.9 optimizer bypasses remain necessary. This addon
+is not a replacement for those protections and removes none of them. Its role
+throttle guard intentionally does not assert a general solution to multiplayer
+cache determinism.
+
+## Existing menu fix review
+
+The installed main MenuMultiplayerFix 1.5.9 DLL has newer source than the
+workspace's TV-only project. Its optimizer work is event-driven or Harmony-hooked;
+startup reflection and IL rewrites are not per tick. Conduit compatibility uses
+precomputed definition relationships; portrait RNG isolation is per relevant
+portrait call. Some reflection remains in infrequent UI/command paths. No evidence
+from current captures establishes those as TPS bottlenecks; changing binaries or
+removing PO guards without the current original source and interaction tests would
+risk regressions. The TV extension was not changed. No Workshop content was copied.

@@ -13,7 +13,7 @@ public sealed class QuestFactionFixMod : Mod
 	{
         QuestOfferNotices.Configure(GetSettings<QuestNotificationSettings>(),WriteSettings);
 		ApplyPatches();
-		Log.Message("[MP Quest Faction Fix] v0.3.8 loaded: old quest icons hidden; local quest-offer dismissals survive rejoin.");
+		Log.Message("[MP Quest Faction Fix] v0.3.9 loaded: shared settlement requests and faction-scoped quest countdowns.");
 	}
 
     public override string SettingsCategory() => "Multiplayer Quest Faction Fix";

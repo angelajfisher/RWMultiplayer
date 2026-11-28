@@ -1,3 +1,18 @@
+# Version 0.3.9: shared trade offers and quest countdowns
+
+A trade-request destination is not automatically the quest owner when the
+settlement belongs to a player colony. Explicit colony targets still take
+precedence, and old incorrectly remembered trade owners are ignored. Private
+quest-part sidebar alerts and quest-expiry warnings follow colony visibility;
+public, ambiguous, multi-colony and shared participant alerts remain visible.
+Countdown alerts are local presentation; shared quest state is not modified.
+
+158 fixture checks passed on ARM64 and Rosetta including actual quest cached-alert
+hooks, saved stale owner, ally sharing and public quest behavior. A static audit
+found 95 vanilla alert classes that gather map or pawn lists, plus separate
+delayed-action and mod-defined alerts; this change does not claim all are scoped.
+These require individual ownership analysis and in-game validation.
+
 # Version 0.3.8: old quest icons stay dismissed after rejoining
 
 The current save contained 21 old NewQuestLetter icons in the active stack,
