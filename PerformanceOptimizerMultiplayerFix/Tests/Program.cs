@@ -35,6 +35,25 @@ static class Program
  static bool Body(){calls++;return false;}
  static bool LogMessage(string text){Console.WriteLine(text);return false;}
  static bool IsMultiplayer(){return true;}
+ static void TestPlantReloadRisk(TickManager ticks)
+ {
+  var optimization=AccessTools.TypeByName("PerformanceOptimizer.Optimization_Plant_TickLong");
+  var prefix=AccessTools.DeclaredMethod(optimization,"Prefix");
+  var plant=Empty<Plant>(); plant.def=Empty<ThingDef>(); plant.thingIDNumber=90901;
+  var definitions=AccessTools.Field(optimization,"throttledPlants").GetValue(null);
+  definitions.GetType().GetMethod("Add").Invoke(definitions,new object[]{plant.def});
+  var cache=(System.Collections.IDictionary)AccessTools.Field(optimization,"cachedResults").GetValue(null);
+  cache.Clear(); AccessTools.Field(optimization,"refreshRateStatic").SetValue(null,6000);
+  var tickField=AccessTools.Field(typeof(TickManager),"ticksGameInt");
+  tickField.SetValue(ticks,0);
+  Check((bool)prefix.Invoke(null,new object[]{plant}),"plant throttle records the existing peer's earlier tick");
+  tickField.SetValue(ticks,2000);
+  Check(!(bool)prefix.Invoke(null,new object[]{plant}),"existing peer skips a plant long tick while its throttle is warm");
+  cache.Clear();
+  Check((bool)prefix.Invoke(null,new object[]{plant}),"a peer with the same game state but a cold cache runs that same plant long tick");
+  Check((int)AccessTools.DeclaredMethod(optimization,"ThrottleRateInt").Invoke(null,new object[]{plant})==6000,"the cold-cache tick also uses the optimizer's longer time increment");
+  cache.Clear(); definitions.GetType().GetMethod("Clear").Invoke(definitions,null); tickField.SetValue(ticks,0);
+ }
  static void Main(string[] args)
  {
   Assembly.LoadFrom(args[0]);
@@ -43,6 +62,7 @@ static class Program
   MP.game=Empty<MultiplayerGame>(); MP.game.gameComp=new MultiplayerGameComp{multifaction=true}; MP.session=Empty<MultiplayerSession>(); MP.session.client=new Wire();
   var poMod=AccessTools.TypeByName("PerformanceOptimizer.PerformanceOptimizerMod");
   var tm=Empty<TickManager>();AccessTools.Field(poMod,"tickManager").SetValue(null,tm);
+  TestPlantReloadRisk(tm);
   var single=AccessTools.TypeByName("PerformanceOptimizer.Optimization_Precept_RoleSingle_RecacheActivity");
   var multi=AccessTools.TypeByName("PerformanceOptimizer.Optimization_Precept_RoleMulti_RecacheActivity");
   if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PO_COMPAT_TEST")))
