@@ -45,6 +45,32 @@ static class Program
   var tm=Empty<TickManager>();AccessTools.Field(poMod,"tickManager").SetValue(null,tm);
   var single=AccessTools.TypeByName("PerformanceOptimizer.Optimization_Precept_RoleSingle_RecacheActivity");
   var multi=AccessTools.TypeByName("PerformanceOptimizer.Optimization_Precept_RoleMulti_RecacheActivity");
+  if(!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("PO_COMPAT_TEST")))
+  {
+   Assembly.LoadFrom(Environment.GetEnvironmentVariable("PO_COMPAT_TEST"));
+   var compat=AccessTools.TypeByName("Multiplayer.Compat.PerformanceOptimizer");
+   var ctor=AccessTools.Constructor(compat,new[]{typeof(ModContentPack)});
+   bool ambiguous=false; try { AccessTools.DeclaredMethod("Multiplayer.Client.Autosaving:SaveGameToFile_Overwrite"); } catch(AmbiguousMatchException) { ambiguous=true; }
+   Check(ambiguous,"unpatched autosave lookup reproduces the compatibility initialization failure");
+   InitCompatibilityRepair.Install();
+   Check(Harmony.GetPatchInfo(ctor)?.Owners.Contains("angelajfisher.performanceoptimizer.init")==true,"actual compatibility constructor is transpiled");
+   ctor.Invoke(new object[]{null});
+   var snapshotType=typeof(GameDataSnapshot);
+   var target=AccessTools.DeclaredMethod(typeof(Autosaving),"SaveGameToFile_Overwrite",new[]{typeof(string),snapshotType});
+   var patches=Harmony.GetPatchInfo(target);
+   Check(patches!=null && patches.Prefixes.Any(p=>p.PatchMethod.Name=="PreSaveToFile") && patches.Postfixes.Any(p=>p.PatchMethod.Name=="PostSaveToFile"),"actual compatibility constructor installs autosave guards on the snapshot overload");
+   Check(Harmony.GetPatchInfo(AccessTools.Method(typeof(GameComponentUtility),"FinalizeInit"))?.Postfixes.Any(p=>p.PatchMethod.Name=="RefreshCachePrefix")==true,"cache reset after load is installed");
+   var settings=AccessTools.TypeByName("PerformanceOptimizer.PerformanceOptimizerSettings");
+   Check(Harmony.GetPatchInfo(AccessTools.DeclaredMethod(settings,"Initialize"))?.Postfixes.Any(p=>p.PatchMethod.Name=="PostPerformanceOptimizerInitialize")==true,"interface/simulation cache separation initializer is installed");
+   var throttleField=AccessTools.Field(settings,"throttles");
+   var fixtureThrottles=(System.Collections.IList)Activator.CreateInstance(throttleField.FieldType);
+   fixtureThrottles.Add(Activator.CreateInstance(single));
+   var forbidden=AccessTools.TypeByName("PerformanceOptimizer.Optimization_ForbidUtility_IsForbidden");
+   fixtureThrottles.Add(Activator.CreateInstance(forbidden));
+   throttleField.SetValue(null,fixtureThrottles);
+   AccessTools.DeclaredMethod(compat,"PostPerformanceOptimizerInitialize").Invoke(null,null);
+   Check(Harmony.GetPatchInfo(AccessTools.DeclaredMethod(forbidden,"Prefix"))?.Transpilers.Any(p=>p.PatchMethod.Name=="SeparateCachesTranspiler")==true,"actual compatibility initializer instruments optimizer simulation/interface cache access");
+  }
   TestType(single,typeof(Precept_RoleSingle),h,false);
   CompatibilityMod.Install();
   Check(Harmony.GetPatchInfo(AccessTools.Method(single,"Prefix"))?.Owners.Contains("angelajfisher.performanceoptimizer.roles")==true,"single-role optimizer prefix is guarded");

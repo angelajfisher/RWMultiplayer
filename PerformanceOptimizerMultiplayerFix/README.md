@@ -1,6 +1,10 @@
-# Performance Optimizer Multiplayer Compatibility 0.1.0 (candidate)
+# Performance Optimizer Multiplayer Compatibility 0.1.1 (candidate)
 
-This is a narrow standalone compatibility addon. It prevents Performance
+This is a narrow standalone compatibility addon. Load it after Multiplayer and before Multiplayer Compatibility on every peer. It repairs the ambiguous autosave lookup in Multiplayer Compatibility before that mod initializes, allowing its existing cache-separation and save/load hooks to install. It does not remove the independent MenuMultiplayerFix safeguards.
+
+The repair and role guards pass 15 isolated checks against the installed optimizer and compatibility assemblies under both ARM64 and Rosetta. A live game test is still required.
+
+This addon It prevents Performance
 Optimizer's single- and multi-holder ideology role `RecacheActivity` throttles
 from suppressing per-faction role refreshes in multifaction multiplayer. It
 checks the actual optional optimizer hook signatures and rebuilds their Harmony

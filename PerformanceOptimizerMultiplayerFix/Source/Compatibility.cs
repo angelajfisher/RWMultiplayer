@@ -12,6 +12,7 @@ public sealed class CompatibilityMod : Mod
 {
     public CompatibilityMod(ModContentPack content) : base(content)
     {
+        InitCompatibilityRepair.Install();
         LongEventHandler.ExecuteWhenFinished(() => Install());
     }
     public static void Install()
