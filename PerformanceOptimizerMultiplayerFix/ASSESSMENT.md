@@ -71,3 +71,23 @@ than a controlled speed experiment. Plant `TickLong` was only 15–20 ms over
 each capture. The profiler reports no skipped stages, so disabling the plant
 safeguard has little measured upside for this raid and a known rejoin risk.
 These elapsed times include profiler overhead, waits and other mods' patches.
+
+## 2026-11-28 detailed job and path captures
+
+In the 1x pair, the job driver's interval function accounted for 1082/1363 ms
+over 15 seconds (host/joiner), inside the larger job-interval total. Constant
+think-tree lookup accounted for 204/236 ms. In the faster pair, the driver
+interval cost fell to 82/85 ms, while path following consumed 2476/2510 ms
+inclusive. Instrumented collision, movement-percent and path-refresh checks
+accounted for only a small part of path-following time; these timings cannot
+identify the uninstrumented child, Harmony patches, waits, or instrumentation
+effects. The two captures occurred at different stages of an evolving raid.
+
+The 11:52 saved snapshot of map 1 contains 131 pawns with a current job: 77
+with JobDriver_Wait and 35 with JobDriver_Goto. This is a save-time snapshot,
+not a breakdown of time consumed by those jobs during the later captures. The
+wait driver's interval can invoke auto-attack behavior; the path follower can
+enter cells, handle doors, request paths, and update position. Do not infer a
+specific expensive operation from aggregate timings. Further work should
+attribute job actions by job/driver and subdivide path cell-entry/request work,
+without dropping or throttling simulation operations.
