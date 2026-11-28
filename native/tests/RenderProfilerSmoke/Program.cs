@@ -38,6 +38,17 @@ static class Program
                 Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "real simulation stage accepts timing hooks: " + root.Item1 + "." + root.Item2);
             }
         }
+        foreach (string pathTypeName in (string[])AccessTools.Field(type, "completePathTypes").GetValue(null))
+        {
+            var pathType = AccessTools.TypeByName(pathTypeName);
+            Check(pathType != null, "complete path profiling type exists: " + pathTypeName);
+            foreach (var method in pathType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
+            {
+                if (method.IsAbstract || method.ContainsGenericParameters || method.GetMethodBody() == null) continue;
+                Patch(stageHarmony, method);
+                Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "path method accepts timing hooks: " + method);
+            }
+        }
         stageHarmony.UnpatchAll(stageHarmony.Id);
         var session = new RenderTimingSession(2);
         AccessTools.Field(type, "session").SetValue(null, session);
@@ -80,11 +91,51 @@ static class Program
         Check(caught && counter.Exceptions == 1 && counter.AdvancedTicks == 2, "map timing preserves exceptions and records partial advancement explicitly");
         session.Stop(); failMap = false; component.Tick();
         Check(counter.Calls == 2, "disabled map timing does not collect data");
+        TestJobAttribution(type, session);
         captures.Clear();
         h.UnpatchAll(h.Id);
         Console.WriteLine("Render profiler smoke: " + checks + " checks passed");
     }
     static bool failMap;
+    static void TestJobAttribution(Type profiler, RenderTimingSession session)
+    {
+        T Empty<T>() => (T)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
+        var driver = Empty<Verse.AI.JobDriver_Wait>();
+        var job = Empty<Verse.AI.Job>(); var def = Empty<Verse.JobDef>(); def.defName = "FixtureJob"; job.def = def; driver.job = job;
+        var toil = Empty<Verse.AI.Toil>(); toil.tickIntervalAction = FixtureAction;
+        AccessTools.Field(typeof(Verse.AI.JobDriver), "toils").SetValue(driver, new List<Verse.AI.Toil> { toil });
+        AccessTools.Field(typeof(Verse.AI.JobDriver), "curToilIndex").SetValue(driver, 0);
+        var groups = (System.Collections.IDictionary)AccessTools.Field(profiler, "jobTimings").GetValue(null);
+        groups.Clear();
+        var begin = AccessTools.Method(profiler, "BeginJob"); var end = AccessTools.Method(profiler, "EndJob");
+        session.Start();
+        var arguments = new object[] { driver, null }; begin.Invoke(null, arguments);
+        var error = new InvalidOperationException("fixture exception");
+        Check(ReferenceEquals(end.Invoke(null, new[] { error, arguments[1] }), error), "job attribution preserves original exceptions");
+        Check(groups.Count == 1, "job attribution records the job and current action");
+        var key = groups.Keys.Cast<object>().First();
+        Check(key.ToString().Contains("FixtureAction"), "job attribution identifies the current interval action");
+        for (int i = 0; i < 260; i++)
+        {
+            job.def = Empty<Verse.JobDef>();
+            arguments[1] = null; begin.Invoke(null, arguments); end.Invoke(null, new[] { null, arguments[1] });
+        }
+        Check(groups.Count == 256 && (long)AccessTools.Field(profiler, "otherJobCalls").GetValue(null) > 0, "job attribution bounds its groups and accounts for overflow");
+        groups.Clear();
+        var jobHook = new Harmony("render-profile.job-attribution.smoke");
+        var jobMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.JobDriver), "DriverTickInterval");
+        jobHook.Patch(jobMethod, prefix: new HarmonyMethod(profiler, "BeginJob") { priority = Priority.First }, finalizer: new HarmonyMethod(profiler, "EndJob"));
+        jobHook.Patch(jobMethod, prefix: new HarmonyMethod(typeof(Program), nameof(SkipDriverBody)) { priority = Priority.Last });
+        driver.DriverTickInterval(1);
+        Check(groups.Count == 1, "actual Harmony-wrapped job interval records attribution");
+        jobHook.UnpatchAll(jobHook.Id);
+        int capturedCount = groups.Count;
+        session.Stop(); arguments[1] = null; begin.Invoke(null, arguments); end.Invoke(null, new[] { null, arguments[1] });
+        Check(groups.Count == capturedCount, "disabled job attribution records nothing");
+        groups.Clear();
+    }
+    static void FixtureAction(int delta) { }
+    static bool SkipDriverBody() => false;
     static bool MapBody(AsyncTimeComp __instance) { __instance.mapTicks++; if (failMap) throw new InvalidOperationException("map fixture"); return false; }
     [MethodImpl(MethodImplOptions.NoInlining)] static int Outer(int input, bool fail) => Inner(input, fail) + 1;
     [MethodImpl(MethodImplOptions.NoInlining)] static int Inner(int input, bool fail)

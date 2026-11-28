@@ -30,6 +30,20 @@ individual pawns or reliably attribute work to one mod. High-frequency hooks
 can substantially slow the game while recording.
 More detailed rows split job think-tree and driver work, and path-following
 collision, movement and path-refresh checks; inclusive rows overlap.
+All patchable methods declared by `Pawn_PathFollower` and `PathRequest` are
+also included, including getters. Missing, unpatchable, and capped methods are
+listed under coverage notes. This is not every downstream helper or worker
+thread, and method inlining may hide a call. The fine-grained hooks increase
+overhead, particularly during recording.
+
+The bounded job interval table groups inclusive elapsed time by job definition,
+driver type, last attached interval-action method and number of pre-actions.
+The measured time covers the entire driver interval, including pre-actions and
+Harmony patches; the displayed action is a label, not its individual elapsed
+time. Multi-cast delegates list only the final action. Up to 256 distinct groups
+are kept, with excess calls and timing reported separately. Attribution does
+not include pawn names. Labels reflect state at entry, which can change during
+the call.
 
 The map table records counter advances and achieved TPS over the capture window,
 plus accumulated elapsed time inside each map's Tick calls and milliseconds per
@@ -45,7 +59,7 @@ help identify unusual captures. Collection is bounded to 64 maps.
 These are main-thread elapsed times, including waits, not GPU timestamps or
 whole-process CPU percentages. Inclusive totals overlap; exclusive time subtracts
 only instrumented child calls. Worker-thread drawing is not timed. Frame data
-is bounded to 8,192 samples, method targets to 160, nesting to 128. Timing itself
+is bounded to 8,192 samples, method targets to 256, nesting to 128. Timing itself
 adds overhead, especially per-pawn calls. Other UI/simulation work and native/GPU
 work can be outside the covered stages. Full method-level GPU profiling would
 require separate graphics tooling.

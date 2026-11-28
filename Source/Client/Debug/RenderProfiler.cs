@@ -12,6 +12,7 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
+using Verse.AI;
 using Debug = UnityEngine.Debug;
 
 namespace Multiplayer.Client;
@@ -19,7 +20,7 @@ namespace Multiplayer.Client;
 public static class RenderProfiler
 {
     private const string HarmonyId = "rwmt.Multiplayer.render-profile";
-    private const int MaxTargets = 160, MaxFrames = 8192;
+    private const int MaxTargets = 256, MaxFrames = 8192;
     private static readonly (Type, string)[] roots = {
             (typeof(DynamicDrawManager), nameof(DynamicDrawManager.DrawDynamicThings)),
             (typeof(MapDrawer), nameof(MapDrawer.DrawMapMesh)),
@@ -51,6 +52,11 @@ public static class RenderProfiler
         ("Verse.AI.Pawn_PathFollower", "WillCollideWithPawnAt"),
         ("Verse.AI.Pawn_PathFollower", "TrySetMovePercent"),
         ("Verse.AI.Pawn_PathFollower", "NeedNewPath"),
+        ("Verse.AI.Pawn_PathFollower", "TryEnterNextPathCell"),
+        ("Verse.AI.Pawn_PathFollower", "SetupMoveIntoNextCell"),
+        ("Verse.AI.Pawn_PathFollower", "SetNewPathRequest"),
+        ("Verse.AI.Pawn_PathFollower", "CostToPayThisTick"),
+        ("Verse.PathRequest", "TryGetPath"),
         ("Verse.CellFinder", "TryFindBestPawnStandCell"),
         ("Verse.Pawn_HealthTracker", "HealthTick"),
         ("Verse.Pawn_HealthTracker", "HealthTickInterval"),
@@ -59,6 +65,7 @@ public static class RenderProfiler
         ("RimWorld.Plant", "TickInterval"),
         ("RimWorld.Planet.WorldPawns", "WorldPawnsTick")
     };
+    private static readonly string[] completePathTypes = { "Verse.AI.Pawn_PathFollower", "Verse.PathRequest" };
     private static readonly Dictionary<MethodBase, int> indices = new();
     private static readonly List<string> names = new();
     private static readonly List<string> coverage = new();
@@ -68,6 +75,45 @@ public static class RenderProfiler
     private static int frames, lastFrame = -1, samples;
     private static int mainThread;
     private static string metadata;
+    private const int MaxJobGroups = 256;
+    private readonly record struct JobGroup(JobDef Def, Type Driver, MethodInfo Action, int PreActions);
+    private struct JobTiming { internal long Calls, Elapsed, Max; }
+    private readonly struct JobToken(JobGroup key, long started, int epoch, bool valid)
+    {
+        internal readonly JobGroup Key = key;
+        internal readonly long Started = started;
+        internal readonly int Epoch = epoch;
+        internal readonly bool Valid = valid;
+    }
+    private static readonly Dictionary<JobGroup, JobTiming> jobTimings = new();
+    private static long otherJobCalls, otherJobTicks, jobAttributionErrors;
+    private static void BeginJob(JobDriver __instance, out JobToken __state)
+    {
+        __state = default;
+        if (!Active || System.Threading.Thread.CurrentThread.ManagedThreadId != mainThread) return;
+        try
+        {
+            int index = __instance.CurToilIndex;
+            var toils = __instance.toils;
+            var toil = toils != null && index >= 0 && index < toils.Count ? toils[index] : null;
+            var key = new JobGroup(__instance.job?.def, __instance.GetType(), toil?.tickIntervalAction?.Method, toil?.preTickIntervalActions?.Count ?? 0);
+            __state = new JobToken(key, Stopwatch.GetTimestamp(), captureEpoch, true);
+        }
+        catch { jobAttributionErrors++; }
+    }
+    private static Exception EndJob(Exception __exception, JobToken __state)
+    {
+        if (!Active || !__state.Valid || __state.Epoch != captureEpoch) return __exception;
+        long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - __state.Started);
+        if (!jobTimings.TryGetValue(__state.Key, out var value) && jobTimings.Count >= MaxJobGroups)
+        {
+            otherJobCalls++; otherJobTicks += elapsed;
+            return __exception;
+        }
+        value.Calls++; value.Elapsed += elapsed; value.Max = Math.Max(value.Max, elapsed);
+        jobTimings[__state.Key] = value;
+        return __exception;
+    }
     private sealed class MapCapture
     {
         internal AsyncTimeComp component;
@@ -148,6 +194,17 @@ public static class RenderProfiler
             if (found?.Length > 0) foreach (var method in found) targets.Add(method);
             else coverage.Add("Unavailable simulation stage: " + root.Item1 + "." + root.Item2);
         }
+        foreach (var name in completePathTypes)
+        {
+            var pathType = AccessTools.TypeByName(name);
+            if (pathType == null) { coverage.Add("Unavailable path type: " + name); continue; }
+            foreach (var method in pathType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                if (!method.IsAbstract && !method.ContainsGenericParameters && method.GetMethodBody() != null)
+                    targets.Add(method);
+                else coverage.Add("Path method not instrumented: " + method);
+            }
+        }
         // Only actual overrides, never shared empty base implementations.
         foreach (var pack in LoadedModManager.RunningModsListForReading)
         foreach (var asm in pack.assemblies.loadedAssemblies)
@@ -177,7 +234,7 @@ public static class RenderProfiler
                 harmony.Patch(target,
                     prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(Begin)) { priority = Priority.First },
                     finalizer: new HarmonyMethod(typeof(RenderProfiler), nameof(End)) { priority = Priority.Last });
-                names.Add(target.DeclaringType.Assembly.GetName().Name + " :: " + target.DeclaringType.FullName + "." + target.Name);
+                names.Add(target.DeclaringType.Assembly.GetName().Name + " :: " + target.DeclaringType.FullName + "." + target);
             }
             catch (Exception e)
             {
@@ -188,6 +245,9 @@ public static class RenderProfiler
         harmony.Patch(AccessTools.Method(typeof(AsyncTimeComp), nameof(AsyncTimeComp.Tick)),
             prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(BeginMap)) { priority = Priority.First },
             finalizer: new HarmonyMethod(typeof(RenderProfiler), nameof(EndMap)) { priority = Priority.Last });
+        harmony.Patch(AccessTools.DeclaredMethod(typeof(JobDriver), nameof(JobDriver.DriverTickInterval)),
+            prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(BeginJob)) { priority = Priority.First },
+            finalizer: new HarmonyMethod(typeof(RenderProfiler), nameof(EndJob)) { priority = Priority.Last });
         session = new RenderTimingSession(Math.Max(1, names.Count));
         var gui = AccessTools.Method(typeof(UIRoot_Play), "UIRootOnGUI");
         if (gui != null) harmony.Patch(gui, prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(OnGui)));
@@ -209,7 +269,7 @@ public static class RenderProfiler
     {
         if (session == null || Active) return;
         frames = samples = 0; lastFrame = -1;
-        mapCaptures.Clear(); captureEpoch++;
+        mapCaptures.Clear(); jobTimings.Clear(); otherJobCalls = otherJobTicks = jobAttributionErrors = 0; captureEpoch++;
         captureGame = Multiplayer.game;
         worldStart = captureGame?.asyncWorldTimeComp?.worldTicks ?? 0;
         timerStart = TickPatch.Timer;
@@ -278,6 +338,15 @@ public static class RenderProfiler
                 if (entry.stat.Calls == 0) continue;
                 report.AppendLine($"{entry.stat.Calls}\t{entry.stat.Exclusive * ms:F3}\t{entry.stat.Inclusive * ms:F3}\t{entry.stat.Exclusive * ms / Math.Max(1, frames):F3}\t{entry.stat.Max * ms:F3}\t{names[entry.i]}");
             }
+            report.AppendLine("\nJob interval attribution (inclusive; all maps; action is the last tick-interval delegate, not a separate timing; pre-actions also included):");
+            report.AppendLine("Calls\tInclusive ms\tMax call ms\tJob def :: Driver :: Last tick action :: Pre-actions");
+            foreach (var entry in jobTimings.OrderByDescending(p => p.Value.Elapsed))
+            {
+                var key = entry.Key; var val = entry.Value;
+                string action = key.Action == null ? "none" : (key.Action.DeclaringType?.FullName + "." + key.Action.Name);
+                report.AppendLine($"{val.Calls}\t{val.Elapsed * ms:F3}\t{val.Max * ms:F3}\t{key.Def?.defName ?? "none"} :: {key.Driver?.FullName ?? "none"} :: {action} :: {key.PreActions}");
+            }
+            report.AppendLine($"Other groups beyond {MaxJobGroups}: {otherJobCalls} calls, {otherJobTicks * ms:F3} ms; attribution errors: {jobAttributionErrors}");
             report.AppendLine("\nCoverage notes:");
             foreach (string note in coverage) report.AppendLine(note);
             Directory.CreateDirectory(Multiplayer.LogsDir);
