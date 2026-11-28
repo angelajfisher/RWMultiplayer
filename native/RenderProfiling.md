@@ -28,6 +28,8 @@ health and mind-state work, plant ticks, map post-ticks and world pawns. Method
 rows aggregate all maps and include Harmony patch costs; they cannot identify
 individual pawns or reliably attribute work to one mod. High-frequency hooks
 can substantially slow the game while recording.
+More detailed rows split job think-tree and driver work, and path-following
+collision, movement and path-refresh checks; inclusive rows overlap.
 
 The map table records counter advances and achieved TPS over the capture window,
 plus accumulated elapsed time inside each map's Tick calls and milliseconds per

@@ -59,3 +59,15 @@ The profiler's TickManagerUpdate scope also includes other work and waits and
 cannot identify a responsible mod or isolate the plant optimization. The
 next step is narrower, comparable tick-stage profiling on the heavy map before
 changing any safeguard.
+
+## 2026-11-28 detailed raid captures
+
+At effective 1x, both machines attributed roughly 1.7–1.8 seconds of each
+15-second capture to `JobTrackerTickInterval`; pawn interval totals include
+that time and must not be added to it. At effective 6x, the leading measured
+child stage was `PatherTick` at approximately 2.3 seconds per capture on each
+machine. The raid workload changed, so compare these as observations rather
+than a controlled speed experiment. Plant `TickLong` was only 15–20 ms over
+each capture. The profiler reports no skipped stages, so disabling the plant
+safeguard has little measured upside for this raid and a known rejoin risk.
+These elapsed times include profiler overhead, waits and other mods' patches.
