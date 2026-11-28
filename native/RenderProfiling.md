@@ -80,6 +80,12 @@ runtimes, using controlled methods: results, nested calls, exception propagation
 cleanup, worker-thread exclusion and stop behavior. These do not execute Unity
 rendering or full map simulation; the map test substitutes a controlled tick body.
 The first real capture also validates stage availability and hotkey/export.
+The smoke test additionally installs the complete profiler and verifies that
+the two independent job hooks and the GUI hotkey hook coexist. Its separate
+`native/tests/RenderProfilerSmoke/Fixture` project prepares a throwaway game
+assembly copy with Unity-only static initializers disabled for headless testing;
+it does not modify the installed game assembly. This validates registration,
+not the physical keyboard event or actual game rendering.
 
 An initial macOS sample of the live ARM64 game is in artifacts/render-profile-current.txt.
 Most observed busy main-thread frames were unlabelled managed JIT code. The

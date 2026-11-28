@@ -87,32 +87,35 @@ public static class RenderProfiler
     }
     private static readonly Dictionary<JobGroup, JobTiming> jobTimings = new();
     private static long otherJobCalls, otherJobTicks, jobAttributionErrors;
-    private static void BeginJob(JobDriver __instance, out JobToken __state)
+    private static class JobAttributionHooks
     {
-        __state = default;
-        if (!Active || System.Threading.Thread.CurrentThread.ManagedThreadId != mainThread) return;
-        try
+        internal static void BeginJob(JobDriver __instance, out JobToken __state)
         {
-            int index = __instance.CurToilIndex;
-            var toils = __instance.toils;
-            var toil = toils != null && index >= 0 && index < toils.Count ? toils[index] : null;
-            var key = new JobGroup(__instance.job?.def, __instance.GetType(), toil?.tickIntervalAction?.Method, toil?.preTickIntervalActions?.Count ?? 0);
-            __state = new JobToken(key, Stopwatch.GetTimestamp(), captureEpoch, true);
+            __state = default;
+            if (!Active || System.Threading.Thread.CurrentThread.ManagedThreadId != mainThread) return;
+            try
+            {
+                int index = __instance.CurToilIndex;
+                var toils = __instance.toils;
+                var toil = toils != null && index >= 0 && index < toils.Count ? toils[index] : null;
+                var key = new JobGroup(__instance.job?.def, __instance.GetType(), toil?.tickIntervalAction?.Method, toil?.preTickIntervalActions?.Count ?? 0);
+                __state = new JobToken(key, Stopwatch.GetTimestamp(), captureEpoch, true);
+            }
+            catch { jobAttributionErrors++; }
         }
-        catch { jobAttributionErrors++; }
-    }
-    private static Exception EndJob(Exception __exception, JobToken __state)
-    {
-        if (!Active || !__state.Valid || __state.Epoch != captureEpoch) return __exception;
-        long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - __state.Started);
-        if (!jobTimings.TryGetValue(__state.Key, out var value) && jobTimings.Count >= MaxJobGroups)
+        internal static Exception EndJob(Exception __exception, JobToken __state)
         {
-            otherJobCalls++; otherJobTicks += elapsed;
+            if (!Active || !__state.Valid || __state.Epoch != captureEpoch) return __exception;
+            long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - __state.Started);
+            if (!jobTimings.TryGetValue(__state.Key, out var value) && jobTimings.Count >= MaxJobGroups)
+            {
+                otherJobCalls++; otherJobTicks += elapsed;
+                return __exception;
+            }
+            value.Calls++; value.Elapsed += elapsed; value.Max = Math.Max(value.Max, elapsed);
+            jobTimings[__state.Key] = value;
             return __exception;
         }
-        value.Calls++; value.Elapsed += elapsed; value.Max = Math.Max(value.Max, elapsed);
-        jobTimings[__state.Key] = value;
-        return __exception;
     }
     private sealed class MapCapture
     {
@@ -246,8 +249,8 @@ public static class RenderProfiler
             prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(BeginMap)) { priority = Priority.First },
             finalizer: new HarmonyMethod(typeof(RenderProfiler), nameof(EndMap)) { priority = Priority.Last });
         harmony.Patch(AccessTools.DeclaredMethod(typeof(JobDriver), nameof(JobDriver.DriverTickInterval)),
-            prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(BeginJob)) { priority = Priority.First },
-            finalizer: new HarmonyMethod(typeof(RenderProfiler), nameof(EndJob)) { priority = Priority.Last });
+            prefix: new HarmonyMethod(typeof(JobAttributionHooks), nameof(JobAttributionHooks.BeginJob)) { priority = Priority.First },
+            finalizer: new HarmonyMethod(typeof(JobAttributionHooks), nameof(JobAttributionHooks.EndJob)) { priority = Priority.Last });
         session = new RenderTimingSession(Math.Max(1, names.Count));
         var gui = AccessTools.Method(typeof(UIRoot_Play), "UIRootOnGUI");
         if (gui != null) harmony.Patch(gui, prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(OnGui)));

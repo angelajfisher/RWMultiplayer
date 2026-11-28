@@ -94,6 +94,7 @@ static class Program
         TestJobAttribution(type, session);
         captures.Clear();
         h.UnpatchAll(h.Id);
+        TestFullInstall(type, indices);
         Console.WriteLine("Render profiler smoke: " + checks + " checks passed");
     }
     static bool failMap;
@@ -107,7 +108,8 @@ static class Program
         AccessTools.Field(typeof(Verse.AI.JobDriver), "curToilIndex").SetValue(driver, 0);
         var groups = (System.Collections.IDictionary)AccessTools.Field(profiler, "jobTimings").GetValue(null);
         groups.Clear();
-        var begin = AccessTools.Method(profiler, "BeginJob"); var end = AccessTools.Method(profiler, "EndJob");
+        var jobHooks = profiler.GetNestedType("JobAttributionHooks", BindingFlags.NonPublic);
+        var begin = AccessTools.Method(jobHooks, "BeginJob"); var end = AccessTools.Method(jobHooks, "EndJob");
         session.Start();
         var arguments = new object[] { driver, null }; begin.Invoke(null, arguments);
         var error = new InvalidOperationException("fixture exception");
@@ -124,7 +126,8 @@ static class Program
         groups.Clear();
         var jobHook = new Harmony("render-profile.job-attribution.smoke");
         var jobMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.JobDriver), "DriverTickInterval");
-        jobHook.Patch(jobMethod, prefix: new HarmonyMethod(profiler, "BeginJob") { priority = Priority.First }, finalizer: new HarmonyMethod(profiler, "EndJob"));
+        Patch(jobHook, jobMethod);
+        jobHook.Patch(jobMethod, prefix: new HarmonyMethod(jobHooks, "BeginJob") { priority = Priority.First }, finalizer: new HarmonyMethod(jobHooks, "EndJob"));
         jobHook.Patch(jobMethod, prefix: new HarmonyMethod(typeof(Program), nameof(SkipDriverBody)) { priority = Priority.Last });
         driver.DriverTickInterval(1);
         Check(groups.Count == 1, "actual Harmony-wrapped job interval records attribution");
@@ -136,6 +139,27 @@ static class Program
     }
     static void FixtureAction(int delta) { }
     static bool SkipDriverBody() => false;
+    static bool SkipLog(string text) { Console.WriteLine("fixture game log: " + text); return false; }
+    static void TestFullInstall(Type profiler, Dictionary<MethodBase, int> indices)
+    {
+        AccessTools.Field(profiler, "session").SetValue(null, null);
+        indices.Clear();
+        ((System.Collections.IList)AccessTools.Field(profiler, "names").GetValue(null)).Clear();
+        ((System.Collections.IList)AccessTools.Field(profiler, "coverage").GetValue(null)).Clear();
+        var logHook = new Harmony("render-profile.full-install-log.smoke");
+        foreach (var name in new[] { "Message", "Warning" })
+            logHook.Patch(AccessTools.Method(typeof(Verse.Log), name, new[] { typeof(string) }), prefix: new HarmonyMethod(typeof(Program), nameof(SkipLog)));
+        RenderProfiler.Install();
+        Check(AccessTools.Field(profiler, "session").GetValue(null) != null, "complete profiler installation succeeds with both job hooks present");
+        var jobMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.JobDriver), "DriverTickInterval");
+        var patches = Harmony.GetPatchInfo(jobMethod);
+        Check(patches?.Prefixes.Any(p => p.PatchMethod.Name == "Begin") == true && patches.Prefixes.Any(p => p.PatchMethod.Name == "BeginJob"), "complete installation keeps both independent job prefixes");
+        var gui = AccessTools.Method(typeof(RimWorld.UIRoot_Play), "UIRootOnGUI");
+        Check(Harmony.GetPatchInfo(gui)?.Prefixes.Any(p => p.PatchMethod.Name == "OnGui") == true, "complete installation registers the recording hotkey");
+        new Harmony("rwmt.Multiplayer.render-profile").UnpatchAll("rwmt.Multiplayer.render-profile");
+        logHook.UnpatchAll(logHook.Id);
+        AccessTools.Field(profiler, "session").SetValue(null, null);
+    }
     static bool MapBody(AsyncTimeComp __instance) { __instance.mapTicks++; if (failMap) throw new InvalidOperationException("map fixture"); return false; }
     [MethodImpl(MethodImplOptions.NoInlining)] static int Outer(int input, bool fail) => Inner(input, fail) + 1;
     [MethodImpl(MethodImplOptions.NoInlining)] static int Inner(int input, bool fail)
