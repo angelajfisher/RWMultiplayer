@@ -39,3 +39,23 @@ deterministic replacement and a controlled live comparison.
 The test's phase values and cache eviction are controlled inputs; it does not
 prove the exact observed game desync was this issue. No menu patch or runtime
 setting is changed by the test.
+
+## 2026-11-28 raid captures
+
+Both players ran ARM64 with server tracing off, after the 0.1.1 repair. The
+host log confirms optimizer compatibility initialized. Both pairs report
+Superfast because the profiler records the desired speed rather than the
+effective raid-imposed speed. The user confirmed the first pair was slowed
+to 1x by the raid; the second pair ran faster. The two capture pairs occurred
+at different times during an evolving fight, so their timings are not a
+controlled before/after benchmark.
+
+First pair: host/joiner map-1 TPS 18.50/18.11 and map-1 tick elapsed
+13.166/14.625 ms per tick. Second pair: 39.89/37.99 TPS and
+9.775/10.647 ms per tick. Map 6 measured 1.572/2.000 and 0.939/0.992
+ms per tick respectively. Both players were viewing map 1, with approximately
+130 pawns; elapsed tick timings include waits and profiler overhead.
+The profiler's TickManagerUpdate scope also includes other work and waits and
+cannot identify a responsible mod or isolate the plant optimization. The
+next step is narrower, comparable tick-stage profiling on the heavy map before
+changing any safeguard.
