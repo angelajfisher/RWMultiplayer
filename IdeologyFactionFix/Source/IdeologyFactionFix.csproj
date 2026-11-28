@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net48</TargetFramework><LangVersion>12</LangVersion><AssemblyName>IdeologyFactionFix</AssemblyName><Version>0.1.1</Version><PublicizeAsReferenceAssemblies>false</PublicizeAsReferenceAssemblies><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath></PropertyGroup>
+  <PropertyGroup><TargetFramework>net48</TargetFramework><LangVersion>12</LangVersion><AssemblyName>IdeologyFactionFix</AssemblyName><Version>0.1.2</Version><PublicizeAsReferenceAssemblies>false</PublicizeAsReferenceAssemblies><AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath></PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4850" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" />

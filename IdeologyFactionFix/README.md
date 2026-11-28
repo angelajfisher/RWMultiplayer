@@ -1,3 +1,7 @@
+# Version 0.1.2: preserve roles during reload
+
+Role activity is not recalculated while multiplayer saves and snapshots are being reconstructed, when follower lists may be incomplete. Normal role deactivation resumes after loading. Both players should use the same version.
+
 # Version 0.1.1: role abilities and ritual role selection
 
 Role ability calculations now run in the pawn's faction and explicitly use that

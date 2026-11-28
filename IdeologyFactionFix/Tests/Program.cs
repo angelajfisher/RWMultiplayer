@@ -88,6 +88,7 @@ static class Program
         Check(actual.Contains(ability),"pawn ability list includes its own faction's active role while another faction is current");
         Check(RimWorld.Faction.OfPlayer==a && FactionContext.stack.Count==0,"ability tracker restores the prior faction context");
         sa.active=true;
+        TestRoleLoadGuard(role,ideo,a,b,p1,p3,data,fm);
         var unrelated=new Ideo { id=13 }; var foreignRole=new Precept_RoleSingle { ideo=unrelated,def=new PreceptDef() }; unrelated.cachedPossibleRoles.Add(foreignRole);
         var ritual=Empty<Precept_Ritual>(); ritual.ideo=ideo;
         var selector=AccessTools.Method(typeof(IdeologyFactionFixMod).Assembly.GetType("IdeologyFactionFix.RitualRoleSelection"),"ForRitual");
@@ -148,6 +149,33 @@ static class Program
         Scribe.loader.ForceStop();
         Check(loaded.roles.Count==2 && loaded.Read(role,a).instance.pawn==data.Read(role,a).instance.pawn && loaded.Read(role,b).instance.pawn==data.Read(role,b).instance.pawn,"both role holders survive real Scribe cross-reference resolution and post-load initialization");
         Check(loaded.Read(role,a).instance.sourceRole==role && loaded.Read(role,b).instance.sourceRole==role,"loaded role instances retain their original synchronized precept identity");
+    }
+    static void TestRoleLoadGuard(Precept_RoleSingle role, Ideo ideo, Faction a, Faction b, Pawn pa, Pawn pb, IdeologyColonyData data, FactionManager fm)
+    {
+        var saved = new List<Pawn>(pawns);
+        var stateA = data.Read(role,a); var stateB = data.Read(role,b);
+        role.def.deactivationBelieverCount = 1;
+        pawns.RemoveAll(p => !ReferenceEquals(p,pa) && !ReferenceEquals(p,pb));
+        foreach (var mode in new[] { LoadSaveMode.LoadingVars, LoadSaveMode.ResolvingCrossRefs, LoadSaveMode.PostLoadInit })
+        {
+            Scribe.mode=mode;
+            role.RecacheActivity();
+            Check(stateA.active && stateB.active && ReferenceEquals(stateA.instance.pawn,pa) && ReferenceEquals(stateB.instance.pawn,pb), "partial follower count cannot remove either faction's role while "+mode);
+        }
+        Scribe.mode=LoadSaveMode.Inactive; MP.reloading=true;
+        role.RecacheActivity();
+        Check(stateA.active && stateB.active && ReferenceEquals(stateA.instance.pawn,pa),"multiplayer snapshot reload preserves active roles and holders");
+        MP.reloading=false; RoleLoadGuard.Begin();
+        try { role.RecacheActivity(); Check(stateB.active && ReferenceEquals(stateB.instance.pawn,pb),"full game-load lifecycle blocks premature refresh even outside Scribe phases"); }
+        finally { RoleLoadGuard.End(); }
+        // Remove the ideology from the tracker to avoid UI-only letters in the headless fixture.
+        a.ideos.IdeosMinorListForReading.Remove(ideo); b.ideos.IdeosMinorListForReading.Remove(ideo);
+        role.RecacheActivity();
+        Check(!stateA.active && !stateB.active && stateA.instance.pawn==null && stateB.instance.pawn==null,"a genuinely low follower count still deactivates roles after loading");
+        a.ideos.IdeosMinorListForReading.Add(ideo); b.ideos.IdeosMinorListForReading.Add(ideo);
+        pawns.Clear(); pawns.AddRange(saved); role.def.deactivationBelieverCount=0;
+        stateA.active=true; stateB.active=true; stateA.instance.pawn=pa; stateB.instance.pawn=pb;
+        Set(fm,"ofPlayer",a);
     }
     static void TestTreeHooks(Faction a,Faction b,Pawn pa,Pawn pb,Map ma,Map mb,Game game)
     {

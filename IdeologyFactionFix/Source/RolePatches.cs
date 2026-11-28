@@ -77,6 +77,7 @@ static class RefreshAllFactions
     [HarmonyPriority(Priority.First)]
     static bool Prefix(Precept_RoleSingle __instance)
     {
+        if (RoleLoadGuard.Rebuilding) return false;
         if (!ColonyScope.Enabled || RoleScope.IsCurrent(__instance) || IdeologyColonyData.Current == null) return true;
         var factions = Find.FactionManager.AllFactionsListForReading;
         var data = IdeologyColonyData.Current;
