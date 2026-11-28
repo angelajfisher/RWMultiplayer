@@ -33,6 +33,24 @@ public static class RenderProfiler
             (typeof(UIRoot_Play), nameof(UIRoot_Play.UIRootUpdate)),
             (typeof(TickManager), nameof(TickManager.TickManagerUpdate))
         };
+    // Selected simulation boundaries; these are aggregate timings across maps,
+    // not per-pawn timings. Nested rows overlap in the inclusive column.
+    private static readonly (string, string)[] simulationRoots = {
+        ("Verse.TickList", "Tick"),
+        ("Verse.Map", "MapPostTick"),
+        ("Verse.Pawn", "Tick"),
+        ("Verse.Pawn", "TickInterval"),
+        ("Verse.Pawn", "TickRare"),
+        ("Verse.AI.Pawn_JobTracker", "JobTrackerTick"),
+        ("Verse.AI.Pawn_JobTracker", "JobTrackerTickInterval"),
+        ("Verse.AI.Pawn_PathFollower", "PatherTick"),
+        ("Verse.Pawn_HealthTracker", "HealthTick"),
+        ("Verse.Pawn_HealthTracker", "HealthTickInterval"),
+        ("Verse.AI.Pawn_MindState", "MindStateTickInterval"),
+        ("RimWorld.Plant", "TickLong"),
+        ("RimWorld.Plant", "TickInterval"),
+        ("RimWorld.Planet.WorldPawns", "WorldPawnsTick")
+    };
     private static readonly Dictionary<MethodBase, int> indices = new();
     private static readonly List<string> names = new();
     private static readonly List<string> coverage = new();
@@ -47,7 +65,13 @@ public static class RenderProfiler
         internal AsyncTimeComp component;
         internal int firstTick;
         internal string speed;
+        internal string multiplier;
         internal readonly TickTimingCounter timing = new();
+    }
+    private static string ReadMultiplier(AsyncTimeComp component)
+    {
+        try { return component.ActualRateMultiplier(component.DesiredTimeSpeed).ToString("F2"); }
+        catch { return "N/A"; }
     }
     private readonly struct MapToken(MapCapture capture, int tick, long timestamp, int epoch)
     {
@@ -64,7 +88,7 @@ public static class RenderProfiler
         int id = component.map.uniqueID;
         if (!mapCaptures.TryGetValue(id, out var capture) && mapCaptures.Count < 64)
         {
-            capture = new MapCapture { component = component, firstTick = component.mapTicks, speed = component.DesiredTimeSpeed.ToString() };
+            capture = new MapCapture { component = component, firstTick = component.mapTicks, speed = component.DesiredTimeSpeed.ToString(), multiplier = ReadMultiplier(component) };
             mapCaptures.Add(id, capture);
         }
         return capture;
@@ -107,6 +131,14 @@ public static class RenderProfiler
                 .Where(m => m.Name == root.Item2 && !m.IsAbstract && !m.ContainsGenericParameters).ToArray();
             if (found?.Length > 0) foreach (var method in found) targets.Add(method);
             else coverage.Add("Unavailable stage: " + root.Item1.FullName + "." + root.Item2);
+        }
+        foreach (var root in simulationRoots)
+        {
+            var type = AccessTools.TypeByName(root.Item1);
+            var found = type?.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Where(m => m.Name == root.Item2 && !m.IsAbstract && !m.ContainsGenericParameters).ToArray();
+            if (found?.Length > 0) foreach (var method in found) targets.Add(method);
+            else coverage.Add("Unavailable simulation stage: " + root.Item1 + "." + root.Item2);
         }
         // Only actual overrides, never shared empty base implementations.
         foreach (var pack in LoadedModManager.RunningModsListForReading)
@@ -208,7 +240,7 @@ public static class RenderProfiler
             var report = new StringBuilder("RimWorld local rendering profile\n").AppendLine(metadata)
                 .AppendLine($"Duration: {seconds:F2}s; observed frames: {frames}; frame samples: {samples}")
                 .AppendLine("Main-thread elapsed timings (including waits), not GPU timestamps. Inclusive timings overlap; exclusive timings subtract instrumented child calls only.")
-                .AppendLine("Sampling covers selected stages and component hooks, not every renderer/mod method. Timers add overhead; compare captures with identical settings.")
+                .AppendLine("Sampling covers selected rendering and simulation stages, aggregated across maps, not every method. Timers add overhead; compare captures with identical settings.")
                 .AppendLine($"Dropped nesting samples: {session.Dropped}");
             if (frames > samples) report.AppendLine("Frame sample cap reached; frame-time statistics cover the first " + samples + " frames only.");
             if (samples > 0)
@@ -221,14 +253,14 @@ public static class RenderProfiler
             report.AppendLine($"\nSame game at end: {sameGame}; catch-up at end: {TickPatch.Simulating}");
             report.AppendLine($"Network timer delta: {(long)TickPatch.Timer - timerStart}; world tick delta: {(long)(captureGame?.asyncWorldTimeComp?.worldTicks ?? worldStart) - worldStart}");
             report.AppendLine("Map tick measurements (all maps; elapsed includes waits inside that map tick; no division of total simulation cost by just the viewed map):");
-            report.AppendLine("Map\tTick delta\tAchieved TPS\tTimed tick advances\tMap tick ms\tms/timed tick\tCalls\tNo advance\tResets\tExceptions\tSpeed start -> end");
+            report.AppendLine("Map\tTick delta\tAchieved TPS\tTimed tick advances\tMap tick ms\tms/timed tick\tCalls\tNo advance\tResets\tExceptions\tDesired speed start -> end\tEffective multiplier start -> end");
             foreach (var item in mapCaptures.OrderBy(p => p.Key))
             {
                 var value = item.Value; var timing = value.timing;
                 long delta = (long)value.component.mapTicks - value.firstTick;
                 double? rate = sameGame ? TickTimingCounter.Rate(value.firstTick, value.component.mapTicks, seconds) : null;
                 string perTick = timing.TimePerTick.HasValue && sameGame ? (timing.TimePerTick.Value * ms).ToString("F4") : "N/A";
-                report.AppendLine($"{item.Key}\t{delta}\t{(rate.HasValue ? rate.Value.ToString("F2") : "N/A")}\t{timing.AdvancedTicks}\t{timing.Elapsed * ms:F3}\t{perTick}\t{timing.Calls}\t{timing.NoAdvance}\t{timing.Resets}\t{timing.Exceptions}\t{value.speed} -> {value.component.DesiredTimeSpeed}");
+                report.AppendLine($"{item.Key}\t{delta}\t{(rate.HasValue ? rate.Value.ToString("F2") : "N/A")}\t{timing.AdvancedTicks}\t{timing.Elapsed * ms:F3}\t{perTick}\t{timing.Calls}\t{timing.NoAdvance}\t{timing.Resets}\t{timing.Exceptions}\t{value.speed} -> {value.component.DesiredTimeSpeed}\t{value.multiplier} -> {ReadMultiplier(value.component)}");
             }
             report.AppendLine();
             var stats = session.Snapshot();

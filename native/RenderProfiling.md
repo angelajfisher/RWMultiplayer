@@ -23,14 +23,20 @@ mod component drawing/OnGUI overrides. Missing/skipped targets and target-limit
 omissions are reported. A high-cost stage can guide a more focused follow-up;
 this does not measure every individual draw method or attribute all patch time
 to its patching mod (patch overhead on a root is included in that root's time).
+Selected simulation stages also cover pawn ticks and intervals, job, path,
+health and mind-state work, plant ticks, map post-ticks and world pawns. Method
+rows aggregate all maps and include Harmony patch costs; they cannot identify
+individual pawns or reliably attribute work to one mod. High-frequency hooks
+can substantially slow the game while recording.
 
 The map table records counter advances and achieved TPS over the capture window,
 plus accumulated elapsed time inside each map's Tick calls and milliseconds per
 measured tick advance. Each map is accounted separately; total simulation time
 is never divided by only the viewed map's ticks. Paused maps report zero TPS and
 N/A time per tick. Counter resets invalidate time-per-tick ratios; exceptions and
-calls without advancement are counted explicitly. Speed is recorded at both ends,
-not continuously. New maps observed mid-capture use the full capture window for
+calls without advancement are counted explicitly. Desired speed and the effective
+multiplier, including raid slowdown, are recorded at both ends, not continuously.
+New maps observed mid-capture use the full capture window for
 TPS, so their rate is understated. Catch-up/replay and world/network counter deltas
 help identify unusual captures. Collection is bounded to 64 maps.
 

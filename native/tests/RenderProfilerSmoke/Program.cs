@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
 using HarmonyLib;
@@ -22,6 +23,22 @@ static class Program
         var roots = ((ValueTuple<Type, string>[])AccessTools.Field(type, "roots").GetValue(null));
         foreach (var root in roots)
             Check(Array.Exists(root.Item1.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly), m => m.Name == root.Item2), "installed game stage exists: " + root.Item1.FullName + "." + root.Item2);
+        var simulationRoots = ((ValueTuple<string, string>[])AccessTools.Field(type, "simulationRoots").GetValue(null));
+        var stageHarmony = new Harmony("render-profile.simulation-stages.smoke");
+        foreach (var root in simulationRoots)
+        {
+            var stageType = AccessTools.TypeByName(root.Item1);
+            Check(stageType != null && Array.Exists(stageType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly), m => m.Name == root.Item2), "installed simulation stage exists: " + root.Item1 + "." + root.Item2);
+            // Plant's graphics initialization needs Unity; verify its methods exist,
+            // but leave actual hook installation for the in-game validation.
+            if (root.Item1 != "RimWorld.Plant")
+            {
+                var method = AccessTools.DeclaredMethod(stageType, root.Item2);
+                Patch(stageHarmony, method);
+                Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "real simulation stage accepts timing hooks: " + root.Item1 + "." + root.Item2);
+            }
+        }
+        stageHarmony.UnpatchAll(stageHarmony.Id);
         var session = new RenderTimingSession(2);
         AccessTools.Field(type, "session").SetValue(null, session);
         AccessTools.Field(type, "mainThread").SetValue(null, Thread.CurrentThread.ManagedThreadId);
