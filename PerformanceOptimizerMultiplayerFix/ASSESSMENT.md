@@ -91,3 +91,24 @@ enter cells, handle doors, request paths, and update position. Do not infer a
 specific expensive operation from aggregate timings. Further work should
 attribute job actions by job/driver and subdivide path cell-entry/request work,
 without dropping or throttling simulation operations.
+
+## 2026-11-28 job attribution and full path captures
+
+At 1x, the `Wait` job/`JobDriver_Wait`/last interval action group measured
+1126 ms on the host and 1274 ms on the joiner over 15 seconds, within driver
+interval totals of approximately 1.1/1.3 seconds. Group elapsed time includes
+the whole driver call and any Harmony patches, not just the labelled delegate.
+The other job groups were much smaller. The earlier raid save contains 33 pawns
+with the `Wait` job, all assigned `AssaultColony` and the same faction; this
+strongly suggests raiders are involved, but the saved state is not itself a
+timed attribution. Vanilla's wait interval can run auto-attack checks.
+
+At effective 6x, path following measured 2336/2363 ms inclusive, of which
+`TryEnterNextPathCell` covered 2143/2168 ms and its nested static
+`CostToMoveIntoCell` covered 1038/1047 ms, host/joiner. Do not add these nested
+times. Movement cost calls include stat lookup, path-grid calculation, terrain,
+buildings and other game/mod patches. Their individual costs have not been
+isolated. Both peers ran ARM, server tracing was disabled, and capture coverage
+notes and job-attribution error/overflow counters were empty/zero. Per-call
+instrumentation affects timings, and the 1x and 6x captures are not a
+controlled same-state comparison.
