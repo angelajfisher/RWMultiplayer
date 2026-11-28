@@ -112,3 +112,24 @@ isolated. Both peers ran ARM, server tracing was disabled, and capture coverage
 notes and job-attribution error/overflow counters were empty/zero. Per-call
 instrumentation affects timings, and the 1x and 6x captures are not a
 controlled same-state comparison.
+
+## Candidate: floating-animal movement
+
+The targeted 6x capture measured approximately 1120 ms in 2216 calls to
+`Pawn.TicksPerMove`, across all callers, nested under several paths. The static
+cell-cost method normally calls that speed calculation once. Vanilla Expanded
+Framework's `DisablePathCostForFloatingCreatures` postfix calls it again for a
+floating animal and may call it yet again for water-striding animals. Hovering
+support is enabled in the host settings, and map 1's saved raid has 17 sky eels
+whose definition includes VEF's floating component. Their exact contribution
+was not measured; the global difference between call counts cannot establish
+which calls or pawns are responsible.
+
+`TicksPerMove` calls `GetStatValue(MoveSpeed)` without a stat-cache lifetime.
+The VEF postfix and other Harmony patches execute around the vanilla movement
+calculation, and there is no verified guarantee that other patches cannot
+change state or rely on repeated evaluation between those calls. Reusing a
+result, even just during a cell-cost call, needs a guarded compatibility design
+and equivalence tests covering other patches, moving states, weather, health,
+reentrancy, joins and deterministic multiplayer. Do not install a memoization
+patch on the basis of the aggregate profile alone.
