@@ -30,6 +30,10 @@ individual pawns or reliably attribute work to one mod. High-frequency hooks
 can substantially slow the game while recording.
 More detailed rows split job think-tree and driver work, and path-following
 collision, movement and path-refresh checks; inclusive rows overlap.
+Selected raid hotspots additionally time wait-job auto-attack checks, pawn
+movement-speed calculations, path-grid cost, and position updates. A patch
+inventory identifies Harmony owners on these methods; it does not measure
+each patch independently. Inlining and calls from other threads may be missed.
 All patchable methods declared by `Pawn_PathFollower` and `PathRequest` are
 also included, including getters. Missing, unpatchable, and capped methods are
 listed under coverage notes. This is not every downstream helper or worker

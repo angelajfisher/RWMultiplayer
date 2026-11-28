@@ -48,6 +48,7 @@ public static class RenderProfiler
         ("Verse.AI.Pawn_JobTracker", "TryFindAndStartJob"),
         ("Verse.AI.Pawn_JobTracker", "CheckForJobOverride"),
         ("Verse.AI.JobDriver", "DriverTickInterval"),
+        ("Verse.AI.JobDriver_Wait", "CheckForAutoAttack"),
         ("Verse.AI.Pawn_PathFollower", "PatherTick"),
         ("Verse.AI.Pawn_PathFollower", "WillCollideWithPawnAt"),
         ("Verse.AI.Pawn_PathFollower", "TrySetMovePercent"),
@@ -57,6 +58,9 @@ public static class RenderProfiler
         ("Verse.AI.Pawn_PathFollower", "SetNewPathRequest"),
         ("Verse.AI.Pawn_PathFollower", "CostToPayThisTick"),
         ("Verse.PathRequest", "TryGetPath"),
+        ("Verse.Pawn", "TicksPerMove"),
+        ("Verse.AI.PathGrid", "CalculatedCostAt"),
+        ("Verse.Thing", "set_Position"),
         ("Verse.CellFinder", "TryFindBestPawnStandCell"),
         ("Verse.Pawn_HealthTracker", "HealthTick"),
         ("Verse.Pawn_HealthTracker", "HealthTickInterval"),
@@ -66,6 +70,16 @@ public static class RenderProfiler
         ("RimWorld.Planet.WorldPawns", "WorldPawnsTick")
     };
     private static readonly string[] completePathTypes = { "Verse.AI.Pawn_PathFollower", "Verse.PathRequest" };
+    private static readonly (string, string)[] patchAuditRoots = {
+        ("Verse.AI.JobDriver", "DriverTickInterval"),
+        ("Verse.AI.JobDriver_Wait", "CheckForAutoAttack"),
+        ("Verse.AI.Pawn_PathFollower", "PatherTick"),
+        ("Verse.AI.Pawn_PathFollower", "TryEnterNextPathCell"),
+        ("Verse.AI.Pawn_PathFollower", "CostToMoveIntoCell"),
+        ("Verse.Pawn", "TicksPerMove"),
+        ("Verse.AI.PathGrid", "CalculatedCostAt"),
+        ("Verse.Thing", "set_Position")
+    };
     private static readonly Dictionary<MethodBase, int> indices = new();
     private static readonly List<string> names = new();
     private static readonly List<string> coverage = new();
@@ -350,6 +364,22 @@ public static class RenderProfiler
                 report.AppendLine($"{val.Calls}\t{val.Elapsed * ms:F3}\t{val.Max * ms:F3}\t{key.Def?.defName ?? "none"} :: {key.Driver?.FullName ?? "none"} :: {action} :: {key.PreActions}");
             }
             report.AppendLine($"Other groups beyond {MaxJobGroups}: {otherJobCalls} calls, {otherJobTicks * ms:F3} ms; attribution errors: {jobAttributionErrors}");
+            report.AppendLine("\nHarmony patches on selected hotspots (excluding this profiler):");
+            foreach (var root in patchAuditRoots)
+            {
+                var type = AccessTools.TypeByName(root.Item1);
+                var methods = type?.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                    .Where(m => m.Name == root.Item2).ToArray();
+                if (methods == null || methods.Length == 0) { report.AppendLine(root.Item1 + "." + root.Item2 + ": unavailable"); continue; }
+                foreach (var method in methods)
+                {
+                    report.AppendLine(root.Item1 + "." + method);
+                    var info = Harmony.GetPatchInfo(method);
+                    if (info == null) continue;
+                    foreach (var patch in info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers).Where(p => p.owner != HarmonyId))
+                        report.AppendLine("  " + patch.owner + " :: " + patch.PatchMethod?.DeclaringType?.FullName + "." + patch.PatchMethod?.Name);
+                }
+            }
             report.AppendLine("\nCoverage notes:");
             foreach (string note in coverage) report.AppendLine(note);
             Directory.CreateDirectory(Multiplayer.LogsDir);
