@@ -4,6 +4,7 @@ using HarmonyLib;
 using Multiplayer.Client;
 using RimWorld;
 using Verse;
+using UnityEngine;
 using MP = Multiplayer.Client.Multiplayer;
 
 namespace PerformanceOptimizerMultiplayerFix;
@@ -13,7 +14,24 @@ public sealed class CompatibilityMod : Mod
     public CompatibilityMod(ModContentPack content) : base(content)
     {
         InitCompatibilityRepair.Install();
-        LongEventHandler.ExecuteWhenFinished(() => Install());
+        if (Multiplayer.API.MP.enabled)
+            Multiplayer.API.MP.RegisterSyncMethod(typeof(OptimizationControls), nameof(OptimizationControls.SetOptions));
+        LongEventHandler.ExecuteWhenFinished(() => { Install(); RaidOptimization.Install(); MovementOptimization.Install(); });
+    }
+    public override string SettingsCategory() => "Multiplayer Performance Compatibility";
+    public override void DoSettingsWindowContents(Rect rect)
+    {
+        var list = new Listing_Standard(); list.Begin(rect);
+        var settings = OptimizationControls.Current;
+        if (settings == null || MP.Client == null) list.Label("Load a multiplayer game to change the shared optimization settings.");
+        else
+        {
+            bool raid = settings.raidWait, movement = settings.movement;
+            list.CheckboxLabeled("Reduce assaulting raiders' wait-job target checks", ref raid, "Checks every 12 ticks instead of 4; may delay an automatic attack by up to 8 game ticks.");
+            list.CheckboxLabeled("Reuse repeated floating-animal movement calculations", ref movement, "Reuses a movement speed only within one cell-cost calculation.");
+            if (raid != settings.raidWait || movement != settings.movement) OptimizationControls.SetOptions(raid, movement);
+        }
+        list.End();
     }
     public static void Install()
     {

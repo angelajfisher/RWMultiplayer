@@ -1,17 +1,48 @@
-# Performance Optimizer Multiplayer Compatibility 0.1.1 (candidate)
+# Performance Optimizer Multiplayer Compatibility 0.2.0
 
 This is a narrow standalone compatibility addon. Load it after Multiplayer and before Multiplayer Compatibility on every peer. It repairs the ambiguous autosave lookup in Multiplayer Compatibility before that mod initializes, allowing its existing cache-separation and save/load hooks to install. It does not remove the independent MenuMultiplayerFix safeguards.
 
 The repair and role guards pass 15 isolated checks against the installed optimizer and compatibility assemblies under both ARM64 and Rosetta. A live game test is still required.
 
-This addon It prevents Performance
+This addon prevents Performance
 Optimizer's single- and multi-holder ideology role `RecacheActivity` throttles
 from suppressing per-faction role refreshes in multifaction multiplayer. It
 checks the actual optional optimizer hook signatures and rebuilds their Harmony
 callers after patching to account for Mono inlining. Ordinary single-player and
 single-faction sessions retain optimizer throttling. Both participants must use
-identical builds and fully restart. This candidate has not been tested in a live
-multiplayer session and is not installed automatically.
+identical builds and fully restart. The 0.2.0 optimization additions require live multiplayer validation.
+
+## Raid and floating movement optimizations
+
+Both changes apply only in multiplayer and default on for existing saves. Their
+independent controls are in Mod Settings → Multiplayer Performance Compatibility
+after loading the game. Settings are stored with the game and changes are sent
+as synchronized multiplayer commands; all peers must use the same version.
+
+* Assaulting non-player pawns in the ordinary Wait job check for an automatic
+  attack every 12 game ticks instead of 4. Job-start and stance checks, combat
+  wait jobs, player factions, and other duties retain the original behavior.
+  An automatic attack can be delayed by up to 8 additional game ticks.
+* When VEF calculates floating-animal movement, a matching speed from the same
+  nested cell-cost call can be reused. There is no cross-tick or cross-call cache.
+  A changed position/map, different pawn or direction, UI query, disabled setting,
+  unrecognized movement patch, changed IL, or excessive nesting causes a fallback
+  to the original calculation or disables the optimization. The reused call will
+  not repeat stat evaluation or any side effects in that second evaluation.
+
+The implementation is a candidate for live multiplayer testing. Back up the save
+before a comparison, restart both peers with the same mod and settings, check the
+log for installation failures, and compare one change at a time. If a desync or
+odd combat/movement occurs, disable the relevant shared control and restart from
+the backup. The existing MenuMultiplayerFix safeguards remain enabled.
+
+The current regression fixture passes 51 checks on each of ARM64 and Rosetta,
+including the actual game wait action, the installed VEF and doormat method
+patches, nested and disabled movement scopes, guard failures, and game-component
+save/load. It does not prove live multiplayer synchronization or measure TPS.
+If either peer logs that an optimization could not install, disable that shared
+option on all players before simulating: a different patch set on one peer can
+otherwise produce different results.
 
 ## Why
 
