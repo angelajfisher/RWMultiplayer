@@ -12,7 +12,6 @@ using RimWorld;
 using RimWorld.Planet;
 using UnityEngine;
 using Verse;
-using Verse.AI;
 using Debug = UnityEngine.Debug;
 
 namespace Multiplayer.Client;
@@ -22,63 +21,23 @@ public static class RenderProfiler
     private const string HarmonyId = "rwmt.Multiplayer.render-profile";
     private const int MaxTargets = 256, MaxFrames = 8192;
     private static readonly (Type, string)[] roots = {
-            (typeof(DynamicDrawManager), nameof(DynamicDrawManager.DrawDynamicThings)),
-            (typeof(MapDrawer), nameof(MapDrawer.DrawMapMesh)),
-            (typeof(MapDrawer), nameof(MapDrawer.MapMeshDrawerUpdate_First)),
-            (typeof(PawnRenderer), nameof(PawnRenderer.RenderPawnAt)),
-            (typeof(OverlayDrawer), nameof(OverlayDrawer.DrawAllOverlays)),
-            (typeof(DesignationManager), nameof(DesignationManager.DrawDesignations)),
-            (typeof(FleckManager), nameof(FleckManager.FleckManagerDraw)),
-            (typeof(WindowStack), nameof(WindowStack.WindowStackOnGUI)),
-            (typeof(MainButtonsRoot), nameof(MainButtonsRoot.MainButtonsOnGUI)),
-            (typeof(UIRoot_Play), nameof(UIRoot_Play.UIRootUpdate)),
-            (typeof(TickManager), nameof(TickManager.TickManagerUpdate))
-        };
-    // Selected simulation boundaries; these are aggregate timings across maps,
-    // not per-pawn timings. Nested rows overlap in the inclusive column.
-    private static readonly (string, string)[] simulationRoots = {
-        ("Verse.TickList", "Tick"),
-        ("Verse.Map", "MapPostTick"),
-        ("Verse.Pawn", "Tick"),
-        ("Verse.Pawn", "TickInterval"),
-        ("Verse.Pawn", "TickRare"),
-        ("Verse.AI.Pawn_JobTracker", "JobTrackerTick"),
-        ("Verse.AI.Pawn_JobTracker", "JobTrackerTickInterval"),
-        ("Verse.AI.Pawn_JobTracker", "DetermineNextConstantThinkTreeJob"),
-        ("Verse.AI.Pawn_JobTracker", "TryFindAndStartJob"),
-        ("Verse.AI.Pawn_JobTracker", "CheckForJobOverride"),
-        ("Verse.AI.JobDriver", "DriverTickInterval"),
-        ("Verse.AI.JobDriver_Wait", "CheckForAutoAttack"),
-        ("Verse.AI.Pawn_PathFollower", "PatherTick"),
-        ("Verse.AI.Pawn_PathFollower", "WillCollideWithPawnAt"),
-        ("Verse.AI.Pawn_PathFollower", "TrySetMovePercent"),
-        ("Verse.AI.Pawn_PathFollower", "NeedNewPath"),
-        ("Verse.AI.Pawn_PathFollower", "TryEnterNextPathCell"),
-        ("Verse.AI.Pawn_PathFollower", "SetupMoveIntoNextCell"),
-        ("Verse.AI.Pawn_PathFollower", "SetNewPathRequest"),
-        ("Verse.AI.Pawn_PathFollower", "CostToPayThisTick"),
-        ("Verse.PathRequest", "TryGetPath"),
-        ("Verse.Pawn", "TicksPerMove"),
-        ("Verse.AI.PathGrid", "CalculatedCostAt"),
-        ("Verse.Thing", "set_Position"),
-        ("Verse.CellFinder", "TryFindBestPawnStandCell"),
-        ("Verse.Pawn_HealthTracker", "HealthTick"),
-        ("Verse.Pawn_HealthTracker", "HealthTickInterval"),
-        ("Verse.AI.Pawn_MindState", "MindStateTickInterval"),
-        ("RimWorld.Plant", "TickLong"),
-        ("RimWorld.Plant", "TickInterval"),
-        ("RimWorld.Planet.WorldPawns", "WorldPawnsTick")
+        (typeof(DynamicDrawManager), nameof(DynamicDrawManager.DrawDynamicThings)),
+        (typeof(MapDrawer), nameof(MapDrawer.DrawMapMesh)),
+        (typeof(WindowStack), nameof(WindowStack.WindowStackOnGUI)),
+        (typeof(MainButtonsRoot), nameof(MainButtonsRoot.MainButtonsOnGUI)),
+        (typeof(UIRoot_Play), nameof(UIRoot_Play.UIRootUpdate)),
+        (typeof(TickManager), nameof(TickManager.TickManagerUpdate))
     };
-    private static readonly string[] completePathTypes = { "Verse.AI.Pawn_PathFollower", "Verse.PathRequest" };
-    private static readonly (string, string)[] patchAuditRoots = {
-        ("Verse.AI.JobDriver", "DriverTickInterval"),
-        ("Verse.AI.JobDriver_Wait", "CheckForAutoAttack"),
-        ("Verse.AI.Pawn_PathFollower", "PatherTick"),
-        ("Verse.AI.Pawn_PathFollower", "TryEnterNextPathCell"),
-        ("Verse.AI.Pawn_PathFollower", "CostToMoveIntoCell"),
-        ("Verse.Pawn", "TicksPerMove"),
-        ("Verse.AI.PathGrid", "CalculatedCostAt"),
-        ("Verse.Thing", "set_Position")
+    private static readonly (string, string)[] simulationRoots = {
+        ("Verse.Pawn_HealthTracker", "HealthTickInterval"),
+        ("Verse.ImmunityHandler", "ImmunityHandlerTickInterval"),
+        ("Verse.HediffSet", "HasNaturallyHealingInjury"),
+        ("Verse.HediffSet", "HasTendedAndHealingInjury")
+    };
+    private static readonly (string, string)[] healthRoots = {
+        ("Verse.Hediff", "TickInterval"),
+        ("Verse.Hediff_Injury", "TickInterval"),
+        ("Verse.HediffWithComps", "PostTickInterval")
     };
     private static readonly Dictionary<MethodBase, int> indices = new();
     private static readonly List<string> names = new();
@@ -89,45 +48,43 @@ public static class RenderProfiler
     private static int frames, lastFrame = -1, samples;
     private static int mainThread;
     private static string metadata;
-    private const int MaxJobGroups = 256;
-    private readonly record struct JobGroup(JobDef Def, Type Driver, MethodInfo Action, int PreActions);
-    private struct JobTiming { internal long Calls, Elapsed, Max; }
-    private readonly struct JobToken(JobGroup key, long started, int epoch, bool valid)
+    private const int MaxHealthGroups = 256;
+    private readonly record struct HealthGroup(HediffDef Def, Type RuntimeType, MethodBase Method);
+    private struct HealthTiming { internal long Calls, Elapsed, Max; }
+    private readonly struct HealthToken(HealthGroup key, long started, int epoch, bool valid)
     {
-        internal readonly JobGroup Key = key;
+        internal readonly HealthGroup Key = key;
         internal readonly long Started = started;
         internal readonly int Epoch = epoch;
         internal readonly bool Valid = valid;
     }
-    private static readonly Dictionary<JobGroup, JobTiming> jobTimings = new();
-    private static long otherJobCalls, otherJobTicks, jobAttributionErrors;
-    private static class JobAttributionHooks
+    private static readonly Dictionary<HealthGroup, HealthTiming> healthTimings = new();
+    private static long otherHealthCalls, otherHealthTicks, healthAttributionErrors;
+    // Separate declaring type gives this hook its own Harmony __state slot.
+    private static class HealthAttributionHooks
     {
-        internal static void BeginJob(JobDriver __instance, out JobToken __state)
+        internal static void BeginHealth(Hediff __instance, MethodBase __originalMethod, out HealthToken __state)
         {
             __state = default;
             if (!Active || System.Threading.Thread.CurrentThread.ManagedThreadId != mainThread) return;
             try
             {
-                int index = __instance.CurToilIndex;
-                var toils = __instance.toils;
-                var toil = toils != null && index >= 0 && index < toils.Count ? toils[index] : null;
-                var key = new JobGroup(__instance.job?.def, __instance.GetType(), toil?.tickIntervalAction?.Method, toil?.preTickIntervalActions?.Count ?? 0);
-                __state = new JobToken(key, Stopwatch.GetTimestamp(), captureEpoch, true);
+                var key = new HealthGroup(__instance.def, __instance.GetType(), __originalMethod);
+                __state = new HealthToken(key, Stopwatch.GetTimestamp(), captureEpoch, true);
             }
-            catch { jobAttributionErrors++; }
+            catch { healthAttributionErrors++; }
         }
-        internal static Exception EndJob(Exception __exception, JobToken __state)
+        internal static Exception EndHealth(Exception __exception, HealthToken __state)
         {
             if (!Active || !__state.Valid || __state.Epoch != captureEpoch) return __exception;
             long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - __state.Started);
-            if (!jobTimings.TryGetValue(__state.Key, out var value) && jobTimings.Count >= MaxJobGroups)
+            if (!healthTimings.TryGetValue(__state.Key, out var value) && healthTimings.Count >= MaxHealthGroups)
             {
-                otherJobCalls++; otherJobTicks += elapsed;
+                otherHealthCalls++; otherHealthTicks += elapsed;
                 return __exception;
             }
             value.Calls++; value.Elapsed += elapsed; value.Max = Math.Max(value.Max, elapsed);
-            jobTimings[__state.Key] = value;
+            healthTimings[__state.Key] = value;
             return __exception;
         }
     }
@@ -211,36 +168,6 @@ public static class RenderProfiler
             if (found?.Length > 0) foreach (var method in found) targets.Add(method);
             else coverage.Add("Unavailable simulation stage: " + root.Item1 + "." + root.Item2);
         }
-        foreach (var name in completePathTypes)
-        {
-            var pathType = AccessTools.TypeByName(name);
-            if (pathType == null) { coverage.Add("Unavailable path type: " + name); continue; }
-            foreach (var method in pathType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
-            {
-                if (!method.IsAbstract && !method.ContainsGenericParameters && method.GetMethodBody() != null)
-                    targets.Add(method);
-                else coverage.Add("Path method not instrumented: " + method);
-            }
-        }
-        // Only actual overrides, never shared empty base implementations.
-        foreach (var pack in LoadedModManager.RunningModsListForReading)
-        foreach (var asm in pack.assemblies.loadedAssemblies)
-        {
-            Type[] types;
-            try { types = asm.GetTypes(); }
-            catch (ReflectionTypeLoadException e) { types = e.Types.Where(t => t != null).ToArray(); coverage.Add("Partial type scan: " + asm.GetName().Name); }
-            catch { coverage.Add("Could not inspect assembly: " + asm.GetName().Name); continue; }
-            foreach (var type in types)
-            {
-                if (type.ContainsGenericParameters) continue;
-                string methodName = typeof(MapComponent).IsAssignableFrom(type) ? "MapComponentDraw" :
-                    typeof(GameComponent).IsAssignableFrom(type) ? "GameComponentOnGUI" :
-                    typeof(WorldComponent).IsAssignableFrom(type) ? "WorldComponentOnGUI" : null;
-                if (methodName == null) continue;
-                var method = AccessTools.DeclaredMethod(type, methodName, Type.EmptyTypes);
-                if (method != null && !method.IsAbstract) targets.Add(method);
-            }
-        }
         foreach (var target in targets.OrderBy(m => m.DeclaringType?.FullName).ThenBy(m => m.ToString()))
         {
             if (names.Count >= MaxTargets) { coverage.Add("Target limit reached; omitted: " + target); continue; }
@@ -262,9 +189,23 @@ public static class RenderProfiler
         harmony.Patch(AccessTools.Method(typeof(AsyncTimeComp), nameof(AsyncTimeComp.Tick)),
             prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(BeginMap)) { priority = Priority.First },
             finalizer: new HarmonyMethod(typeof(RenderProfiler), nameof(EndMap)) { priority = Priority.Last });
-        harmony.Patch(AccessTools.DeclaredMethod(typeof(JobDriver), nameof(JobDriver.DriverTickInterval)),
-            prefix: new HarmonyMethod(typeof(JobAttributionHooks), nameof(JobAttributionHooks.BeginJob)) { priority = Priority.First },
-            finalizer: new HarmonyMethod(typeof(JobAttributionHooks), nameof(JobAttributionHooks.EndJob)) { priority = Priority.Last });
+        foreach (var root in healthRoots)
+        {
+            var type = AccessTools.TypeByName(root.Item1);
+            var target = type == null ? null : AccessTools.DeclaredMethod(type, root.Item2, new[] { typeof(int) });
+            if (target == null) { coverage.Add("Unavailable health attribution stage: " + root.Item1 + "." + root.Item2); continue; }
+            try
+            {
+                harmony.Patch(target,
+                    prefix: new HarmonyMethod(typeof(HealthAttributionHooks), nameof(HealthAttributionHooks.BeginHealth)) { priority = Priority.First },
+                    finalizer: new HarmonyMethod(typeof(HealthAttributionHooks), nameof(HealthAttributionHooks.EndHealth)) { priority = Priority.Last });
+            }
+            catch (Exception e)
+            {
+                harmony.Unpatch(target, HarmonyPatchType.All, HarmonyId);
+                coverage.Add("Health attribution not instrumented: " + target + " (" + e.GetType().Name + ")");
+            }
+        }
         session = new RenderTimingSession(Math.Max(1, names.Count));
         var gui = AccessTools.Method(typeof(UIRoot_Play), "UIRootOnGUI");
         if (gui != null) harmony.Patch(gui, prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(OnGui)));
@@ -286,7 +227,7 @@ public static class RenderProfiler
     {
         if (session == null || Active) return;
         frames = samples = 0; lastFrame = -1;
-        mapCaptures.Clear(); jobTimings.Clear(); otherJobCalls = otherJobTicks = jobAttributionErrors = 0; captureEpoch++;
+        mapCaptures.Clear(); healthTimings.Clear(); otherHealthCalls = otherHealthTicks = healthAttributionErrors = 0; captureEpoch++;
         captureGame = Multiplayer.game;
         worldStart = captureGame?.asyncWorldTimeComp?.worldTicks ?? 0;
         timerStart = TickPatch.Timer;
@@ -325,7 +266,7 @@ public static class RenderProfiler
             var report = new StringBuilder("RimWorld local rendering profile\n").AppendLine(metadata)
                 .AppendLine($"Duration: {seconds:F2}s; observed frames: {frames}; frame samples: {samples}")
                 .AppendLine("Main-thread elapsed timings (including waits), not GPU timestamps. Inclusive timings overlap; exclusive timings subtract instrumented child calls only.")
-                .AppendLine("Sampling covers selected rendering and simulation stages, aggregated across maps, not every method. Timers add overhead; compare captures with identical settings.")
+                .AppendLine("Sampling covers selected rendering and health stages, aggregated across maps, not every method. Timers add overhead; compare captures with identical settings.")
                 .AppendLine($"Dropped nesting samples: {session.Dropped}");
             if (frames > samples) report.AppendLine("Frame sample cap reached; frame-time statistics cover the first " + samples + " frames only.");
             if (samples > 0)
@@ -355,31 +296,14 @@ public static class RenderProfiler
                 if (entry.stat.Calls == 0) continue;
                 report.AppendLine($"{entry.stat.Calls}\t{entry.stat.Exclusive * ms:F3}\t{entry.stat.Inclusive * ms:F3}\t{entry.stat.Exclusive * ms / Math.Max(1, frames):F3}\t{entry.stat.Max * ms:F3}\t{names[entry.i]}");
             }
-            report.AppendLine("\nJob interval attribution (inclusive; all maps; action is the last tick-interval delegate, not a separate timing; pre-actions also included):");
-            report.AppendLine("Calls\tInclusive ms\tMax call ms\tJob def :: Driver :: Last tick action :: Pre-actions");
-            foreach (var entry in jobTimings.OrderByDescending(p => p.Value.Elapsed))
+            report.AppendLine("\nHealth attribution (inclusive; all maps; nested base/override calls overlap):");
+            report.AppendLine("Calls\tInclusive ms\tMax call ms\tHediff def :: Runtime type :: Instrumented method");
+            foreach (var entry in healthTimings.OrderByDescending(p => p.Value.Elapsed))
             {
                 var key = entry.Key; var val = entry.Value;
-                string action = key.Action == null ? "none" : (key.Action.DeclaringType?.FullName + "." + key.Action.Name);
-                report.AppendLine($"{val.Calls}\t{val.Elapsed * ms:F3}\t{val.Max * ms:F3}\t{key.Def?.defName ?? "none"} :: {key.Driver?.FullName ?? "none"} :: {action} :: {key.PreActions}");
+                report.AppendLine($"{val.Calls}\t{val.Elapsed * ms:F3}\t{val.Max * ms:F3}\t{key.Def?.defName ?? "none"} :: {key.RuntimeType?.FullName ?? "none"} :: {key.Method?.DeclaringType?.FullName}.{key.Method?.Name}");
             }
-            report.AppendLine($"Other groups beyond {MaxJobGroups}: {otherJobCalls} calls, {otherJobTicks * ms:F3} ms; attribution errors: {jobAttributionErrors}");
-            report.AppendLine("\nHarmony patches on selected hotspots (excluding this profiler):");
-            foreach (var root in patchAuditRoots)
-            {
-                var type = AccessTools.TypeByName(root.Item1);
-                var methods = type?.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
-                    .Where(m => m.Name == root.Item2).ToArray();
-                if (methods == null || methods.Length == 0) { report.AppendLine(root.Item1 + "." + root.Item2 + ": unavailable"); continue; }
-                foreach (var method in methods)
-                {
-                    report.AppendLine(root.Item1 + "." + method);
-                    var info = Harmony.GetPatchInfo(method);
-                    if (info == null) continue;
-                    foreach (var patch in info.Prefixes.Concat(info.Postfixes).Concat(info.Transpilers).Concat(info.Finalizers).Where(p => p.owner != HarmonyId))
-                        report.AppendLine("  " + patch.owner + " :: " + patch.PatchMethod?.DeclaringType?.FullName + "." + patch.PatchMethod?.Name);
-                }
-            }
+            report.AppendLine($"Other groups beyond {MaxHealthGroups}: {otherHealthCalls} calls, {otherHealthTicks * ms:F3} ms; attribution errors: {healthAttributionErrors}");
             report.AppendLine("\nCoverage notes:");
             foreach (string note in coverage) report.AppendLine(note);
             Directory.CreateDirectory(Multiplayer.LogsDir);

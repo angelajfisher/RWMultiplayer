@@ -38,17 +38,6 @@ static class Program
                 Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "real simulation stage accepts timing hooks: " + root.Item1 + "." + root.Item2);
             }
         }
-        foreach (string pathTypeName in (string[])AccessTools.Field(type, "completePathTypes").GetValue(null))
-        {
-            var pathType = AccessTools.TypeByName(pathTypeName);
-            Check(pathType != null, "complete path profiling type exists: " + pathTypeName);
-            foreach (var method in pathType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly))
-            {
-                if (method.IsAbstract || method.ContainsGenericParameters || method.GetMethodBody() == null) continue;
-                Patch(stageHarmony, method);
-                Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "path method accepts timing hooks: " + method);
-            }
-        }
         stageHarmony.UnpatchAll(stageHarmony.Id);
         var session = new RenderTimingSession(2);
         AccessTools.Field(type, "session").SetValue(null, session);
@@ -91,54 +80,60 @@ static class Program
         Check(caught && counter.Exceptions == 1 && counter.AdvancedTicks == 2, "map timing preserves exceptions and records partial advancement explicitly");
         session.Stop(); failMap = false; component.Tick();
         Check(counter.Calls == 2, "disabled map timing does not collect data");
-        TestJobAttribution(type, session);
+        TestHealthAttribution(type, session);
         captures.Clear();
         h.UnpatchAll(h.Id);
         TestFullInstall(type, indices);
         Console.WriteLine("Render profiler smoke: " + checks + " checks passed");
     }
     static bool failMap;
-    static void TestJobAttribution(Type profiler, RenderTimingSession session)
+    static void TestHealthAttribution(Type profiler, RenderTimingSession session)
     {
         T Empty<T>() => (T)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
-        var driver = Empty<Verse.AI.JobDriver_Wait>();
-        var job = Empty<Verse.AI.Job>(); var def = Empty<Verse.JobDef>(); def.defName = "FixtureJob"; job.def = def; driver.job = job;
-        var toil = Empty<Verse.AI.Toil>(); toil.tickIntervalAction = FixtureAction;
-        AccessTools.Field(typeof(Verse.AI.JobDriver), "toils").SetValue(driver, new List<Verse.AI.Toil> { toil });
-        AccessTools.Field(typeof(Verse.AI.JobDriver), "curToilIndex").SetValue(driver, 0);
-        var groups = (System.Collections.IDictionary)AccessTools.Field(profiler, "jobTimings").GetValue(null);
-        groups.Clear();
-        var jobHooks = profiler.GetNestedType("JobAttributionHooks", BindingFlags.NonPublic);
-        var begin = AccessTools.Method(jobHooks, "BeginJob"); var end = AccessTools.Method(jobHooks, "EndJob");
+        var hediff = Empty<Verse.Hediff>(); var def = Empty<Verse.HediffDef>(); def.defName = "FixtureHediff"; hediff.def = def;
+        var groups = (System.Collections.IDictionary)AccessTools.Field(profiler, "healthTimings").GetValue(null); groups.Clear();
+        var hooks = profiler.GetNestedType("HealthAttributionHooks", BindingFlags.NonPublic);
+        var begin = AccessTools.Method(hooks, "BeginHealth"); var end = AccessTools.Method(hooks, "EndHealth");
+        var target = AccessTools.DeclaredMethod(typeof(Verse.Hediff), "TickInterval", new[] { typeof(int) });
         session.Start();
-        var arguments = new object[] { driver, null }; begin.Invoke(null, arguments);
+        var arguments = new object[] { hediff, target, null }; begin.Invoke(null, arguments);
         var error = new InvalidOperationException("fixture exception");
-        Check(ReferenceEquals(end.Invoke(null, new[] { error, arguments[1] }), error), "job attribution preserves original exceptions");
-        Check(groups.Count == 1, "job attribution records the job and current action");
+        Check(ReferenceEquals(end.Invoke(null, new[] { error, arguments[2] }), error), "health attribution preserves original exceptions");
+        Check(groups.Count == 1, "health attribution records the condition and method");
         var key = groups.Keys.Cast<object>().First();
-        Check(key.ToString().Contains("FixtureAction"), "job attribution identifies the current interval action");
+        Check(key.ToString().Contains("FixtureHediff"), "health attribution identifies the hediff definition");
         for (int i = 0; i < 260; i++)
         {
-            job.def = Empty<Verse.JobDef>();
-            arguments[1] = null; begin.Invoke(null, arguments); end.Invoke(null, new[] { null, arguments[1] });
+            hediff.def = Empty<Verse.HediffDef>();
+            arguments[2] = null; begin.Invoke(null, arguments); end.Invoke(null, new[] { null, arguments[2] });
         }
-        Check(groups.Count == 256 && (long)AccessTools.Field(profiler, "otherJobCalls").GetValue(null) > 0, "job attribution bounds its groups and accounts for overflow");
+        Check(groups.Count == 256 && (long)AccessTools.Field(profiler, "otherHealthCalls").GetValue(null) > 0, "health attribution bounds its groups and accounts for overflow");
         groups.Clear();
-        var jobHook = new Harmony("render-profile.job-attribution.smoke");
-        var jobMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.JobDriver), "DriverTickInterval");
-        Patch(jobHook, jobMethod);
-        jobHook.Patch(jobMethod, prefix: new HarmonyMethod(jobHooks, "BeginJob") { priority = Priority.First }, finalizer: new HarmonyMethod(jobHooks, "EndJob"));
-        jobHook.Patch(jobMethod, prefix: new HarmonyMethod(typeof(Program), nameof(SkipDriverBody)) { priority = Priority.Last });
-        driver.DriverTickInterval(1);
-        Check(groups.Count == 1, "actual Harmony-wrapped job interval records attribution");
-        jobHook.UnpatchAll(jobHook.Id);
+        var hook = new Harmony("render-profile.health-attribution.smoke");
+        // Regression: different __state types must coexist when hooks share a target.
+        Patch(hook, target);
+        hook.Patch(target, prefix: new HarmonyMethod(hooks, "BeginHealth") { priority = Priority.First }, finalizer: new HarmonyMethod(hooks, "EndHealth"));
+        hook.Patch(target, prefix: new HarmonyMethod(typeof(Program), nameof(SkipHediffBody)) { priority = Priority.Last });
+        hediff.TickInterval(1);
+        Check(groups.Count == 1, "actual Harmony-wrapped hediff records attribution alongside the generic hook");
+        hook.UnpatchAll(hook.Id);
         int capturedCount = groups.Count;
-        session.Stop(); arguments[1] = null; begin.Invoke(null, arguments); end.Invoke(null, new[] { null, arguments[1] });
-        Check(groups.Count == capturedCount, "disabled job attribution records nothing");
+        session.Stop(); arguments[2] = null; begin.Invoke(null, arguments); end.Invoke(null, new[] { null, arguments[2] });
+        Check(groups.Count == capturedCount, "disabled health attribution records nothing");
         groups.Clear();
+        var bench = new Harmony("render-profile.health-overhead.smoke");
+        bench.Patch(target, prefix: new HarmonyMethod(typeof(Program), nameof(SkipHediffBody)) { priority = Priority.Last });
+        for (int i = 0; i < 1000; i++) hediff.TickInterval(1);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 200000; i++) hediff.TickInterval(1);
+        watch.Stop(); long baseline = watch.ElapsedTicks;
+        bench.Patch(target, prefix: new HarmonyMethod(hooks, "BeginHealth") { priority = Priority.First }, finalizer: new HarmonyMethod(hooks, "EndHealth"));
+        for (int i = 0; i < 1000; i++) hediff.TickInterval(1);
+        watch.Restart(); for (int i = 0; i < 200000; i++) hediff.TickInterval(1); watch.Stop();
+        Console.WriteLine("BENCH: 200000 stubbed hediff calls: baseline " + baseline * 1000d / System.Diagnostics.Stopwatch.Frequency + " ms; profiler disabled " + watch.Elapsed.TotalMilliseconds + " ms (not an in-game benchmark)");
+        bench.UnpatchAll(bench.Id);
     }
-    static void FixtureAction(int delta) { }
-    static bool SkipDriverBody() => false;
+    static bool SkipHediffBody() => false;
     static bool SkipLog(string text) { Console.WriteLine("fixture game log: " + text); return false; }
     static void TestFullInstall(Type profiler, Dictionary<MethodBase, int> indices)
     {
@@ -150,10 +145,11 @@ static class Program
         foreach (var name in new[] { "Message", "Warning" })
             logHook.Patch(AccessTools.Method(typeof(Verse.Log), name, new[] { typeof(string) }), prefix: new HarmonyMethod(typeof(Program), nameof(SkipLog)));
         RenderProfiler.Install();
-        Check(AccessTools.Field(profiler, "session").GetValue(null) != null, "complete profiler installation succeeds with both job hooks present");
-        var jobMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.JobDriver), "DriverTickInterval");
-        var patches = Harmony.GetPatchInfo(jobMethod);
-        Check(patches?.Prefixes.Any(p => p.PatchMethod.Name == "Begin") == true && patches.Prefixes.Any(p => p.PatchMethod.Name == "BeginJob"), "complete installation keeps both independent job prefixes");
+        Check(AccessTools.Field(profiler, "session").GetValue(null) != null, "complete health profiler installation succeeds");
+        var healthMethod = AccessTools.DeclaredMethod(typeof(Verse.Hediff), "TickInterval", new[] { typeof(int) });
+        Check(Harmony.GetPatchInfo(healthMethod)?.Prefixes.Any(p => p.PatchMethod.Name == "BeginHealth") == true, "complete installation registers the hediff attribution hook");
+        var pathMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.Pawn_PathFollower), "PatherTick");
+        Check(Harmony.GetPatchInfo(pathMethod)?.Owners.Contains("rwmt.Multiplayer.render-profile") != true, "complete installation leaves old path instrumentation removed");
         var gui = AccessTools.Method(typeof(RimWorld.UIRoot_Play), "UIRootOnGUI");
         Check(Harmony.GetPatchInfo(gui)?.Prefixes.Any(p => p.PatchMethod.Name == "OnGui") == true, "complete installation registers the recording hotkey");
         new Harmony("rwmt.Multiplayer.render-profile").UnpatchAll("rwmt.Multiplayer.render-profile");
