@@ -330,7 +330,7 @@ public static class DeferredStackTracingImpl
     static DeferredStackTracingImpl()
     {
         // The macOS unwinder needs neither x86 instruction decoding nor GetRbp.
-        if (MacStackTracing.Selected) return;
+        if (!Native.IsMono || MacStackTracing.Selected) return;
 
         // All of this code assumes that the rbp pointer offset stays the same throughout the method invocations.
         // Mono is generally allowed to recompile code, which could cause issues for us, but GetRpb is annotated as

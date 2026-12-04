@@ -1,0 +1,17 @@
+PASS actual optimizer pipeline caches other-mod adjusted mood
+PASS actual cache reproduces stale mood before fix
+PASS MP simulation bypasses stale cache in existing patch chain
+PASS same-tick simulation recomputes mood and keeps other mod effect
+PASS simulation bypass leaves UI cache untouched
+PASS multiplayer UI retains caching
+PASS single-player retains caching
+PASS single-player cache refresh still works
+PASS MP cold cache needs no state and does not allocate entries
+PASS unrelated optimizer and other-mod hook registrations remain
+PASS rebuilt optimizer chain retains bypass
+PASS UI instant-mood cache restored exactly
+PASS simulation instant-mood cache updates retained
+PASS single-player instant-mood cache untouched
+PASS actual getter chain returns UI result while restoring simulation cache
+PASS exception propagates with instant cache restored
+ALL 16 CHECKS PASSED

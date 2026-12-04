@@ -11,9 +11,13 @@ public sealed class IdeologyFactionFixMod : Mod
     public IdeologyFactionFixMod(ModContentPack content) : base(content)
     {
         ApplyPatches();
-        Log.Message("[MP Ideology Faction Fix] v0.1.2: faction follower counts, role holders and map/faction tree history.");
+        Log.Message("[MP Ideology Faction Fix] v0.2.0: faction follower counts, role holders and map/faction tree history.");
     }
-    public static void ApplyPatches() => new Harmony("angelajfisher.ideologyfactionfix").PatchAll(typeof(IdeologyFactionFixMod).Assembly);
+    public static void ApplyPatches()
+    {
+        new Harmony("angelajfisher.ideologyfactionfix").PatchAll(typeof(IdeologyFactionFixMod).Assembly);
+        RoleTickOptimization.Install();
+    }
 }
 
 public static class ColonyScope
@@ -24,10 +28,23 @@ public static class ColonyScope
     public static int Count(Ideo ideo, Faction faction)
     {
         if (!IsColony(faction)) return 0;
+        if (ideo != null && Enabled && FollowerIndex.Current is { } index && index.TryCount(ideo, faction, out int indexed)) return indexed;
+        return CountUncached(ideo, faction);
+    }
+    public static int CountUncached(Ideo ideo, Faction faction)
+    {
+        if (!IsColony(faction)) return 0;
         int count = 0;
-        foreach (var p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive)
-            if (p.Faction == faction && p.RaceProps.Humanlike && p.HostFaction == null && !p.InCryptosleep && !p.IsSlave && !p.IsQuestLodger() && p.Ideo == ideo)
+        var pawns = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive;
+        for (int i = 0; i < pawns.Count; i++)
+        {
+            var p = pawns[i];
+            // Reject other ideologies before evaluating their eligibility,
+            // especially the mod-patched quest-lodger check. Counts remain
+            // fresh for every call, including changes during the same tick.
+            if (p.Faction == faction && p.Ideo == ideo && p.RaceProps.Humanlike && p.HostFaction == null && !p.InCryptosleep && !p.IsSlave && !p.IsQuestLodger())
                 count++;
+        }
         return count;
     }
 }
@@ -64,6 +81,26 @@ static class RefreshFollowerCount
         if (!ColonyScope.Enabled) return true;
         __result = ColonyScope.Count(__instance, Faction.OfPlayer);
         foreach (var role in __instance.RolesListForReading) role.RecacheActivity();
+        // Vanilla uses -1 to request a refresh from every IdeoTick. Our
+        // faction-specific getters do not consume this shared value, but we
+        // must clear that marker after a successful refresh. During loading,
+        // role refreshes are deliberately suppressed, so leave it pending.
+        if (!RoleLoadGuard.Rebuilding) __instance.colonistBelieverCountCached = 0;
         return false;
+    }
+}
+
+// Some vanilla notifications only refresh the currently scoped faction.
+// Recheck every ideology periodically as a deterministic safety net while
+// explicit vanilla recache requests still update roles immediately.
+[HarmonyPatch(typeof(Ideo), nameof(Ideo.IdeoTick))]
+static class PeriodicFollowerRefresh
+{
+    const int Interval = 60;
+    static void Postfix(Ideo __instance)
+    {
+        if (!ColonyScope.Enabled || RoleLoadGuard.Rebuilding || Find.TickManager == null) return;
+        int slot = ((__instance.id % Interval) + Interval) % Interval;
+        if (Find.TickManager.TicksGame % Interval == slot) __instance.RecacheColonistBelieverCount();
     }
 }

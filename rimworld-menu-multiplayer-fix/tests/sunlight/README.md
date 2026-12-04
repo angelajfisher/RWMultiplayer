@@ -1,0 +1,1 @@
+Run python3 run.py. Real PerformanceOptimizer cache hooks on controlled source; actual game target also patched by installer. Tests demonstrate cached failure and fixed freshness while retaining SP/UI caching and another lighting modifier.11 checks each ARM64/Rosetta. See stdout files. No live multiplayer/TPS claim.

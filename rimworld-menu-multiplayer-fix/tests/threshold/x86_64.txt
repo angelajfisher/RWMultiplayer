@@ -1,0 +1,12 @@
+PASS actual PO chain caches threshold including other-mod result
+PASS warm cache returns stale threshold
+PASS cold peer calculates different threshold at same tick
+PASS MP bypasses warm cache and preserves other-mod calculation
+PASS same-tick threshold change observed
+PASS MP creates no additional cache entry
+PASS single-player cache untouched by MP queries
+PASS single-player refresh still works
+PASS MP cold cache requires no state allocation
+PASS later wrapper rebuild preserves bypass
+PASS optimizer and other-mod registrations preserved
+ALL 11 CHECKS PASSED

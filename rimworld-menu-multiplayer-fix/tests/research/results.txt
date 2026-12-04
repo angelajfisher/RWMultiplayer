@@ -1,0 +1,4 @@
+PASS: actual installed Tech Advancing IL has exactly one notification, replaced successfully
+PASS: missing or duplicate notification calls rejected
+PASS: Harmony injection into actual Tech Advancing method on game Mono
+PASS: production shim suppresses MP letters and forwards SP letters

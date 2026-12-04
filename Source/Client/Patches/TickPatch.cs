@@ -113,7 +113,7 @@ namespace Multiplayer.Client
             RunCmds();
             if  (LongEventHandler.eventQueue.Count == 0)
             {
-                DoUpdate(out var worked);
+                DoUpdate(out var worked, allowPauseCatchup: true);
                 if (worked) workTicks++;
             }
 
@@ -190,7 +190,7 @@ namespace Multiplayer.Client
             return false;
         }
 
-        public static void DoUpdate(out bool worked)
+        public static void DoUpdate(out bool worked, bool allowPauseCatchup = false)
         {
             worked = false;
             updateTimer.Restart();
@@ -201,6 +201,24 @@ namespace Multiplayer.Client
                     return;
                 if (DoTick(ref worked))
                     return;
+            }
+
+            if (!allowPauseCatchup || !LocalPauseFeedback.CatchingUpToPause || Simulating || Multiplayer.IsReplay || !doSimulate) return;
+            int extraSteps = 0;
+            while (PauseCatchupBudget.CanStep(LocalPauseFeedback.CatchingUpToPause, Frozen,
+                       !ShouldHandle || LongEventHandler.eventQueue.Count > 0,
+                       Timer, tickUntil, extraSteps, updateTimer.ElapsedMilliseconds))
+            {
+                if (RunCmds()) return;
+                // A command may have applied the pause or changed the freeze state.
+                if (!PauseCatchupBudget.CanStep(LocalPauseFeedback.CatchingUpToPause, Frozen,
+                        !ShouldHandle || LongEventHandler.eventQueue.Count > 0,
+                        Timer, tickUntil, extraSteps, updateTimer.ElapsedMilliseconds)) return;
+                bool extraWorked = false;
+                bool stop = DoTick(ref extraWorked);
+                if (extraWorked) workTicks++;
+                extraSteps++;
+                if (stop) return;
             }
         }
 

@@ -8,6 +8,7 @@ using HarmonyLib;
 using IdeologyFactionFix;
 using Multiplayer.Client;
 using Multiplayer.Client.Comp;
+using Multiplayer.Client.AsyncTime;
 using Multiplayer.Common;
 using Multiplayer.Common.Networking.Packet;
 using RimWorld;
@@ -19,6 +20,8 @@ static class Program
 {
     static int checks;
     static bool failAssign;
+    static int pawnListReads;
+    static bool renderInterface;
     static Pawn[] removedHolders;
     static readonly List<Pawn> pawns = new();
     static T Empty<T>() => (T)FormatterServices.GetUninitializedObject(typeof(T));
@@ -61,6 +64,11 @@ static class Program
         IdeologyFactionFixMod.ApplyPatches();
         h.Patch(AccessTools.Method(typeof(Precept_RoleSingle),nameof(Precept_RoleSingle.Assign)),prefix:new HarmonyMethod(typeof(Program),nameof(MaybeThrow)){priority=Priority.Last});
         var ideo = new Ideo { id=12 }; a.ideos.IdeosMinorListForReading.Add(ideo); b.ideos.IdeosMinorListForReading.Add(ideo); var p1=Pawn(a,ideo,101); var p2=Pawn(a,ideo,102); var p3=Pawn(b,ideo,103);
+        TestFollowerRefreshCadence(game);
+        TestFollowerCountFreshness(a,b,ideo,p1);
+        TestRenderFollowerCounts(a,b,ideo,p1);
+        BenchmarkFollowerCounts(a,b,ideo);
+        TestRoleStateCountShortcuts(a,ideo,p1);
         Check(ideo.ColonistBelieverCountCached==2,"follower count excludes another colony's believer");
         Set(fm,"ofPlayer",b); Check(ideo.ColonistBelieverCountCached==1,"the same ideology has a distinct count for the other faction");
         Check(!ideo.ObligationsActive,"one believer does not activate minor-ideology obligations");
@@ -89,6 +97,7 @@ static class Program
         Check(RimWorld.Faction.OfPlayer==a && FactionContext.stack.Count==0,"ability tracker restores the prior faction context");
         sa.active=true;
         TestRoleLoadGuard(role,ideo,a,b,p1,p3,data,fm);
+        TestRoleTickCadence(role,a,b,data);
         var unrelated=new Ideo { id=13 }; var foreignRole=new Precept_RoleSingle { ideo=unrelated,def=new PreceptDef() }; unrelated.cachedPossibleRoles.Add(foreignRole);
         var ritual=Empty<Precept_Ritual>(); ritual.ideo=ideo;
         var selector=AccessTools.Method(typeof(IdeologyFactionFixMod).Assembly.GetType("IdeologyFactionFix.RitualRoleSelection"),"ForRitual");
@@ -214,7 +223,126 @@ static class Program
         Check(GC.CollectionCount(0)==collections && (!counterWorks || bytes<4096),"warm role reads require no gen0 collection (byte counter checked when supported)");
     }
     static bool Active(Precept_Role role) => (bool)AccessTools.PropertyGetter(typeof(Precept_Role),nameof(Precept_Role.Active)).Invoke(role,null);
-    static bool PawnList(ref List<Pawn> __result) { __result=pawns; return false; }
+    static void TestFollowerRefreshCadence(Game game)
+    {
+        var ideology = new Ideo { id = 33 };
+        Set(ideology, "colonistBelieverCountCached", -1);
+        RoleLoadGuard.Begin();
+        try { ideology.RecacheColonistBelieverCount(); Check((int)AccessTools.Field(typeof(Ideo),"colonistBelieverCountCached").GetValue(ideology) == -1, "loading leaves the first full role refresh pending"); }
+        finally { RoleLoadGuard.End(); }
+        int before = pawnListReads;
+        for (int tick = 0; tick < 120; tick++) { Set(Find.TickManager,"ticksGameInt",tick); ideology.IdeoTick(); }
+        int reads = pawnListReads - before;
+        Check(reads >= 2 && reads <= 4, "follower refresh runs initially and periodically instead of every world tick (reads=" + reads + ")");
+        Check((int)AccessTools.Field(typeof(Ideo),"colonistBelieverCountCached").GetValue(ideology) == 0, "refresh clears vanilla's uninitialized marker with a faction-independent value");
+        before = pawnListReads; ideology.RecacheColonistBelieverCount();
+        Check(pawnListReads == before + 1, "explicit follower refresh requests still execute immediately");
+        Set(Find.TickManager,"ticksGameInt",0);
+    }
+    static void TestRoleTickCadence(Precept_RoleSingle role, Faction a, Faction b, IdeologyColonyData data)
+    {
+        var original = PatchProcessor.GetOriginalInstructions(AccessTools.DeclaredMethod(typeof(Precept_Role),nameof(Precept_Role.Tick)));
+        var rewritten = RoleTickOptimization.Transpile(original).ToList();
+        Check(rewritten.Count(i => i.Calls(AccessTools.Method(typeof(RoleTickOptimization),nameof(RoleTickOptimization.Refresh)))) == 1 && rewritten.Any(i => i.Calls(AccessTools.DeclaredMethod(typeof(Precept),nameof(Precept.Tick)))), "role tick rewrite changes only the refresh call and keeps the base tick");
+        bool rejected = false;
+        try { RoleTickOptimization.Transpile(Array.Empty<CodeInstruction>()).ToList(); } catch (InvalidOperationException) { rejected = true; }
+        Check(rejected,"a changed role tick fails closed instead of silently changing unrelated behavior");
+        int before = pawnListReads;
+        AsyncWorldTimeComp.tickingWorld = true;
+        try
+        {
+            for (int tick=0;tick<120;tick++) { Set(Find.TickManager,"ticksGameInt",tick); role.Tick(); }
+            int reads = pawnListReads-before;
+            Check(reads > 0 && reads <= 8, "automatic world role refreshes are staggered rather than running every tick (reads="+reads+")");
+            Check(data.Read(role,a).instance.pawn != null && data.Read(role,b).instance.pawn != null, "staggered role refresh preserves each faction's holder");
+            before=pawnListReads; role.RecacheActivity();
+            Check(pawnListReads>before,"an explicit role refresh still executes immediately during a world tick");
+        }
+        finally { AsyncWorldTimeComp.tickingWorld=false; Set(Find.TickManager,"ticksGameInt",0); }
+        before=pawnListReads; role.Tick();
+        Check(pawnListReads>before,"role ticks outside multiplayer world simulation retain their original refresh");
+    }
+    static void TestFollowerCountFreshness(Faction a, Faction b, Ideo ideo, Pawn pawn)
+    {
+        int initial = ColonyScope.Count(ideo,a);
+        var other = new Ideo { id = 38 };
+        Set(pawn.ideo,"ideo",other);
+        Check(ColonyScope.Count(ideo,a)==initial-1 && ColonyScope.Count(other,a)==1, "follower counts reflect an ideology change immediately within the same tick");
+        Set(pawn.ideo,"ideo",ideo); Set(pawn,"factionInt",b);
+        Check(ColonyScope.Count(ideo,a)==initial-1 && ColonyScope.Count(ideo,b)==2, "follower counts reflect a faction change immediately within the same tick");
+        Set(pawn,"factionInt",a);
+        Check(ColonyScope.Count(ideo,a)==initial, "restoring the pawn restores the faction-specific count");
+    }
+    static bool RenderInterface(ref bool __result) { __result = renderInterface; return false; }
+    static void TestRenderFollowerCounts(Faction a, Faction b, Ideo ideo, Pawn pawn)
+    {
+        var harmony = new Harmony("ideology.test.renderinterface");
+        harmony.Patch(AccessTools.PropertyGetter(typeof(MP), nameof(MP.InInterface)), prefix:new HarmonyMethod(typeof(Program),nameof(RenderInterface)));
+        var other = new Ideo { id = 39 };
+        try
+        {
+            renderInterface=true;
+            int before=pawnListReads;
+            RenderFollowerCounts.Begin();
+            Check(RenderFollowerCounts.Read(ideo,a)==2 && RenderFollowerCounts.Read(ideo,a)==2 && pawnListReads==before+1, "render-scope reads share one scan per ideology and faction");
+            Check(RenderFollowerCounts.Read(ideo,b)==1 && pawnListReads==before+2, "render cache separates colony factions");
+            RenderFollowerCounts.Begin(); RenderFollowerCounts.End();
+            Check(RenderFollowerCounts.Read(ideo,a)==2 && pawnListReads==before+2, "nested render scopes preserve the outer cache");
+            Set(pawn.ideo,"ideo",other); renderInterface=false;
+            Check(RenderFollowerCounts.Read(ideo,a)==1 && pawnListReads==before+3, "simulation reads remain fresh even inside a render scope");
+            RenderFollowerCounts.Invalidate(); renderInterface=true;
+            Check(RenderFollowerCounts.Read(ideo,a)==1 && pawnListReads==before+4, "invalidated render reads see same-frame changes");
+            RenderFollowerCounts.End(); Set(pawn.ideo,"ideo",ideo);
+            RenderFollowerCounts.Begin();
+            Check(RenderFollowerCounts.Read(ideo,a)==2 && pawnListReads==before+5, "a later render scope starts with fresh counts");
+            RenderFollowerCounts.End();
+        }
+        finally { RenderFollowerCounts.End(); Set(pawn.ideo,"ideo",ideo); harmony.UnpatchAll(harmony.Id); }
+    }
+    static void BenchmarkFollowerCounts(Faction a, Faction b, Ideo ideo)
+    {
+        var before = new List<Pawn>(pawns); var other = new Ideo { id = 41 };
+        for (int i=0; i<150; i++) Pawn(i%2==0 ? a : b, i%5==0 ? ideo : other, 10000+i);
+        int Original(Ideo belief, Faction faction)
+        {
+            int n=0;
+            foreach (var p in PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive)
+                if (p.Faction == faction && p.RaceProps.Humanlike && p.HostFaction == null && !p.InCryptosleep && !p.IsSlave && !p.IsQuestLodger() && p.Ideo == belief) n++;
+            return n;
+        }
+        Check(Original(ideo,a)==ColonyScope.Count(ideo,a) && Original(other,b)==ColonyScope.Count(other,b), "reordered follower scan agrees with the previous eligibility rules");
+        const int iterations=2000; int sum=0; var watch=System.Diagnostics.Stopwatch.StartNew();
+        for(int i=0;i<iterations;i++) sum+=Original(ideo,a);
+        watch.Stop(); long original=watch.ElapsedMilliseconds; watch.Restart();
+        for(int i=0;i<iterations;i++) sum-=ColonyScope.Count(ideo,a);
+        watch.Stop();
+        Console.WriteLine("BENCH "+iterations+" mixed-ideology scans: previous="+original+" ms; reordered="+watch.ElapsedMilliseconds+" ms (headless fixture, not game TPS)");
+        Check(sum==0,"follower scan benchmark retains exact counts");
+        pawns.Clear(); pawns.AddRange(before);
+    }
+    static void TestRoleStateCountShortcuts(Faction faction, Ideo ideology, Pawn holder)
+    {
+        var definition = new PreceptDef { leaderRole=true, activationBelieverCount=3, deactivationBelieverCount=1 };
+        var role = new Precept_RoleSingle { ideo=ideology, def=definition };
+        role.chosenPawn = new IdeoRoleInstance(role);
+        int before = pawnListReads;
+        Check(new FactionRoleState(role,faction).active && pawnListReads==before, "leader role state requires no follower scan");
+        definition.leaderRole=false; definition.activationBelieverCount=0;
+        Check(new FactionRoleState(role,faction).active && pawnListReads==before, "zero activation threshold requires no follower scan");
+        definition.activationBelieverCount=-1;
+        Check(!new FactionRoleState(role,faction).active && pawnListReads==before, "inactive unassigned role with no activation threshold requires no scan");
+        definition.activationBelieverCount=3;
+        Check(!new FactionRoleState(role,faction).active && pawnListReads==before+1, "positive activation threshold still reads current followers");
+        definition.activationBelieverCount=-1; role.chosenPawn.pawn=holder; Set(role,"active",true);
+        Check(new FactionRoleState(role,faction).active && pawnListReads==before+2, "active held role still checks its deactivation threshold");
+        var second=new Ideo { id=999 }; Set(holder.ideo,"ideo",second);
+        Check(!new FactionRoleState(role,faction).active, "deactivation checks see follower changes immediately");
+        Set(holder.ideo,"ideo",ideology);
+        var data = IdeologyColonyData.Current; int savedStates = data.roles.Count; before = pawnListReads;
+        Check(role.ChosenPawns().SequenceEqual(new[] { holder }) && pawnListReads == before, "reading an unstored legacy role holder avoids follower enumeration");
+        Check(data.roles.Count == savedStates, "read-only role-holder enumeration does not create saved state");
+    }
+    static bool PawnList(ref List<Pawn> __result) { pawnListReads++; __result=pawns; return false; }
     static bool RemoveRoleBody(Ideo __instance, Precept precept)
     {
         removedHolders=((Precept_Role)precept).ChosenPawns().ToArray();

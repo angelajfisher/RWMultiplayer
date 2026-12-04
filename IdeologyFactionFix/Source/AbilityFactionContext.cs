@@ -15,7 +15,7 @@ static class AbilityFactionContext
     {
         if (!ColonyScope.Enabled || role is not Precept_RoleSingle single || IdeologyColonyData.Current == null) return role.Active;
         var faction = Faction.OfPlayer;
-        return ColonyScope.IsColony(faction) && (IdeologyColonyData.Current.Read(single,faction).active || DebugSettings.activateAllIdeoRoles);
+        return ColonyScope.IsColony(faction) && (IdeologyColonyData.Current.Read(single,faction,true).active || DebugSettings.activateAllIdeoRoles);
     }
     static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
     {

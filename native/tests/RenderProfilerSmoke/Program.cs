@@ -7,6 +7,7 @@ using System.Threading;
 using HarmonyLib;
 using Multiplayer.Client;
 using Multiplayer.Common;
+using Multiplayer.Common.Networking.Packet;
 
 static class Program
 {
@@ -33,9 +34,11 @@ static class Program
             // but leave actual hook installation for the in-game validation.
             if (root.Item1 != "RimWorld.Plant")
             {
-                var method = AccessTools.DeclaredMethod(stageType, root.Item2);
-                Patch(stageHarmony, method);
-                Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "real simulation stage accepts timing hooks: " + root.Item1 + "." + root.Item2);
+                foreach (var method in stageType.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly).Where(m => m.Name == root.Item2))
+                {
+                    Patch(stageHarmony, method);
+                    Check(Harmony.GetPatchInfo(method)?.Owners.Contains(stageHarmony.Id) == true, "real simulation stage accepts timing hooks: " + method);
+                }
             }
         }
         stageHarmony.UnpatchAll(stageHarmony.Id);
@@ -81,6 +84,7 @@ static class Program
         session.Stop(); failMap = false; component.Tick();
         Check(counter.Calls == 2, "disabled map timing does not collect data");
         TestHealthAttribution(type, session);
+        TestPauseLatency(type, session);
         captures.Clear();
         h.UnpatchAll(h.Id);
         TestFullInstall(type, indices);
@@ -134,6 +138,35 @@ static class Program
         bench.UnpatchAll(bench.Id);
     }
     static bool SkipHediffBody() => false;
+    static void TestPauseLatency(Type profiler, RenderTimingSession session)
+    {
+        T Empty<T>() => (T)System.Runtime.Serialization.FormatterServices.GetUninitializedObject(typeof(T));
+        var oldGame = Multiplayer.Client.Multiplayer.game; var oldSession = Multiplayer.Client.Multiplayer.session;
+        var game = Empty<MultiplayerGame>(); game.gameComp = new Multiplayer.Client.Comp.MultiplayerGameComp { timeControl = TimeControl.LowestWins };
+        var network = Empty<MultiplayerSession>(); network.playerId = 7;
+        Multiplayer.Client.Multiplayer.game = game; Multiplayer.Client.Multiplayer.session = network;
+        var hooks = profiler.GetNestedType("PauseLatencyHooks", BindingFlags.NonPublic);
+        var request = AccessTools.Method(hooks, "Request"); var applied = AccessTools.Method(hooks, "Applied");
+        AccessTools.Field(profiler, "pauseRequestAt").SetValue(null, 0L); AccessTools.Field(profiler, "pauseApplied").SetValue(null, 0);
+        session.Start(); request.Invoke(null, new object[] { TimeVote.Paused });
+        Check((long)AccessTools.Field(profiler, "pauseRequestAt").GetValue(null) != 0, "local pause request starts response timing");
+        var other = new ScheduledCommand(CommandType.TimeSpeedVote, 0, 0, 0, 8, new byte[5]);
+        applied.Invoke(null, new object[] { other });
+        Check((int)AccessTools.Field(profiler, "pauseApplied").GetValue(null) == 0, "other players' pause votes do not complete the sample");
+        var own = new ScheduledCommand(CommandType.TimeSpeedVote, 0, 0, 0, 7, new byte[5]);
+        applied.Invoke(null, new object[] { own });
+        Check((int)AccessTools.Field(profiler, "pauseApplied").GetValue(null) == 1 && (long)AccessTools.Field(profiler, "pauseRequestAt").GetValue(null) == 0, "local pause command completes the response sample");
+        session.Stop(); request.Invoke(null, new object[] { TimeVote.Paused });
+        Check((long)AccessTools.Field(profiler, "pauseRequestAt").GetValue(null) == 0, "disabled pause timing records nothing");
+        var connection = new PauseAckConnection(); AccessTools.PropertySetter(typeof(ConnectionBase), "State").Invoke(connection, new object[] { ConnectionStateEnum.ClientPlaying }); network.client = connection;
+        own.pauseBarrierId = 42; LocalPauseFeedback.Applied(own);
+        Check(connection.last == Packets.Client_PauseBarrier, "an applied pause sends its barrier acknowledgement");
+        var response = BinderOf.Identity<ClientPauseBarrierPacket>().Deserialize(connection.payload);
+        Check(response.id == 42 && !response.release, "the acknowledgement carries the scheduled barrier identifier");
+        connection.last = 0; own.pauseBarrierId = 0; LocalPauseFeedback.Applied(own);
+        Check(connection.last == 0, "commands without a live barrier send no acknowledgement");
+        Multiplayer.Client.Multiplayer.game = oldGame; Multiplayer.Client.Multiplayer.session = oldSession;
+    }
     static bool SkipLog(string text) { Console.WriteLine("fixture game log: " + text); return false; }
     static void TestFullInstall(Type profiler, Dictionary<MethodBase, int> indices)
     {
@@ -149,14 +182,23 @@ static class Program
         var healthMethod = AccessTools.DeclaredMethod(typeof(Verse.Hediff), "TickInterval", new[] { typeof(int) });
         Check(Harmony.GetPatchInfo(healthMethod)?.Prefixes.Any(p => p.PatchMethod.Name == "BeginHealth") == true, "complete installation registers the hediff attribution hook");
         var pathMethod = AccessTools.DeclaredMethod(typeof(Verse.AI.Pawn_PathFollower), "PatherTick");
-        Check(Harmony.GetPatchInfo(pathMethod)?.Owners.Contains("rwmt.Multiplayer.render-profile") != true, "complete installation leaves old path instrumentation removed");
+        Check(Harmony.GetPatchInfo(pathMethod)?.Owners.Contains("rwmt.Multiplayer.render-profile") == true, "complete installation registers the top-level path follower timer");
         var gui = AccessTools.Method(typeof(RimWorld.UIRoot_Play), "UIRootOnGUI");
         Check(Harmony.GetPatchInfo(gui)?.Prefixes.Any(p => p.PatchMethod.Name == "OnGui") == true, "complete installation registers the recording hotkey");
+        var sendVote = AccessTools.DeclaredMethod(typeof(Multiplayer.Client.AsyncTime.TimeControlPatch), "SendTimeVote", new[] { typeof(TimeVote) });
+        var applyVote = AccessTools.DeclaredMethod(typeof(Multiplayer.Client.AsyncTime.AsyncWorldTimeComp), "HandleTimeVote");
+        Check(Harmony.GetPatchInfo(sendVote)?.Prefixes.Any(p => p.PatchMethod.Name == "Request") == true && Harmony.GetPatchInfo(applyVote)?.Postfixes.Any(p => p.PatchMethod.Name == "Applied") == true, "complete installation registers both pause-latency hooks");
         new Harmony("rwmt.Multiplayer.render-profile").UnpatchAll("rwmt.Multiplayer.render-profile");
         logHook.UnpatchAll(logHook.Id);
         AccessTools.Field(profiler, "session").SetValue(null, null);
     }
     static bool MapBody(AsyncTimeComp __instance) { __instance.mapTicks++; if (failMap) throw new InvalidOperationException("map fixture"); return false; }
+    sealed class PauseAckConnection : ConnectionBase
+    {
+        public Packets last; public byte[] payload;
+        protected override void SendRaw(byte[] raw, bool reliable) { last = (Packets)(raw[0] & 0x3f); payload = raw.Skip(1).ToArray(); }
+        protected override void OnClose(ServerDisconnectPacket? goodbye) { }
+    }
     [MethodImpl(MethodImplOptions.NoInlining)] static int Outer(int input, bool fail) => Inner(input, fail) + 1;
     [MethodImpl(MethodImplOptions.NoInlining)] static int Inner(int input, bool fail)
     {

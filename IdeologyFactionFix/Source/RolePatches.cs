@@ -51,7 +51,7 @@ static class ScopedRolePawns
         if (!ColonyScope.Enabled || IdeologyColonyData.Current == null) return true;
         if (AllRoleHolders.depth > 0 && IdeologyColonyData.Current.Has(__instance)) { __result = IdeologyColonyData.Current.AllHolders(__instance).ToArray(); return false; }
         if (!ColonyScope.IsColony(Faction.OfPlayer)) { __result = Array.Empty<Pawn>(); return false; }
-        __result = IdeologyColonyData.Current.Read(__instance,Faction.OfPlayer).ChosenPawns();
+        __result = IdeologyColonyData.Current.ReadChosenPawns(__instance,Faction.OfPlayer);
         return false;
     }
 }
@@ -65,7 +65,7 @@ static class FactionRoleActive
         if (!ColonyScope.IsColony(Faction.OfPlayer)) { __result = false; return false; }
         var data = IdeologyColonyData.Current;
         if (data == null) return true;
-        __result = data.Read(single, Faction.OfPlayer).active || DebugSettings.activateAllIdeoRoles;
+        __result = data.Read(single, Faction.OfPlayer, true).active || DebugSettings.activateAllIdeoRoles;
         return false;
     }
 }

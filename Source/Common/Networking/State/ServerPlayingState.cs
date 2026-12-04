@@ -58,6 +58,10 @@ namespace Multiplayer.Common
                 Server.SendMapResponse(Player, currentMapId);
         }
 
+        [TypedPacketHandler]
+        public void HandlePauseBarrier(ClientPauseBarrierPacket packet) =>
+            Server.pauseBarriers.Handle(Player, packet.id, packet.release);
+
         public const int MaxChatMsgLength = 128;
 
         [TypedPacketHandler]

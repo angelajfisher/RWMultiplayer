@@ -238,10 +238,14 @@ public static class TimeControlPatch
             TickPatch.replayTimeSpeed = (TimeSpeed)vote;
 
         if (vote != CurTimeSpeedUI)
+        {
             if (Multiplayer.GameComp.IsLowestWins)
                 Multiplayer.Client.SendCommand(CommandType.TimeSpeedVote, ScheduledCommand.Global, (byte)vote, Tickable.TickableId);
             else
                 MpTimeControls.SendTimeChange(Tickable, (TimeSpeed)vote);
+            if (!Multiplayer.IsReplay && vote == TimeVote.Paused)
+                LocalPauseFeedback.Requested(Tickable.TickableId);
+        }
 
         if (Event.current.type == EventType.KeyDown)
             Event.current.Use();

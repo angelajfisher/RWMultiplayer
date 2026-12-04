@@ -14,6 +14,8 @@ namespace Multiplayer.Common
         public readonly int mapId = mapId;
         public readonly int playerId = playerId;
         public readonly byte[] data = data;
+        // Live transport metadata only; deliberately excluded from saved commands.
+        public int pauseBarrierId;
 
         public override string ToString() =>
             $"Cmd: {type}, faction: {factionId}, map: {mapId}, ticks: {ticks}, player: {playerId}";

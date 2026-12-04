@@ -42,8 +42,14 @@ public class PacketTest
             factionId = 1,
             mapId = 2,
             playerId = 3,
+            pauseBarrierId = 987,
             data = [42]
         };
+
+        yield return new ClientPauseBarrierPacket(987, false);
+        yield return new ClientPauseBarrierPacket(987, true);
+        yield return new ServerPauseBarrierPacket(987, true, "Alice, Bob");
+        yield return new ServerPauseBarrierPacket(0, false, "");
 
         yield return new ServerCommandPacket
         {

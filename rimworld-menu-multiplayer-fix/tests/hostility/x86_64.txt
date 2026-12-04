@@ -1,0 +1,6 @@
+PASS optimizer allows first single-player check
+PASS optimizer throttles repeated single-player check
+PASS actual hostility job giver wrapper rebuilt
+PASS multiplayer checks always run without cache writes
+PASS single-player throttling retained after multiplayer calls
+ALL 5 CHECKS PASSED

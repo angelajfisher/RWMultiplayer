@@ -138,6 +138,7 @@ namespace Multiplayer.Client
             dataSnapshot.MapCmds.GetOrAddNew(cmd.mapId).Add(cmd);
 
             if (Current.ProgramState != ProgramState.Playing) return;
+            LocalPauseFeedback.Received(cmd);
 
             // Minimal code impact fix for #733. Having all the commands be added to a single queue gets rid of the
             // out-of-order execution problem.

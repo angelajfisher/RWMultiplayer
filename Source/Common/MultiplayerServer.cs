@@ -36,6 +36,7 @@ namespace Multiplayer.Common
 
         public WorldData worldData;
         public FreezeManager freezeManager;
+        public PauseBarrierManager pauseBarriers;
         public CommandHandler commands;
         public ChatCommandManager chatCmdManager;
         public PlayerManager playerManager;
@@ -87,6 +88,7 @@ namespace Multiplayer.Common
 
             worldData = new WorldData(this);
             freezeManager = new FreezeManager(this);
+            pauseBarriers = new PauseBarrierManager(this);
             commands = new CommandHandler(this);
             chatCmdManager = new ChatCommandManager(this);
             playerManager = new PlayerManager(this);
@@ -118,6 +120,7 @@ namespace Multiplayer.Common
                     freezeManager.Tick();
                     queue.RunQueue(ServerLog.Error);
                     netManagers.ForEach(manager => manager.Tick());
+                    pauseBarriers.Tick();
                     TickNet();
 
                     int ticked = 0;
@@ -125,9 +128,9 @@ namespace Multiplayer.Common
                     {
                         playersBehind.Clear();
                         playersBehind.AddRange(PlayingIngamePlayers.Where(p => p.ExtrapolatedTicksBehind > 90));
-                        if (!freezeManager.Frozen &&
-                            PlayingPlayers.Any(p => p.ExtrapolatedTicksBehind < 40) &&
-                            !playersBehind.Any())
+                        if (!freezeManager.Frozen && pauseBarriers.CanAdvance(gameTimer) &&
+                            (pauseBarriers.NeedsBoundaryAdvance(gameTimer) ||
+                             (PlayingPlayers.Any(p => p.ExtrapolatedTicksBehind < 40) && !playersBehind.Any())))
                         {
                             gameTimer++;
                             sentCmdsSnapshot = commands.SentCmds;

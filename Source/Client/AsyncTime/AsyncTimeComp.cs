@@ -277,6 +277,7 @@ namespace Multiplayer.Client
                 {
                     TimeSpeed speed = (TimeSpeed)data.ReadByte();
                     DesiredTimeSpeed = speed;
+                    LocalPauseFeedback.Applied(cmd);
 
                     MpLog.Debug("Set map time speed " + speed);
                 }

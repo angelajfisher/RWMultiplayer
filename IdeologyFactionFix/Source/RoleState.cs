@@ -23,14 +23,25 @@ public sealed class FactionRoleState : IExposable
         return snapshot;
     }
     public FactionRoleState() { }
-    public FactionRoleState(Precept_RoleSingle role, Faction faction)
+    public FactionRoleState(Precept_RoleSingle role, Faction faction, bool renderRead = false)
     {
         this.role = role; this.faction = faction;
         var legacy = role.chosenPawn;
         instance = new IdeoRoleInstance(role);
         if (legacy?.pawn?.Faction == faction) { instance.pawn = legacy.pawn; instance.abilities = legacy.abilities; }
-        int count = ColonyScope.Count(role.ideo, faction);
-        active = role.def.leaderRole || (role.def.activationBelieverCount >= 0 && count >= role.def.activationBelieverCount) || (instance.pawn != null && role.active && count > role.def.deactivationBelieverCount);
+        // Follower counts are nonnegative. Avoid rebuilding the global pawn
+        // list when this role's state is already determined by its definition
+        // or cannot depend on the deactivation threshold.
+        int activation = role.def.activationBelieverCount;
+        if (role.def.leaderRole || activation == 0)
+            active = true;
+        else if (activation < 0 && (instance.pawn == null || !role.active))
+            active = false;
+        else
+        {
+            int count = renderRead ? RenderFollowerCounts.Read(role.ideo, faction) : ColonyScope.Count(role.ideo, faction);
+            active = (activation > 0 && count >= activation) || (instance.pawn != null && role.active && count > role.def.deactivationBelieverCount);
+        }
     }
     public void ExposeData()
     {
@@ -48,7 +59,15 @@ public sealed class IdeologyColonyData : GameComponent
     private Dictionary<(Precept_RoleSingle, Faction), FactionRoleState> index = new();
     public IdeologyColonyData(Game game) { }
     public static IdeologyColonyData Current => Verse.Current.Game?.GetComponent<IdeologyColonyData>();
-    public FactionRoleState Read(Precept_RoleSingle role, Faction faction) => index.TryGetValue((role, faction), out var state) ? state : new FactionRoleState(role, faction);
+    public FactionRoleState Read(Precept_RoleSingle role, Faction faction, bool renderRead = false) => index.TryGetValue((role, faction), out var state) ? state : new FactionRoleState(role, faction, renderRead);
+    // Holder enumeration does not depend on activity or follower counts.
+    // Preserve the existing legacy-slot migration without creating state.
+    public IEnumerable<Pawn> ReadChosenPawns(Precept_RoleSingle role, Faction faction)
+    {
+        if (index.TryGetValue((role, faction), out var state)) return state.ChosenPawns();
+        var pawn = role.chosenPawn?.pawn;
+        return pawn?.Faction == faction ? new[] { pawn } : Array.Empty<Pawn>();
+    }
     public void Store(FactionRoleState state)
     {
         var key = (state.role, state.faction);
@@ -99,6 +118,7 @@ public sealed class RoleScope : IDisposable
     private bool disposed;
     private void Initialize(Precept_RoleSingle role, Faction faction, bool commit)
     {
+        if (commit) RenderFollowerCounts.Invalidate();
         disposed = false;
         previous = current; this.role = role; this.faction = faction; this.commit = commit;
         data = IdeologyColonyData.Current;
@@ -111,10 +131,10 @@ public sealed class RoleScope : IDisposable
         {
             var borrowed = role.chosenPawn; bool borrowedActive = role.active;
             role.chosenPawn = ancestor.saved; role.active = ancestor.savedActive;
-            try { state = data.Read(role, faction); }
+            try { state = data.Read(role, faction, !commit); }
             finally { role.chosenPawn = borrowed; role.active = borrowedActive; }
         }
-        else state = data.Read(role, faction);
+        else state = data.Read(role, faction, !commit);
         FactionContext.Push(faction);
         role.chosenPawn = state.instance; role.active = state.active; current = this;
     }
@@ -122,7 +142,7 @@ public sealed class RoleScope : IDisposable
     public static RoleScope Enter(Precept_RoleSingle role, Faction faction, bool commit)
     {
         if (!ColonyScope.Enabled || !ColonyScope.IsColony(faction) || IdeologyColonyData.Current == null) return null;
-        if (current?.role == role && current.faction == faction) { current.commit |= commit; return null; }
+        if (current?.role == role && current.faction == faction) { if (commit) RenderFollowerCounts.Invalidate(); current.commit |= commit; return null; }
         pool ??= new Stack<RoleScope>(32);
         var scope = pool.Count > 0 ? pool.Pop() : new RoleScope();
         scope.Initialize(role, faction, commit);
@@ -138,6 +158,7 @@ public sealed class RoleScope : IDisposable
             {
                 state.instance = role.chosenPawn; state.active = role.active;
                 data.Store(state);
+                RenderFollowerCounts.Invalidate();
             }
         }
         finally

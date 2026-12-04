@@ -1,7 +1,8 @@
+<?xml version='1.0' encoding='utf-8'?>
 <ModMetaData>
   <name>Threat Pause Votes</name><author>Angela Fisher</author>
   <packageId>angelajfisher.threatpausevotes</packageId><modVersion>0.2.0</modVersion>
-  <supportedVersions><li>1.6</li></supportedVersions>
+  <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
   <description>When Multiplayer auto-pauses for a letter, only receiving colonies request Paused (0) votes. Other players keep their selected speeds. Uses synchronized vote commands and optional Quest Faction Fix recipient routing. Preserves map/world scope and automatic-pause threshold. All players must install the same version and use Lowest Wins time control.</description>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>

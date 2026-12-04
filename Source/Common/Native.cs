@@ -14,6 +14,10 @@ namespace Multiplayer.Client
             Windows, OSX, Linux, Dummy
         }
 
+        // Everything in this class calls into Mono's native library. RimWorld 1.7 runs on .NET (CoreCLR) instead,
+        // where none of it exists, so callers have to check this first.
+        public static readonly bool IsMono = Type.GetType("Mono.Runtime") != null;
+
         public static IntPtr DomainPtr { get; private set; }
 
         // LMF is Last Managed Frame
@@ -24,6 +28,8 @@ namespace Multiplayer.Client
 
         public static void EarlyInit(NativeOS os)
         {
+            if (!IsMono) return;
+
             if (os == NativeOS.Linux)
                 TheLinuxWay();
             if (os == NativeOS.OSX)
@@ -48,7 +54,7 @@ namespace Multiplayer.Client
         {
             // macOS uses the native unwinder, never a guessed private Mono offset.
             // Don't bother on 32 bit runtimes either.
-            if (IntPtr.Size == 4 || os == NativeOS.OSX)
+            if (!IsMono || IntPtr.Size == 4 || os == NativeOS.OSX)
                 return;
 
             const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public |
@@ -75,6 +81,7 @@ namespace Multiplayer.Client
 
         private static IntPtr MaybeFindHarmonyOriginalMethod(long addr, bool harmonyOriginals)
         {
+            if (!IsMono) return IntPtr.Zero;
             if (addr < 0 && Desyncs.MacStackTracing.Selected)
             {
                 // Mono's walker returns MonoMethod handles, tagged by bitwise
@@ -127,6 +134,7 @@ namespace Multiplayer.Client
 
         public static bool GetMethodAggressiveInlining(long addr)
         {
+            if (!IsMono) return false;
             if (addr < 0 && Desyncs.MacStackTracing.Selected)
             {
                 var method = GetMethodBaseFromRuntimePointer((IntPtr)~addr);

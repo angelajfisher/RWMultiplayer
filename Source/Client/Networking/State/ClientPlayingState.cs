@@ -24,6 +24,9 @@ namespace Multiplayer.Client
         }
 
         [TypedPacketHandler]
+        public void HandlePauseBarrier(ServerPauseBarrierPacket packet) => LocalPauseFeedback.BarrierState(packet);
+
+        [TypedPacketHandler]
         public void HandlePlayerList(ServerPlayerListPacket packet)
         {
             if (packet.action == PlayerListAction.Add)

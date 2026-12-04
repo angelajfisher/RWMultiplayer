@@ -7,6 +7,7 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using HarmonyLib;
+using Multiplayer.Client.AsyncTime;
 using Multiplayer.Common;
 using RimWorld;
 using RimWorld.Planet;
@@ -29,10 +30,69 @@ public static class RenderProfiler
         (typeof(TickManager), nameof(TickManager.TickManagerUpdate))
     };
     private static readonly (string, string)[] simulationRoots = {
+        ("Verse.Map", "MapPreTick"),
+        ("Verse.Map", "MapPostTick"),
+        ("Verse.PathFinder", "ForceCompleteScheduledJobs"),
+        ("Verse.TickList", "Tick"),
+        ("RimWorld.Storyteller", "StorytellerTick"),
+        ("Multiplayer.Client.ConstantTicker", "Tick"),
+        ("Multiplayer.Client.AsyncTime.AsyncWorldTimeComp", "Tick"),
+        ("RimWorld.Planet.World", "WorldTick"),
+        ("RimWorld.Planet.WorldPawns", "WorldPawnsTick"),
+        ("RimWorld.Planet.WorldObjectsHolder", "WorldObjectsHolderTick"),
+        ("RimWorld.Planet.WorldComponentUtility", "WorldComponentTick"),
+        ("RimWorld.Planet.WorldPathGrid", "WorldPathGridTick"),
+        ("RimWorld.FactionManager", "FactionManagerTick"),
+        ("RimWorld.IdeoManager", "IdeoManagerTick"),
+        ("RimWorld.Ideo", "IdeoTick"),
+        ("RimWorld.Ideo", "get_ColonistBelieverCountCached"),
+        ("RimWorld.Ideo", "get_ObligationsActive"),
+        ("RimWorld.PawnsFinder", "get_AllMapsCaravansAndTravellingTransporters_Alive"),
+        ("RimWorld.Precept_Role", "Tick"),
+        ("RimWorld.Precept_RoleSingle", "RecacheActivity"),
+        ("RimWorld.Precept_RoleMulti", "RecacheActivity"),
+        ("Verse.Pawn", "Tick"),
+        ("Verse.Pawn", "TickInterval"),
+        ("Verse.AI.Pawn_PathFollower", "PatherTick"),
+        ("Verse.AI.Pawn_PathFollower", "TryEnterNextPathCell"),
+        ("Verse.AI.Pawn_PathFollower", "SetupMoveIntoNextCell"),
+        ("Verse.AI.Pawn_PathFollower", "CostToMoveIntoCell"),
+        ("Verse.Pawn", "TicksPerMove"),
+        ("Verse.AI.Pawn_JobTracker", "JobTrackerTick"),
+        ("Verse.AI.Pawn_JobTracker", "JobTrackerTickInterval"),
+        ("Verse.AI.JobDriver", "DriverTick"),
+        ("Verse.AI.JobDriver", "DriverTickInterval"),
+        ("Verse.AI.Pawn_MindState", "MindStateTickInterval"),
+        ("RimWorld.Pawn_NeedsTracker", "NeedsTrackerTickInterval"),
+        ("RimWorld.Pawn_InteractionsTracker", "InteractionsTrackerTickInterval"),
+        ("Verse.Pawn_HealthTracker", "HealthTick"),
+        ("Verse.Pawn_EquipmentTracker", "EquipmentTrackerTick"),
         ("Verse.Pawn_HealthTracker", "HealthTickInterval"),
         ("Verse.ImmunityHandler", "ImmunityHandlerTickInterval"),
         ("Verse.HediffSet", "HasNaturallyHealingInjury"),
         ("Verse.HediffSet", "HasTendedAndHealingInjury")
+    };
+    private static readonly (string, string)[] optionalRoots = {
+        ("IdeologyFactionFix.ColonyScope", "Count"),
+        ("IdeologyFactionFix.ColonyScope", "CountUncached"),
+        ("IdeologyFactionFix.FollowerIndex", "Rebuild"),
+        ("IdeologyFactionFix.FollowerIndex", "BeginMutation"),
+        ("IdeologyFactionFix.FollowerIndex", "GameComponentTick")
+    };
+    // Event timings are call counts, not proof that an event invalidated the
+    // index; UI calls, loading, nested events and non-player pawns may occur.
+    private static readonly (string, string)[] followerMutationRoots = {
+        ("RimWorld.Pawn_IdeoTracker", "SetIdeo"),
+        ("RimWorld.Pawn_GuestTracker", "SetGuestStatus"),
+        ("Verse.Pawn", "SetFaction"), ("Verse.Pawn", "Kill"),
+        ("Verse.Pawn", "SpawnSetup"), ("Verse.Pawn", "DeSpawn"), ("Verse.Pawn", "Destroy"),
+        ("Verse.MapPawns", "RegisterPawn"), ("Verse.MapPawns", "DeRegisterPawn"),
+        ("RimWorld.Planet.Caravan", "AddPawn"), ("RimWorld.Planet.Caravan", "RemovePawn"),
+        ("RimWorld.Planet.TravellingTransporters", "AddTransporter"),
+        ("RimWorld.Planet.WorldObjectsHolder", "Add"), ("RimWorld.Planet.WorldObjectsHolder", "Remove"),
+        ("Verse.Game", "AddMap"), ("Verse.Game", "DeinitAndRemoveMap"),
+        ("RimWorld.Building_CryptosleepCasket", "TryAcceptThing"),
+        ("RimWorld.Building_CryptosleepCasket", "EjectContents")
     };
     private static readonly (string, string)[] healthRoots = {
         ("Verse.Hediff", "TickInterval"),
@@ -48,6 +108,28 @@ public static class RenderProfiler
     private static int frames, lastFrame = -1, samples;
     private static int mainThread;
     private static string metadata;
+    private static long pauseRequestAt, pauseTotalTicks, pauseMaxTicks;
+    private static int pauseApplied, pauseOverwritten;
+    private static BacklogCapture backlog;
+    private static ServerPacingCapture pacing;
+    private static MultiplayerSession backlogSession;
+    private static class PauseLatencyHooks
+    {
+        // Measures only from the game's input handler, not OS event arrival.
+        internal static void Request(TimeVote vote)
+        {
+            if (!Active || vote != TimeVote.Paused || Multiplayer.game?.gameComp?.IsLowestWins != true || Multiplayer.IsReplay) return;
+            if (pauseRequestAt != 0) pauseOverwritten++;
+            pauseRequestAt = Stopwatch.GetTimestamp();
+        }
+        internal static void Applied(ScheduledCommand cmd)
+        {
+            if (!Active || pauseRequestAt == 0 || Multiplayer.session == null || cmd == null ||
+                cmd.playerId != Multiplayer.session.playerId || cmd.data == null || cmd.data.Length < 5 || cmd.data[0] != (byte)TimeVote.Paused) return;
+            long elapsed = Math.Max(0, Stopwatch.GetTimestamp() - pauseRequestAt);
+            pauseApplied++; pauseTotalTicks += elapsed; pauseMaxTicks = Math.Max(pauseMaxTicks, elapsed); pauseRequestAt = 0;
+        }
+    }
     private const int MaxHealthGroups = 256;
     private readonly record struct HealthGroup(HediffDef Def, Type RuntimeType, MethodBase Method);
     private struct HealthTiming { internal long Calls, Elapsed, Max; }
@@ -135,6 +217,7 @@ public static class RenderProfiler
         return __exception;
     }
     public static bool Active => session?.Active == true;
+    public static bool IsCaptureMainThread => System.Threading.Thread.CurrentThread.ManagedThreadId == mainThread;
 
     public static void Install()
     {
@@ -167,6 +250,16 @@ public static class RenderProfiler
                 .Where(m => m.Name == root.Item2 && !m.IsAbstract && !m.ContainsGenericParameters).ToArray();
             if (found?.Length > 0) foreach (var method in found) targets.Add(method);
             else coverage.Add("Unavailable simulation stage: " + root.Item1 + "." + root.Item2);
+        }
+        var followerStages = AccessTools.TypeByName("IdeologyFactionFix.FollowerIndex") != null ? followerMutationRoots : Array.Empty<(string, string)>();
+        foreach (var root in optionalRoots.Concat(followerStages))
+        {
+            var type = AccessTools.TypeByName(root.Item1);
+            if (type == null) { coverage.Add("Optional mod stage not loaded: " + root.Item1); continue; }
+            var found = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly)
+                .Where(m => m.Name == root.Item2 && !m.IsAbstract && !m.ContainsGenericParameters).ToArray();
+            if (found.Length > 0) foreach (var method in found) targets.Add(method);
+            else coverage.Add("Optional mod stage not found: " + root.Item1 + "." + root.Item2);
         }
         foreach (var target in targets.OrderBy(m => m.DeclaringType?.FullName).ThenBy(m => m.ToString()))
         {
@@ -206,6 +299,38 @@ public static class RenderProfiler
                 coverage.Add("Health attribution not instrumented: " + target + " (" + e.GetType().Name + ")");
             }
         }
+        var sendVote = AccessTools.DeclaredMethod(typeof(TimeControlPatch), "SendTimeVote", new[] { typeof(TimeVote) });
+        var applyVote = AccessTools.DeclaredMethod(typeof(AsyncWorldTimeComp), "HandleTimeVote");
+        if (sendVote != null && applyVote != null)
+        {
+            try
+            {
+                harmony.Patch(sendVote, prefix: new HarmonyMethod(typeof(PauseLatencyHooks), nameof(PauseLatencyHooks.Request)));
+                harmony.Patch(applyVote, postfix: new HarmonyMethod(typeof(PauseLatencyHooks), nameof(PauseLatencyHooks.Applied)));
+            }
+            catch (Exception e)
+            {
+                harmony.Unpatch(sendVote, HarmonyPatchType.All, HarmonyId);
+                harmony.Unpatch(applyVote, HarmonyPatchType.All, HarmonyId);
+                coverage.Add("Pause-command timing unavailable: " + e.GetType().Name);
+            }
+        }
+        else coverage.Add("Pause-command timing unavailable: vote methods missing");
+        foreach (var hook in new[] {
+            (target: AccessTools.Method(typeof(ResourceReadout), nameof(ResourceReadout.ResourceReadoutOnGUI)), method: nameof(UiContextProfiler.ResourceReadout), postfix: false),
+            (target: AccessTools.Method(typeof(GizmoGridDrawer), nameof(GizmoGridDrawer.DrawGizmoGrid)), method: nameof(UiContextProfiler.Gizmos), postfix: false),
+            (target: AccessTools.Method(typeof(Alert_LowFood), nameof(Alert_LowFood.GetReport)), method: nameof(UiContextProfiler.LowFood), postfix: true)
+        })
+        {
+            if (hook.target == null) { coverage.Add("UI context hook unavailable: " + hook.method); continue; }
+            try
+            {
+                var method = new HarmonyMethod(typeof(UiContextProfiler), hook.method);
+                if (hook.postfix) harmony.Patch(hook.target, postfix: method);
+                else harmony.Patch(hook.target, prefix: method);
+            }
+            catch (Exception e) { coverage.Add("UI context hook failed: " + hook.method + " (" + e.GetType().Name + ")"); }
+        }
         session = new RenderTimingSession(Math.Max(1, names.Count));
         var gui = AccessTools.Method(typeof(UIRoot_Play), "UIRootOnGUI");
         if (gui != null) harmony.Patch(gui, prefix: new HarmonyMethod(typeof(RenderProfiler), nameof(OnGui)));
@@ -227,15 +352,18 @@ public static class RenderProfiler
     {
         if (session == null || Active) return;
         frames = samples = 0; lastFrame = -1;
-        mapCaptures.Clear(); healthTimings.Clear(); otherHealthCalls = otherHealthTicks = healthAttributionErrors = 0; captureEpoch++;
+        mapCaptures.Clear(); healthTimings.Clear(); otherHealthCalls = otherHealthTicks = healthAttributionErrors = 0;
+        pauseRequestAt = pauseTotalTicks = pauseMaxTicks = 0; pauseApplied = pauseOverwritten = 0; captureEpoch++;
         captureGame = Multiplayer.game;
+        backlog = new BacklogCapture(); pacing = new ServerPacingCapture(); backlogSession = Multiplayer.session;
         worldStart = captureGame?.asyncWorldTimeComp?.worldTicks ?? 0;
         timerStart = TickPatch.Timer;
         if (captureGame?.asyncTimeComps != null)
             foreach (var component in captureGame.asyncTimeComps) MapCaptureFor(component);
         metadata = $"Architecture: {RuntimeInformation.ProcessArchitecture}\nResolution: {Screen.width}x{Screen.height}, UI scale: {Prefs.UIScale}\nGPU: {SystemInfo.graphicsDeviceName}\nVSync: {QualitySettings.vSyncCount}, target FPS: {Application.targetFrameRate}\nMap: {Find.CurrentMap?.uniqueID}, pawns on map: {Find.CurrentMap?.mapPawns.AllPawnsSpawned.Count}\nDesync tracing mode: {Multiplayer.settings?.desyncTracingMode}";
         metadata += $"\nServer tracing enabled: {captureGame?.gameComp?.logDesyncTraces == true}\nReplay: {Multiplayer.IsReplay}; catch-up at start: {TickPatch.Simulating}";
-        started = Stopwatch.GetTimestamp(); session.Start();
+        started = Stopwatch.GetTimestamp(); session.Start(); UiContextProfiler.Start(started);
+        SampleBacklog(started);
         Log.Message("[Render profiler] Recording 15 seconds; keep the same camera and speed. Ctrl+Shift+F8 stops early.");
     }
     private static void OnGui()
@@ -247,20 +375,35 @@ public static class RenderProfiler
             ev.Use();
         }
         if (!Active) return;
+        UiContextProfiler.GuiRoot();
         if (lastFrame != Time.frameCount)
         {
             lastFrame = Time.frameCount; frames++;
             if (samples < MaxFrames) frameMs[samples++] = Time.unscaledDeltaTime * 1000f;
+            SampleBacklog(Stopwatch.GetTimestamp());
         }
         long elapsed = Stopwatch.GetTimestamp() - started;
         if (elapsed >= Stopwatch.Frequency * 15L) Stop();
         else GUI.Label(new Rect(12f, 12f, 500f, 24f), "Rendering profile: recording (15 seconds; Ctrl+Shift+F8 to stop)");
     }
+    private static void SampleBacklog(long timestamp)
+    {
+        double now = timestamp / (double)Stopwatch.Frequency;
+        if (backlogSession != null && ReferenceEquals(backlogSession, Multiplayer.session) &&
+            ReferenceEquals(captureGame, Multiplayer.game) && !Multiplayer.IsReplay)
+        {
+            backlog.Sample(TickPatch.tickUntil - TickPatch.Timer, now);
+            pacing.Sample(TickPatch.serverTimePerTick, now);
+        }
+        else { backlog.End(now); pacing.End(now); }
+    }
     public static string Stop()
     {
         if (!Active) return null;
+        long finished = Stopwatch.GetTimestamp();
+        SampleBacklog(finished); backlog.End(finished / (double)Stopwatch.Frequency); pacing.End(finished / (double)Stopwatch.Frequency);
         session.Stop();
-        double seconds = (Stopwatch.GetTimestamp() - started) / (double)Stopwatch.Frequency;
+        double seconds = (finished - started) / (double)Stopwatch.Frequency;
         try
         {
             var report = new StringBuilder("RimWorld local rendering profile\n").AppendLine(metadata)
@@ -275,6 +418,17 @@ public static class RenderProfiler
                 report.AppendLine($"Frame time ms: mean={sorted.Average():F2}, median={sorted[samples / 2]:F2}, p95={sorted[(int)((samples - 1) * .95)]:F2}");
             }
             double ms = 1000d / Stopwatch.Frequency;
+            report.AppendLine($"Pause-vote timing (game input handler to local command execution; LowestWins only): applied={pauseApplied}, average ms={(pauseApplied == 0 ? "N/A" : (pauseTotalTicks * ms / pauseApplied).ToString("F2"))}, max ms={(pauseApplied == 0 ? "N/A" : (pauseMaxTicks * ms).ToString("F2"))}, pending={(pauseRequestAt != 0)}, overwritten={pauseOverwritten}. Does not include OS input delivery or prove the game actually paused.");
+            if (backlog.Count == 0) report.AppendLine("Client clock backlog: unavailable (no active multiplayer session or replay).");
+            else
+            {
+                double observed = backlog.Seconds;
+                string Percent(double value) => observed > 0 ? (100 * value / observed).ToString("F1") + "%" : "N/A";
+                report.AppendLine($"Client clock backlog (server-available minus processed clock steps): start={backlog.First}, end={backlog.Last}, min={backlog.Min}, max={backlog.Max}, time-weighted mean={(observed > 0 ? (backlog.WeightedSteps / observed).ToString("F1") : "N/A")}; samples={backlog.Count}, observed={observed:F2}s.");
+                report.AppendLine($"Estimated observed time at >=7 steps: {Percent(backlog.SecondsAt7)}; >=40: {Percent(backlog.SecondsAt40)}; >90: {Percent(backlog.SecondsAt90)}. Frame-sampled; values held between samples, so stalls and network updates can obscure the true history. A small buffer is normal; steps are not map ticks or milliseconds. Server slowdown also depends on other players and server-side estimates.");
+            }
+            if (pacing.Count == 0) report.AppendLine("Server-reported base pacing: unavailable (no valid server timing received during capture).");
+            else report.AppendLine($"Server-reported base pacing (milliseconds per multiplayer clock step): start={pacing.First:F2}, end={pacing.Last:F2}, min={pacing.Min:F2}, max={pacing.Max:F2}, time-weighted mean={(pacing.Seconds > 0 ? (pacing.WeightedMilliseconds / pacing.Seconds).ToString("F2") : "N/A")}; samples={pacing.Count}, observed={pacing.Seconds:F2}s. Frame-sampled; excludes the server's additional backlog slowdown or freezes and client-side pacing adjustments; not map TPS.");
             bool sameGame = ReferenceEquals(captureGame, Multiplayer.game);
             report.AppendLine($"\nSame game at end: {sameGame}; catch-up at end: {TickPatch.Simulating}");
             report.AppendLine($"Network timer delta: {(long)TickPatch.Timer - timerStart}; world tick delta: {(long)(captureGame?.asyncWorldTimeComp?.worldTicks ?? worldStart) - worldStart}");
@@ -291,6 +445,7 @@ public static class RenderProfiler
             report.AppendLine();
             var stats = session.Snapshot();
             report.AppendLine("Calls\tExclusive ms\tInclusive ms\tExclusive ms/frame\tMax call ms\tAssembly :: Method");
+            report.AppendLine("Follower-index mutation event calls include UI/loading, nested events and non-player pawns; they are not counts of successful invalidations.");
             foreach (var entry in stats.Select((stat, i) => (stat, i)).OrderByDescending(x => x.stat.Exclusive))
             {
                 if (entry.stat.Calls == 0) continue;
@@ -304,6 +459,7 @@ public static class RenderProfiler
                 report.AppendLine($"{val.Calls}\t{val.Elapsed * ms:F3}\t{val.Max * ms:F3}\t{key.Def?.defName ?? "none"} :: {key.RuntimeType?.FullName ?? "none"} :: {key.Method?.DeclaringType?.FullName}.{key.Method?.Name}");
             }
             report.AppendLine($"Other groups beyond {MaxHealthGroups}: {otherHealthCalls} calls, {otherHealthTicks * ms:F3} ms; attribution errors: {healthAttributionErrors}");
+            UiContextProfiler.Append(report);
             report.AppendLine("\nCoverage notes:");
             foreach (string note in coverage) report.AppendLine(note);
             Directory.CreateDirectory(Multiplayer.LogsDir);
@@ -313,6 +469,6 @@ public static class RenderProfiler
             return path;
         }
         catch (Exception e) { Log.Warning("[Render profiler] Could not write report: " + e.Message); return null; }
-        finally { mapCaptures.Clear(); captureGame = null; }
+        finally { UiContextProfiler.Clear(); mapCaptures.Clear(); captureGame = null; backlogSession = null; }
     }
 }

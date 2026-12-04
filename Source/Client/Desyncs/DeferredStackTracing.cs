@@ -28,7 +28,7 @@ namespace Multiplayer.Client.Desyncs
         }
 
         private static bool SupportsDeferredStackTracing =>
-            RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.X86;
+            Native.IsMono && (MacStackTracing.Available || RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.X86);
 
         public static void Postfix()
         {

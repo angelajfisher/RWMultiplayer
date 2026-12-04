@@ -202,16 +202,19 @@ public class AsyncWorldTimeComp : IExposable, ITickable
             if (cmdType == CommandType.GlobalTimeSpeed)
             {
                 HandleTimeSpeed(cmd, data);
+                LocalPauseFeedback.Applied(cmd);
             }
 
             if (cmdType == CommandType.TimeSpeedVote)
             {
                 HandleTimeVote(cmd, data);
+                LocalPauseFeedback.Applied(cmd);
             }
 
             if (cmdType == CommandType.PauseAll)
             {
                 SetTimeEverywhere(TimeSpeed.Paused);
+                LocalPauseFeedback.Applied(cmd);
             }
 
             if (cmdType == CommandType.CreateJoinPoint)

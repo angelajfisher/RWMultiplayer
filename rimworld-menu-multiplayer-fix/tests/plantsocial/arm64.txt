@@ -1,0 +1,17 @@
+PASS actual PO plant transpiler supplies throttle increments
+PASS actual warm plant cache skips next long tick before fix
+PASS MP warm-cache plant runs with both vanilla increments in rebuilt caller
+PASS MP plant does not mutate optimizer schedule
+PASS next MP long tick runs normally
+PASS MP cold cache does not seed schedule
+PASS single-player throttle increments and cache restored
+PASS single-player still skips throttled updates
+PASS actual social cache seeded Off
+PASS stale social mode reproduced before fix
+PASS MP social getter bypasses stale cache
+PASS same-tick social mode changes observed
+PASS SP cache untouched by MP reads
+PASS MP cold social cache works without state allocation
+PASS later plant wrapper rebuild preserves bypass
+PASS later social wrapper rebuild preserves bypass
+ALL 16 CHECKS PASSED

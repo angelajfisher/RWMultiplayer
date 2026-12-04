@@ -49,7 +49,7 @@ namespace Multiplayer.Client
 
         static MultiplayerStatic()
         {
-            if (Application.platform is RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor)
+            if (Native.IsMono && Application.platform is (RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor))
             {
                 try
                 {
@@ -91,7 +91,10 @@ namespace Multiplayer.Client
             }
 
             Log.Message($"Multiplayer version {MpVersion.Version}");
-            Log.Message($"Multiplayer: hybrid desync tracing (full through {DesyncTraceBudget.FullTracesPerTick} events/tick, burst sampling above; retains first {ClientSyncOpinion.RetainedHeadCapacity} + latest {ClientSyncOpinion.RetainedTailCapacity} events)");
+            if (Native.IsMono)
+                Log.Message($"Multiplayer: hybrid desync tracing (full through {DesyncTraceBudget.FullTracesPerTick} events/tick, burst sampling above; retains first {ClientSyncOpinion.RetainedHeadCapacity} + latest {ClientSyncOpinion.RetainedTailCapacity} events)");
+            else
+                Log.Message("Multiplayer: native Mono desync stack tracing is unavailable on this runtime.");
             Log.Message($"Arch: {RuntimeInformation.ProcessArchitecture}/OS: {RuntimeInformation.OSArchitecture}");
             Log.Message($"Player's username: {Multiplayer.username}");
 

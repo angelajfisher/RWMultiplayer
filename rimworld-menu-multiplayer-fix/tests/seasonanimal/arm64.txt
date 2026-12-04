@@ -1,0 +1,11 @@
+PASS season message call replaced exactly once
+PASS season transpiler installs on actual game method
+PASS multiplayer season message allocates no ID
+PASS single-player season message forwarded
+PASS animal heart effect guards all three calls
+PASS animal guard and transpiler install on actual mod method
+PASS missing animal skips cosmetic heart without exception
+PASS missing job skips animal tick action
+PASS random graphic getter scoped on actual game method
+PASS cosmetic graphic RNG is restored after multiplayer lookup
+ALL 10 CHECKS PASSED

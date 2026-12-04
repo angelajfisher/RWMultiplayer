@@ -1,0 +1,17 @@
+PASS actual Nice Bill Tab IL routes one generator call through preview wrapper
+PASS unsupported generator call count rejected: 0
+PASS unsupported generator call count rejected: 2
+PASS preview still returns and caches original MechStats
+PASS actual MP ID patch preserves shared Thing and Job counters
+PASS preview leaves simulation RNG unchanged
+PASS preview request cannot reuse world pawns or create relations/ideology
+PASS normal state restored after successful preview
+PASS cache hit does not generate another pawn
+PASS original generation exception propagates
+PASS exception restores ID override, scope and RNG
+PASS preexisting local-ID override preserved
+PASS single-player retains original ID allocation and request
+PASS scenario callbacks blocked only inside preview scope
+PASS nested cleanup keeps outer local-ID override
+PASS outer cleanup is idempotent
+ALL 16 CHECKS PASSED

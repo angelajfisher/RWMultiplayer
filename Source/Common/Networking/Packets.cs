@@ -73,6 +73,9 @@ public enum Packets : byte
     Client_BootstrapSave,
     Server_Bootstrap,
 
+    Client_PauseBarrier,
+    Server_PauseBarrier,
+
     Count,
     Max = 63 // max packet id
 }

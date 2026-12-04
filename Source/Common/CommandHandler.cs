@@ -44,6 +44,7 @@ namespace Multiplayer.Common
                 mapId,
                 sourcePlayer?.id ?? fauxSource?.id ?? ScheduledCommand.NoPlayer,
                 data);
+            cmd.pauseBarrierId = server.pauseBarriers.Register(cmd);
             byte[] toSave = ScheduledCommand.Serialize(cmd);
 
             // todo cull target players if not global
