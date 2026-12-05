@@ -25,9 +25,9 @@ static partial class Program
                 prefix: new HarmonyMethod(AccessTools.Method(typeof(Program), nameof(TrueForMarriageFixture))));
         var directory = AppDomain.CurrentDomain.BaseDirectory;
         var romance = Assembly.LoadFrom(Path.Combine(directory, "RomanceOnTheRim.dll"));
-        var menu = Assembly.LoadFrom(Path.Combine(directory, "MenuMultiplayerFix.dll"));
+        var desynctegrator = Assembly.LoadFrom(Path.Combine(directory, "Desynctegrator.dll"));
         marriageLetterType = romance.GetType(DiplomaticMarriageOffers.LetterTypeName, true);
-        marriageHandler = menu.GetType("MenuMultiplayerFix.DiplomaticMarriagePatch", true);
+        marriageHandler = desynctegrator.GetType("Desynctegrator.DiplomaticMarriagePatch", true);
         AccessTools.Field(marriageHandler, "letterType").SetValue(null, marriageLetterType);
         foreach (string name in new[] { "quest", "suitor", "acceptSignal", "rejectSignal", "isAway" })
         {
