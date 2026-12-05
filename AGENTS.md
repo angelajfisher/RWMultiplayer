@@ -68,6 +68,10 @@ artifacts/tooling/dotnet/dotnet build \
 Addon mods live under `CustomAddons/<name>/` and build the same way against
 their own `.csproj`, substituting `-p:RimWorldVersion=1.7` (addons with a
 `Directory.Build.props` default to 1.6, so the flag is required).
+The imported `DesyncDiagnostics` and `Desynctegrator` sources use
+`python3 CustomAddons/build_local.py <addon>` to compile directly against the
+installed RimWorld 1.7 assemblies; their original projects did not have
+`.csproj` files.
 
 **Build → install is one motion.** After any source change:
 1. Build with `-c Release` and confirm **0 errors** before claiming a fix works.
@@ -191,6 +195,8 @@ All paths below are under `CustomAddons/`.
 | `ThreatPauseVotes/` | Per-faction pause votes on automatic pauses |
 | `ColonyStorytellers/` | Per-faction storyteller and difficulty |
 | `DryadHealingFix/` | Dryad healing-pod default |
+| `DesyncDiagnostics/` | Desync tracing and comparison tools |
+| `Desynctegrator/` | Campaign mod compatibility fixes |
 | `UpstreamCompatBridge/` | Bridge-category fixes expected to be resolved by an upstream mod update (includes but isn't limited to WVC/Gene Assistant-specific ones) |
 | `PonpecoMegaMod/` | The user's local mod collection; not a wholesale Workshop copy, check its actual contents before changing anything near it |
 

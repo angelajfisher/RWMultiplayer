@@ -21,6 +21,8 @@ addon a new fix belongs in.
 | [`ThreatPauseVotes/`](ThreatPauseVotes/README.md) | Per-faction pause votes on automatic pauses |
 | [`ColonyStorytellers/`](ColonyStorytellers/README.md) | Per-faction storyteller and difficulty |
 | [`DryadHealingFix/`](DryadHealingFix/README.md) | Dryad healing-pod default |
+| [`DesyncDiagnostics/`](DesyncDiagnostics/README.md) | Desync tracing and comparison tools |
+| [`Desynctegrator/`](Desynctegrator/README.md) | Multiplayer compatibility fixes for campaign mods |
 | [`PonpecoMegaMod/`](PonpecoMegaMod/README.md) | A curated local mod collection, not a Workshop copy |
 
 If you're deciding where a new fix belongs: is it expected to resolve on its
