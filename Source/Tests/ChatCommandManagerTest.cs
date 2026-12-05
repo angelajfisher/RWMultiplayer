@@ -574,6 +574,7 @@ public class ChatCommandManagerTest
         {
             name = name,
             packageIdNonUnique = packageId,
+            modVersion = string.Empty,
             files = []
         };
     }
