@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two peers' TSV files/directories at complete shared pawn ticks."""
+"""Legacy pawn-span TSV comparator; use compare_events.py for current Events-*.tsv."""
 import argparse
 import collections
 import pathlib

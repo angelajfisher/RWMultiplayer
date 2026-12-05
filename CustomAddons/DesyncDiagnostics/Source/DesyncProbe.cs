@@ -24,7 +24,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.16.9";
+  internal const string Version="0.16.10";
   const int Capacity=65536;
   struct Row {
    internal int Map,Tick,Pawn,JobId,TargetId,X,Z,Amount,GasType,BeforeOrder,AfterOrder,Cycle;
@@ -178,7 +178,7 @@ namespace DesyncDiagnostics {
   }
   static ulong RandState() => (ulong)RandStateGetter.Invoke(null,null);
   static void Phase(Map map,string stage) {
-   if(!Active||map==null) return;
+   if(!Active||map==null||!InThingCaptureWindow(map.uniqueID,Find.TickManager?.TicksGame??0)) return;
    try { Add(new Row { Event="rng.phase",Map=map.uniqueID,Tick=Find.TickManager.TicksGame,
     Detail=stage,RandBefore=RandState() }); }
    catch { errors++; }
@@ -189,7 +189,7 @@ namespace DesyncDiagnostics {
   }
   static void MapPostTickEnd() { currentPostTickMap=0; }
   static void ManagerBegin(MethodBase __originalMethod) {
-   if(!Active||currentPostTickMap==0) return;
+   if(!Active||!InThingCaptureWindow(currentPostTickMap,Find.TickManager?.TicksGame??0)) return;
    try { Add(new Row { Event="rng.stage",Map=currentPostTickMap,Tick=Find.TickManager.TicksGame,
     Detail=__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name,RandBefore=RandState() }); }
    catch { errors++; }
@@ -417,10 +417,12 @@ namespace DesyncDiagnostics {
     var map=__instance.MapHeld; if(map?.uniqueID!=1) return;
     int tick=Find.TickManager?.TicksGame??0; if(tick<=0) return;
     if(firstMapOneTick==0) firstMapOneTick=tick;
-    if(tick<firstMapOneTick||tick-firstMapOneTick>300) return;
+    if(!InThingCaptureWindow(map.uniqueID,tick)) return;
     __state=new ThingTickState { Valid=true,Rand=RandState(),Map=map.uniqueID,Tick=tick };
    } catch { errors++; }
   }
+  static bool InThingCaptureWindow(int mapId,int tick) =>
+   mapId==1 && firstMapOneTick>0 && tick>=firstMapOneTick && tick-firstMapOneTick<=300;
   static void ThingTickEnd(Thing __instance,ThingTickState __state) {
    if(!__state.Valid) return;
    try {

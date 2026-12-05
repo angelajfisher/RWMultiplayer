@@ -68,15 +68,17 @@ public static class DiplomaticMarriageOffers
 }
 
 // Optional integration: preserve the existing sync registration, eligibility checks,
-// relationship changes and original quest signals in MenuMultiplayerFix.Decide.
+// relationship changes and original quest signals in the installed handler.
 [HarmonyPatch]
 internal static class DiplomaticMarriageDecisionPatch
 {
-    static bool Prepare() => AccessTools.TypeByName("MenuMultiplayerFix.DiplomaticMarriagePatch") != null;
+    static Type Handler => AccessTools.TypeByName("Desynctegrator.DiplomaticMarriagePatch") ??
+        AccessTools.TypeByName("MenuMultiplayerFix.DiplomaticMarriagePatch"); // Legacy 1.6 addon.
+    static bool Prepare() => Handler != null;
     static MethodBase TargetMethod() => AccessTools.Method(
-        AccessTools.TypeByName("MenuMultiplayerFix.DiplomaticMarriagePatch"), "Decide",
+        Handler, "Decide",
         new[] { typeof(int), typeof(Pawn), typeof(bool) }) ??
-        throw new MissingMethodException("MenuMultiplayerFix diplomatic marriage Decide signature changed");
+        throw new MissingMethodException("Diplomatic marriage Decide signature changed");
 
     static bool Prefix(int questId, ref Letter __state)
     {

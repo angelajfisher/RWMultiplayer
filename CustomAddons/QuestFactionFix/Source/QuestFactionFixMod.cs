@@ -13,7 +13,7 @@ public sealed class QuestFactionFixMod : Mod
 	{
         QuestOfferNotices.Configure(GetSettings<QuestNotificationSettings>(),WriteSettings);
 		ApplyPatches();
-		Log.Message("[MP Quest Faction Fix] v0.3.10 loaded: faction-scoped Archonexus wealth and cultist ritual alerts.");
+		Log.Message("[MP Quest Faction Fix] v0.3.12 loaded: diplomatic marriage shared-offer integration targets Desynctegrator.");
 	}
 
     public override string SettingsCategory() => "Multiplayer Quest Faction Fix";
