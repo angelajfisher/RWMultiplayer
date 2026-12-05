@@ -38,10 +38,6 @@ namespace Desynctegrator
                 try { TechAdvancingNotificationPatch.Install(researchHarmony); }
                 catch (Exception e)
                 { researchHarmony.UnpatchAll(researchHarmony.Id); Log.Error("[Desynctegrator] TECH ADVANCING PATCH FAILED (rolled back): " + e); }
-                var popupHarmony = new Harmony("simone.desynctegrator.researchpopup");
-                try { ResearchPopupPatch.Install(popupHarmony); }
-                catch (Exception e)
-                { popupHarmony.UnpatchAll(popupHarmony.Id); Log.Error("[Desynctegrator] RESEARCH POPUP PATCH FAILED (rolled back): " + e); }
                 var niceBillHarmony = new Harmony("simone.desynctegrator.nicebillpreview");
                 try { NiceBillPreviewPatch.Install(niceBillHarmony); }
                 catch (Exception e)

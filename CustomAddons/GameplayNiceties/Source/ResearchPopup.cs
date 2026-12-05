@@ -9,7 +9,7 @@ using RimWorld;
 using Verse;
 using Verse.Sound;
 
-namespace Desynctegrator
+namespace GameplayNiceties
 {
     internal static class ResearchPopupPatch
     {
@@ -26,7 +26,7 @@ namespace Desynctegrator
             if (original == null || !original.IsStatic || Add == null || Play == null)
                 throw new InvalidOperationException("Unsupported Triumphant Research completion signature.");
             harmony.Patch(original, transpiler: new HarmonyMethod(typeof(ResearchPopupPatch), nameof(Transpiler)));
-            Log.Message("[Desynctegrator] Triumphant Research popup and sound limited to the researching faction in multiplayer.");
+            Log.Message("[GameplayNiceties] Triumphant Research popup and sound limited to the researching faction in multiplayer.");
         }
 
         // Only the local window and sound are replaced. The rest of the original

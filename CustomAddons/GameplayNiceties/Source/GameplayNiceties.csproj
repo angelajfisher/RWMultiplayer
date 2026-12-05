@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework Condition="'$(RimWorldVersion)' != '1.7'">net48</TargetFramework><TargetFramework Condition="'$(RimWorldVersion)' == '1.7'">net10.0</TargetFramework><LangVersion>12</LangVersion>
-    <AssemblyName>GameplayNiceties</AssemblyName><Version>0.1.0</Version>
+    <AssemblyName>GameplayNiceties</AssemblyName><Version>0.2.0</Version>
     <PublicizeAsReferenceAssemblies>false</PublicizeAsReferenceAssemblies>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
@@ -9,6 +9,7 @@
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4566" Condition="'$(RimWorldVersion)' != '1.7'" /><PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028-unstable" ExcludeAssets="runtime" Condition="'$(RimWorldVersion)' == '1.7'" />
     <PackageReference Include="Krafs.Publicizer" Version="2.3.0" />
     <PackageReference Include="Lib.Harmony" Version="2.4.1" ExcludeAssets="runtime" Condition="'$(RimWorldVersion)' != '1.7'" /><PackageReference Include="Lib.Harmony" Version="3.0.0-rc.7" ExcludeAssets="runtime" Condition="'$(RimWorldVersion)' == '1.7'" />
+    <PackageReference Include="RimWorld.MultiplayerAPI" Version="0.6.0" ExcludeAssets="runtime" />
     <Publicize Include="Assembly-CSharp" />
   </ItemGroup>
   <Target Name="RemoveFramework" BeforeTargets="PrepareForBuild" DependsOnTargets="GetReferenceAssemblyPaths" Condition="'$(RimWorldVersion)' != '1.7'">

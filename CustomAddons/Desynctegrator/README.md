@@ -2,11 +2,9 @@
 
 Build the 1.7 assembly from the repository root with `python3 CustomAddons/build_local.py Desynctegrator`. The script uses the installed game assemblies and `artifacts/tooling/dotnet/dotnet` (or `RWM_DOTNET`). The 1.6 assemblies here are the retained 1.5.14 binaries from the original project; this build command only targets 1.7.
 
-Compatibility fixes for RimWorld 1.6 and 1.7 multiplayer, including fixes for What's Today's Menu, Fertile Fields, Romance on the Rim, Nice Bill Tab, Performance Optimizer, Animals Logic, Shoo, Tech Advancing, and Triumphant Research. Individual patches for optional mods only apply when those mods are present.
+Compatibility fixes for RimWorld 1.6 and 1.7 multiplayer, including fixes for What's Today's Menu, Fertile Fields, Romance on the Rim, Nice Bill Tab, Performance Optimizer, Animals Logic, Shoo, and Tech Advancing. Individual patches for optional mods only apply when those mods are present.
 
 Install the same version on every player’s computer and restart RimWorld. Harmony, Multiplayer, and What's Today's Menu are declared dependencies. The package ID is `simone.desynctegrator`. Replace the old package on every player’s computer, enable this package in the mod list, and restart before loading the save.
-
-Version 1.5.16 limits Triumphant Research popups to the researching faction; it has not yet been confirmed in a live multiplayer game.
 
 Version 1.5.15 fixes Vanilla Events Expanded deep snow destruction on RimWorld 1.7. The 1.6 assembly is retained from 1.5.14. Both players must replace the old package folder and restart.
 
@@ -22,7 +20,6 @@ Version 1.5.15 fixes Vanilla Events Expanded deep snow destruction on RimWorld 1
 - **Performance Optimizer:** Bypasses selected caches and throttles in multiplayer when they could produce different results between players: sunlight, mood, extreme mental-break thresholds, social mode, plant long ticks, and configurable hostility responses. Some of these bypasses can cost performance; single-player optimizations remain active. Mood UI calculations also avoid changing the simulation’s instant-mood cache.
 - **Season notifications:** Suppresses multiplayer season-start messages that could allocate shared IDs at different times. Season tracking and other notifications remain active.
 - **Tech Advancing notifications:** Suppresses multiplayer tech-level increase letters that could allocate shared IDs at different times. Research and tech-level progression remain active.
-- **Triumphant Research popups:** Shows the completion popup and sound only to players in the faction that finished the research. Research results and letters are unchanged. Vanilla's own dialog, used for projects that unlock nothing, is not covered.
 - **Shoo warnings:** Keeps dangerous-animal warnings visible without adding them to the shared message history in multiplayer.
 - **Animals Logic play:** Handles a play-with-animal target disappearing while its heart effect is being drawn.
 - **Random graphics:** Prevents random graphic material selection from advancing multiplayer simulation randomness.

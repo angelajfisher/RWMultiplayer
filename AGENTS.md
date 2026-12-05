@@ -308,7 +308,7 @@ All paths below are under `CustomAddons/`.
 | `QuestFactionFix/` | Per-faction quest ownership, letters, alerts, recruitment |
 | `IdeologyFactionFix/` | Per-faction followers, roles, rituals, tree memories (also `FollowerIndex.md`) |
 | `PerformanceOptimizerMultiplayerFix/` | Structural third-party-compatibility fixes and opt-in optimizations (no upstream fix to wait for) |
-| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk — not performance, desync-prevention, or faction-scoping |
+| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk — not performance, desync-prevention, or faction-scoping of gameplay state (display-only faction filtering of another mod's notifications belongs here) |
 | `ThreatPauseVotes/` | Per-faction pause votes on automatic pauses |
 | `ColonyStorytellers/` | Per-faction storyteller and difficulty |
 | `DryadHealingFix/` | Dryad healing-pod default |
