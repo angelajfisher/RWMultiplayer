@@ -1,3 +1,13 @@
+# Version 0.3.12: Desynctegrator diplomatic marriage integration (RimWorld 1.7)
+
+The optional diplomatic-marriage shared-offer hook now targets
+`Desynctegrator.DiplomaticMarriagePatch.Decide`, matching the handler shipped
+with the imported 1.7 addon. The legacy 1.6 handler remains a fallback. It
+still restores the canonical archived offer
+before execution and records consumed decisions afterward. The marriage
+regression fixture points at that handler; its older net48 harness has not
+been run against the 1.7 assembly. Live multiplayer validation remains needed.
+
 # Version 0.3.11: reimplantation alert
 
 `Alert_ReimplantationAvailable.GetReport` scans all lords on all maps for one
@@ -185,7 +195,7 @@ not only vanilla ChoiceLetter. Actionable offers remain in the shared active lis
 on every peer; drawing, bundles, tooltips and automatic opening remain private
 to the owning colony. The original offer and ID are retained without cloning.
 
-An optional integration with MenuMultiplayerFix resolves diplomatic marriage
+The historical 1.6 integration with MenuMultiplayerFix resolves diplomatic marriage
 commands from the saved offer in shared faction archives, ordered by letter ID,
 rather than trusting each client's active UI list. The original handler retains
 its partner checks, relations and quest signals. Consumed decisions are recorded
@@ -198,7 +208,7 @@ consistent save. This prevents new divergence; it does not rewind an offer that
 the host already completed or rejected, or repair a client that already diverged.
 
 Validation: 70 checks in an isolated process using the installed game Mono and
-actual RomanceOnTheRim/MenuMultiplayerFix DLLs. The real rejection handler is
+actual RomanceOnTheRim/MenuMultiplayerFix DLLs on 1.6. The real rejection handler is
 exercised for owner/other colony/spectator, with a missing active UI letter;
 quest ending is instrumented in the headless fixture. Also covers UI privacy,
 no extra offer IDs, duplicate rejection, invalid acceptance, timeout/history,
