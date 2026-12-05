@@ -1,5 +1,0 @@
-using System;using System.Reflection;using System.Runtime.Serialization;using System.Diagnostics;using HarmonyLib;using Verse;using Verse.AI;
-class Regression {
- static bool Rng(float __0,ref bool __result){Console.WriteLine("MTB="+__0);foreach(var f in new StackTrace().GetFrames())if(f.GetMethod().Name=="TestMoodMentalBreak")Console.WriteLine("Native offset=0x"+f.GetNativeOffset().ToString("x")+" IL="+f.GetILOffset());__result=false;return false;}
- static void Main(string[] args){var h=new Harmony("test.threshold");h.Patch(AccessTools.Method(typeof(Rand),"MTBEventOccurs",new[]{typeof(float),typeof(float),typeof(float)}),prefix:new HarmonyMethod(typeof(Regression),"Rng"));var b=(MentalBreaker)FormatterServices.GetUninitializedObject(typeof(MentalBreaker));foreach(string field in new[]{"ticksBelowExtreme","ticksBelowMajor","ticksBelowMinor"}){AccessTools.Field(typeof(MentalBreaker),field).SetValue(b,2100);AccessTools.Method(typeof(MentalBreaker),"TestMoodMentalBreak").Invoke(b,null);AccessTools.Field(typeof(MentalBreaker),field).SetValue(b,0);}}
-}

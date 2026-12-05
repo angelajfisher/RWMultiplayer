@@ -4,13 +4,13 @@ on:
   workflow_dispatch:
   push:
     paths:
-      - 'QuestFactionFix/**'
-      - 'DryadHealingFix/**'
+      - 'CustomAddons/QuestFactionFix/**'
+      - 'CustomAddons/DryadHealingFix/**'
       - '.github/workflows/quest-faction-fix.yml'
   pull_request:
     paths:
-      - 'QuestFactionFix/**'
-      - 'DryadHealingFix/**'
+      - 'CustomAddons/QuestFactionFix/**'
+      - 'CustomAddons/DryadHealingFix/**'
       - '.github/workflows/quest-faction-fix.yml'
 
 jobs:
@@ -24,15 +24,15 @@ jobs:
       - name: Build Multiplayer reference assemblies
         run: dotnet build Source/Client/Multiplayer.csproj --configuration Release
       - name: Build standalone addon and test harness
-        run: dotnet build QuestFactionFix/Tests/QuestFactionFixSmoke.csproj --configuration Release
+        run: dotnet build CustomAddons/QuestFactionFix/Tests/QuestFactionFixSmoke.csproj --configuration Release
       - name: Package addon only
         run: |
           mkdir -p output/MultiplayerQuestFactionFix
-          cp -r QuestFactionFix/About QuestFactionFix/Assemblies QuestFactionFix/README.md output/MultiplayerQuestFactionFix/
+          cp -r CustomAddons/QuestFactionFix/About CustomAddons/QuestFactionFix/Assemblies CustomAddons/QuestFactionFix/README.md output/MultiplayerQuestFactionFix/
       - name: Package dryad addon
         run: |
           mkdir -p output/DryadHealingDefaults
-          cp -r DryadHealingFix/About DryadHealingFix/Assemblies DryadHealingFix/README.md output/DryadHealingDefaults/
+          cp -r CustomAddons/DryadHealingFix/About CustomAddons/DryadHealingFix/Assemblies CustomAddons/DryadHealingFix/README.md output/DryadHealingDefaults/
       - uses: actions/upload-artifact@v4
         with:
           name: Multiplayer-Quest-and-Dryad-Fixes

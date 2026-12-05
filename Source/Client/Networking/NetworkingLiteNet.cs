@@ -70,7 +70,7 @@ namespace Multiplayer.Client.Networking
 
             public void OnNetworkError(IPEndPoint endPoint, SocketError error)
             {
-                MpLog.Warn($"Net client error {error}");
+                MpLog.Warn($"Net client error {error} ({(int)error}) for {endPoint}");
             }
 
             public void OnNetworkReceive(NetPeer peer, NetPacketReader reader, byte channelNumber, DeliveryMethod method)

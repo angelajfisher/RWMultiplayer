@@ -197,6 +197,7 @@ public class PacketTest
         var mpModData = new ClientInitDataPacket.ModData
         {
             name = "Multiplayer",
+            modVersion = "0.11.5-test",
             packageIdNonUnique = "rwmt.multiplayer",
             source = ClientInitDataPacket.ModSource.SteamWorkshop,
             config = null,

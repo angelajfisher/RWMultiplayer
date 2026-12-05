@@ -7,7 +7,7 @@ namespace Multiplayer.Common
     {
         public const string SimpleVersion = "0.11.5";
         // Custom trace hashing and report packets differ from upstream protocol 57.
-        public const int Protocol = 59;
+        public const int Protocol = 61;
 
         public static readonly string? GitHash = Assembly.GetExecutingAssembly()
             .GetCustomAttributes<AssemblyMetadataAttribute>()

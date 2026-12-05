@@ -66,7 +66,7 @@ namespace Multiplayer.Client
                     var addr = raw[i];
 
                     if (!methodNameCache.TryGetValue(addr, out string method))
-                        methodNameCache[addr] = method = Native.MethodNameFromAddr(raw[i], false);
+                        methodNameCache[addr] = method = Native.IsMono ? Native.MethodNameFromAddr(raw[i], false) : ManagedStackTracing.Resolve(raw[i]);
 
                     builder.AppendLine(method != null ? SyncCoordinator.MethodNameWithIL(method) : "Null");
                 }

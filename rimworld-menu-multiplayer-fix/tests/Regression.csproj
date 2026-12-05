@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><EnableDefaultCompileItems>false</EnableDefaultCompileItems></PropertyGroup>
-  <ItemGroup>
-    <Compile Include="../Source/MenuStackPatch.cs" Link="MenuStackPatch.cs"/>
-    <Compile Include="Regression.cs"/>
-    <Reference Include="0Harmony"><HintPath>/Users/simone/Library/Application Support/Steam/steamapps/workshop/content/294100/2009463077/1.6/Assemblies/0Harmony.dll</HintPath></Reference>
-  </ItemGroup>
-</Project>

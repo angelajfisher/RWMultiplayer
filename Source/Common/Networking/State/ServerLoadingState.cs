@@ -1,4 +1,5 @@
 ﻿using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using Multiplayer.Common.Networking.Packet;
 
@@ -29,8 +30,11 @@ public class ServerLoadingState : AsyncConnectionState
 
     protected override async Task RunState()
     {
+        var wait = Stopwatch.StartNew();
         await Server.worldData.WaitJoinPoint();
         await EndIfDead();
+
+        ServerLog.Log($"Join point ready for {Player.Username}: waited {wait.ElapsedMilliseconds} ms");
 
         SendWorldData();
 

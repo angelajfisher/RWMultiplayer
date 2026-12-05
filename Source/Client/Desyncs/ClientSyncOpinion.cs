@@ -184,7 +184,8 @@ namespace Multiplayer.Client
             var text = new StringBuilder()
                 .AppendLine($"Captured stacks: {total}; retained: {desyncStackTraces.Count}; evicted: {evicted}.")
                 .AppendLine($"Eligible events: {traceBudget.EventsSeen}; burst events skipped: {traceBudget.EventsSkipped}.")
-                .AppendLine($"Full capture through {DesyncTraceBudget.FullTracesPerTick} events per tick; only larger ticks use power-of-two samples.")
+                .AppendLine($"Full capture through {(Native.IsMono ? DesyncTraceBudget.FullTracesPerTick : 64)} events per tick; only larger ticks use power-of-two samples.")
+                .AppendLine(Native.IsMono ? "Stack methods and RNG contribute to comparison hashes." : "Managed stack frames are diagnostic only; comparison hashes use RNG state.")
                 .AppendLine($"Retains first {RetainedHeadCapacity} and latest {RetainedTailCapacity} captured stacks. RNG-state checks remain enabled.");
             if (diffAt == DesyncTraceSummary.EarlierHistoryDiffers)
                 text.AppendLine("A difference occurred outside the transmitted hash window. Compare the retained event histories below; full stacks may still be present locally.");

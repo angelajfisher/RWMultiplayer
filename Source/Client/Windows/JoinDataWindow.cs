@@ -290,7 +290,7 @@ namespace Multiplayer.Client
                         filesRoot,
                         RefreshFiles,
                         true,
-                        "MpMismatchFilesInfo".Translate() +
+                        MismatchedModVersions() + "\n\n" + "MpMismatchFilesInfo".Translate() +
                         "\n\n" +
                         "MpMismatchFilesInfoMods".Translate() +
                         (string)(HasCoreMismatches() ? "\n\n" + "MpMismatchFilesInfoCore".Translate() : "") +
@@ -372,8 +372,8 @@ namespace Multiplayer.Client
                 Widgets.CheckboxLabeled(modData, "MpMismatchModList".Translate(), ref modListsMatch);
                 modData = modData.Down(modDataHeight);
 
-                var modFilesMatch = !filesRoot.children.Any();
-                Widgets.CheckboxLabeled(modData, "MpMismatchFiles".Translate(), ref modFilesMatch);
+                var modFilesMatch = !filesRoot.children.Any() && !remote.DifferentModVersions(JoinData.activeModsSnapshot).Any();
+                Widgets.CheckboxLabeled(modData, "MpMismatchFilesAndVersions".Translate(), ref modFilesMatch);
                 modData = modData.Down(modDataHeight);
 
                 var modConfigsMatch = !remote.hasConfigs || !configsRoot.children.Any();
@@ -509,6 +509,27 @@ namespace Multiplayer.Client
             }
         }
 
+        private string ModVersionComparison(string modId)
+        {
+            var host = remote.remoteMods.FirstOrDefault(m => m.packageId == modId);
+            var local = JoinData.GetInstalledMod(modId);
+            string Version(string value) => string.IsNullOrWhiteSpace(value)
+                ? (string)"MpMismatchFileUnknown".Translate() : value.Trim();
+            return $"{(string)"MpMismatchServerSide".Translate()}: {Version(host.version)}    " +
+                   $"{(string)"MpMismatchClientSide".Translate()}: {Version(local?.ModVersion)}";
+        }
+
+        private string MismatchedModVersions()
+        {
+            var mods = filesRoot.children.Select(n => (id: n.id, name: n.name))
+                .Concat(remote.DifferentModVersions(JoinData.activeModsSnapshot).Select(m => (id: m.packageId, name: m.name)))
+                .GroupBy(m => m.id).Select(g => g.First()).ToList();
+            if (!mods.Any()) return "";
+            return "\n\n" + (string)"MpMismatchModVersions".Translate() + "\n" +
+                   string.Join("\n", mods.Select(m => $"{m.name}: {ModVersionComparison(m.id)}")) +
+                   "\n\n" + (string)"MpMismatchModVersionHint".Translate();
+        }
+
         private void DrawTreeTab(Rect inRect, string labelKey, Node root, Action refresh, bool showCounts, string desc, string treeDescKey)
         {
             var listRect = new Rect(0, 20f, 440f, 220f);
@@ -566,6 +587,9 @@ namespace Multiplayer.Client
                             nodeTip += n.path;
                         else
                             nodeTip += "MpMismatchFileShowPath".Translate();
+
+                        if (n.id != null)
+                            nodeTip += "\n\n" + ModVersionComparison(n.id);
 
                         nodeTip += "\n\n";
                         nodeTip += "MpMismatchNodeExpand".Translate();
@@ -702,7 +726,7 @@ namespace Multiplayer.Client
                             DrawModListItem(
                                 new(0, i * modLabelHeight),
                                 m.name,
-                                m.packageId,
+                                m.packageId + "\n" + ModVersionComparison(m.packageId),
                                 m.source,
                                 ServerColor(m),
                                 new Vector2(modScrollLeft.x, selectorHeight + modLabelHeight)
@@ -735,7 +759,7 @@ namespace Multiplayer.Client
                             DrawModListItem(
                                 new(0, i * modLabelHeight),
                                 m.Name,
-                                m.PackageIdNonUnique,
+                                m.PackageIdNonUnique + "\n" + ModVersionComparison(m.PackageIdNonUnique),
                                 m.Source,
                                 LocalColor(m),
                                 new Vector2(modScrollRight.x, selectorHeight + modLabelHeight)

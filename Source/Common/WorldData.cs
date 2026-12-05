@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Threading.Tasks;
+using System.Threading;
 
 namespace Multiplayer.Common;
 
@@ -17,6 +19,9 @@ public class WorldData
     public Dictionary<int, List<byte[]>> mapCmds = new(); // Map id to serialized cmds list
     public Dictionary<int, List<byte[]>>? tmpMapCmds;
     public int lastJoinPointAtTick = -1;
+    private long joinPointStartedAt;
+    private int joinPointGeneration;
+    public int JoinPointGeneration => Volatile.Read(ref joinPointGeneration);
 
     public List<byte[]> syncInfos = new();
 
@@ -65,7 +70,10 @@ public class WorldData
             }
         }
 
+        Interlocked.Increment(ref joinPointGeneration);
         ServerLog.Detail($"Join point started at tick={currentTick}, force={force}, standalone={Server.IsStandaloneServer}");
+        joinPointStartedAt = Stopwatch.GetTimestamp();
+        ServerLog.Log($"Join point requested: tick={currentTick}, force={force}, standalone={Server.IsStandaloneServer}");
         Server.SendChat("Creating a join point...");
 
         Server.commands.Send(CommandType.CreateJoinPoint, ScheduledCommand.NoFaction, ScheduledCommand.Global, Array.Empty<byte>(),
@@ -80,6 +88,7 @@ public class WorldData
     {
         int currentTick = CurrentJoinPointTick;
         ServerLog.Detail($"Join point completed at tick={currentTick}, standalone={Server.IsStandaloneServer}");
+        ServerLog.Log($"Join point upload received: elapsed={(Stopwatch.GetTimestamp() - joinPointStartedAt) * 1000.0 / Stopwatch.Frequency:F0} ms, tick={currentTick}");
         mapCmds = tmpMapCmds!;
         tmpMapCmds = null;
         lastJoinPointAtTick = currentTick;
@@ -104,6 +113,8 @@ public class WorldData
     {
         if (!CreatingJoinPoint)
             return;
+
+        ServerLog.Log($"Join point aborted: elapsed={(Stopwatch.GetTimestamp() - joinPointStartedAt) * 1000.0 / Stopwatch.Frequency:F0} ms");
 
         tmpMapCmds = null;
         dataSource?.SetResult(this);

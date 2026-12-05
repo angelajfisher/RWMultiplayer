@@ -220,7 +220,7 @@ namespace Multiplayer.Client
             var logItem = StackTraceLogItemRaw.GetFromPool();
             var trace = logItem.raw;
             int hash = 0;
-            int depth = DeferredStackTracingImpl.TraceImpl(trace, ref hash);
+            int depth = Native.IsMono ? DeferredStackTracingImpl.TraceImpl(trace, ref hash) : ManagedStackTracing.Capture(trace);
 
             Multiplayer.game.asyncWorldTimeComp.randState++;
             Multiplayer.game.sync.TryAddStackTraceForDesyncLogRaw(logItem, depth, hash);

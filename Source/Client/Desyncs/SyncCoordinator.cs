@@ -186,7 +186,7 @@ namespace Multiplayer.Client
 
             OpinionInBuilding.TryMarkSimulating();
 
-            int hash = Gen.HashCombineInt(info1.GetHashCode(), info2.GetHashCode());
+            int hash = Gen.HashCombineInt(StableTraceTextHash(info1), StableTraceTextHash(info2));
 
             OpinionInBuilding.AddDesyncTrace(new StackTraceLogItemObj {
                 tick = TickPatch.Timer,
@@ -198,13 +198,25 @@ namespace Multiplayer.Client
 
         }
 
+        private static int StableTraceTextHash(string text)
+        {
+            unchecked
+            {
+                int hash = 23;
+                foreach (char c in text ?? "") hash = hash * 31 + c;
+                return hash;
+            }
+        }
+
         public bool TryReserveDesyncTrace(out long eventNumber)
         {
             eventNumber = 0;
             if (!ShouldCollect) return false;
             var opinion = OpinionInBuilding;
             opinion.TryMarkSimulating();
-            return opinion.traceBudget.TryCapture(TickPatch.Timer, out eventNumber);
+            // Managed stack walking is substantially more expensive than Mono's native
+            // unwinder. Keep sampling deterministic across machines and bound bursts.
+            return opinion.traceBudget.TryCapture(TickPatch.Timer, out eventNumber, Native.IsMono ? DesyncTraceBudget.FullTracesPerTick : 64);
         }
 
         public void TryAddStackTraceForDesyncLogRaw(StackTraceLogItemRaw item, int depth, int hashIn,
@@ -234,7 +246,12 @@ namespace Multiplayer.Client
                 item.thingId = thing.thingIDNumber;
             }
 
-            var hash = Gen.HashCombineInt(hashIn, depth, (int)(item.rngState >> 32), (int)item.rngState);
+            // CoreCLR's JIT and Harmony may produce different physical stack frames
+            // across peers. Keep stacks for diagnosis but compare deterministic RNG
+            // state only, avoiding false desyncs from frame depth or method identity.
+            var hash = Native.IsMono
+                ? Gen.HashCombineInt(hashIn, depth, (int)(item.rngState >> 32), (int)item.rngState)
+                : Gen.HashCombineInt((int)(item.rngState >> 32), (int)item.rngState);
             item.hash = hash;
 
             OpinionInBuilding.AddDesyncTrace(item);

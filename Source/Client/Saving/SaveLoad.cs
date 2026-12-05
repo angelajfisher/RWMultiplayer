@@ -8,7 +8,9 @@ using System.Linq;
 using System.Security.Cryptography;
 using System.Threading;
 using System.Xml;
+using Stopwatch = System.Diagnostics.Stopwatch;
 using Multiplayer.Client.Saving;
+using Multiplayer.Client.Networking;
 using Multiplayer.Client.Util;
 using UnityEngine;
 using Verse;
@@ -34,6 +36,7 @@ namespace Multiplayer.Client
 
         private static TempGameData SaveAndReloadCore(ReloadOptimizationMode optimizationMode)
         {
+            var timing = optimizationMode == ReloadOptimizationMode.ForJoinPointSnapshot ? Stopwatch.StartNew() : null;
             Multiplayer.reloading = true;
 
             var tweenedPos = new Dictionary<int, Vector3>();
@@ -65,6 +68,8 @@ namespace Multiplayer.Client
                     Multiplayer.game.ChangeRealPlayerFaction(Find.FactionManager.AllFactions.First(f => f.IsPlayer), false);
                 gameData = SaveGameData();
             }
+            long savedAt = timing?.ElapsedMilliseconds ?? 0;
+            if (timing != null) Log.Message($"[Join point timing] save complete: {savedAt} ms (includes preparation)");
 
             MusicManagerPlay musicManager = null;
             if (Find.MusicManagerPlay.gameObjectCreated)
@@ -77,6 +82,8 @@ namespace Multiplayer.Client
             }
 
             LoadInMainThread(gameData);
+            long loadedAt = timing?.ElapsedMilliseconds ?? 0;
+            if (timing != null) Log.Message($"[Join point timing] reload complete: {loadedAt - savedAt} ms");
 
             if (musicManager != null)
                 Current.Root_Play.musicManagerPlay = musicManager;
@@ -112,14 +119,22 @@ namespace Multiplayer.Client
 
             Multiplayer.reloading = false;
 
+            if (timing != null) Log.Message($"[Join point timing] state restoration complete: {timing.ElapsedMilliseconds - loadedAt} ms; save/reload total {timing.ElapsedMilliseconds} ms");
+
             return gameData;
         }
 
+        // Deliberately returns before ReloadOptimization.Complete (map drawer regen): that work is
+        // local-rendering-only and must not delay handing the already-finalized snapshot bytes to the caller
+        // for upload. Callers are responsible for invoking ReloadOptimization.Complete once they're done
+        // sending.
         public static GameDataSnapshot SaveReloadAndCreateSnapshot(bool removeCurrentMapId, ReloadOptimizationMode optimizationMode)
         {
+            var timing = optimizationMode == ReloadOptimizationMode.ForJoinPointSnapshot ? Stopwatch.StartNew() : null;
             var data = SaveAndReloadCore(optimizationMode);
+            long beforeSnapshot = timing?.ElapsedMilliseconds ?? 0;
             var snapshot = CreateGameDataSnapshot(data, removeCurrentMapId);
-            ReloadOptimization.Complete(optimizationMode);
+            if (timing != null) Log.Message($"[Join point timing] snapshot {timing.ElapsedMilliseconds - beforeSnapshot} ms, total {timing.ElapsedMilliseconds} ms; maps={snapshot.MapData.Count}");
             return snapshot;
         }
 
@@ -226,11 +241,16 @@ namespace Multiplayer.Client
             );
         }
 
-        public static void SendGameData(GameDataSnapshot snapshot, bool async)
+        public static void SendGameData(GameDataSnapshot snapshot, bool async, int? localJoinPointGeneration = null)
         {
+            var timing = Stopwatch.StartNew();
             var mapsData = new Dictionary<int, byte[]>(snapshot.MapData);
             var gameData = snapshot.GameData;
             var sessionData = snapshot.SessionData;
+            // Capture the exact local connection before work moves to a worker;
+            // never send a completed snapshot into a later session.
+            var localClient = async && localJoinPointGeneration.HasValue ? Multiplayer.Client as LocalConnection : null;
+            var localServer = localClient != null ? Multiplayer.LocalServer : null;
 
             void Send()
             {
@@ -247,8 +267,29 @@ namespace Multiplayer.Client
                 writer.WritePrefixedBytes(GZipStream.CompressBuffer(sessionData));
 
                 byte[] data = writer.ToArray();
-
-                OnMainThread.Enqueue(() => Multiplayer.Client?.SendFragmented(Packets.Client_WorldDataUpload, data));
+                long preparedAt = timing.ElapsedMilliseconds;
+                bool queuedLocally = false;
+                try
+                {
+                    queuedLocally = localServer != null && localClient.QueueWorldUpload(localServer, data, localJoinPointGeneration.Value);
+                }
+                catch (System.Exception e)
+                {
+                    OnMainThread.Enqueue(() => Log.Error($"[Join point timing] local upload could not be queued: {e}"));
+                    return;
+                }
+                if (queuedLocally)
+                {
+                    OnMainThread.Enqueue(() => Log.Message($"[Join point timing] upload compressed and sent to local server queue in {preparedAt} ms; bytes={data.Length}"));
+                    return;
+                }
+                OnMainThread.Enqueue(() =>
+                {
+                    long queuedMs = timing.ElapsedMilliseconds - preparedAt;
+                    var client = Multiplayer.Client;
+                    client?.SendFragmented(Packets.Client_WorldDataUpload, data);
+                    Log.Message($"[Join point timing] upload compressed/queued in {preparedAt} ms; main-thread wait {queuedMs} ms; bytes={data.Length}; send queued={client != null}");
+                });
             };
 
             if (async)

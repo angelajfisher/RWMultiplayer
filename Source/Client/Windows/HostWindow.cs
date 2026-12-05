@@ -79,7 +79,7 @@ namespace Multiplayer.Client
 
             // The legacy tracer assumes x86-64. macOS uses the packaged native
             // unwinder instead, including under Rosetta. Fail closed if it is missing.
-            if (!Native.IsMono || (MacStackTracing.Selected ? !MacStackTracing.Available :
+            if (Native.IsMono && (MacStackTracing.Selected ? !MacStackTracing.Available :
                 RuntimeInformation.ProcessArchitecture != Architecture.X64))
                 serverSettings.desyncTraces = false;
         }
@@ -261,7 +261,7 @@ namespace Multiplayer.Client
                 $"{"MpLogDesyncTraces".Translate()}:  ",
                 MpUtil.TranslateWithDoubleNewLines("MpLogDesyncTracesDesc", 2),
                 ref serverSettings.desyncTraces,
-                disabled: !Native.IsMono,
+                disabled: Native.IsMono && (MacStackTracing.Selected ? !MacStackTracing.Available : RuntimeInformation.ProcessArchitecture != Architecture.X64),
                 placeTextNearCheckbox: true
             );
             entry = entry.Down(30);

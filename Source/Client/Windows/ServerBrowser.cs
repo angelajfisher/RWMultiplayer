@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net;
-using System.Runtime.InteropServices;
+using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using HarmonyLib;
@@ -33,18 +33,6 @@ namespace Multiplayer.Client
             if (SteamManager.Initialized) SteamNetworkingUtils.InitRelayNetworkAccess();
             lanListener = new LanListener(expirationMillis: 5000);
             doCloseX = true;
-        }
-
-        [TweakValue("Multiplayer")] private static bool simulateMacOsForCompatWindow = false;
-        public override void PostOpen()
-        {
-            base.PostOpen();
-
-            var arch = RuntimeInformation.ProcessArchitecture;
-            if (simulateMacOsForCompatWindow || arch is Architecture.Arm or Architecture.Arm64)
-            {
-                Find.WindowStack.Add(new Dialog_MessageBox("MpMacCompatibility".Translate()));
-            }
         }
 
         private Vector2 lanScroll;
@@ -532,7 +520,27 @@ namespace Multiplayer.Client
                     port = parsedPort;
             }
 
-            Log.Message("Connecting directly");
+            Log.Message($"Connecting directly to {addr}:{port}");
+#if MP_LAN_DIAGNOSTICS
+            if (IPAddress.TryParse(addr, out var diagnosticAddress))
+            {
+                try
+                {
+                    using var probe = new Socket(diagnosticAddress.AddressFamily, SocketType.Dgram, ProtocolType.Udp);
+                    var destination = new IPEndPoint(diagnosticAddress, port);
+                    int sent = probe.SendTo(Encoding.ASCII.GetBytes("MP-LAN-DIAGNOSTIC"), destination);
+                    Log.Message($"[LAN diagnostic] UDP probe sent {sent} bytes from {probe.LocalEndPoint} to {destination}");
+                }
+                catch (SocketException e)
+                {
+                    Log.Warning($"[LAN diagnostic] UDP probe failed to {addr}:{port}: {e.SocketErrorCode}, native error {e.NativeErrorCode}: {e.Message}");
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"[LAN diagnostic] UDP probe failed to {addr}:{port}: {e.GetType().Name}: {e.Message}");
+                }
+            }
+#endif
 
             try
             {

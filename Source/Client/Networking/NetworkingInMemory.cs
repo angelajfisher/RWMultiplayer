@@ -32,6 +32,13 @@ namespace Multiplayer.Client.Networking
             return (localClient, localServer);
         }
 
+        internal bool QueueWorldUpload(MultiplayerServer server, byte[] data, int generation)
+        {
+            if (!isClient || remoteConn == null || server == null) return false;
+            LocalWorldUpload.Enqueue(server, remoteConn, data, generation);
+            return true;
+        }
+
         protected override void SendRaw(byte[] raw, bool reliable = true)
         {
             enqueue(() =>

@@ -107,6 +107,7 @@ namespace Multiplayer.Common
             double realTime = 0;
 
             List<ServerPlayer> playersBehind = [];
+            long nextBehindLogAt = 0;
             while (running)
             {
                 try
@@ -137,8 +138,13 @@ namespace Multiplayer.Common
                         }
                         else if (playersBehind.Any())
                         {
-                            var text = playersBehind.Join(p => $"{p.Username}");
-                            ServerLog.Log($"Simulation paused because some players are too far behind: {text}");
+                            long now = Stopwatch.GetTimestamp();
+                            if (now >= nextBehindLogAt)
+                            {
+                                var text = playersBehind.Join(p => $"{p.Username} ({p.ExtrapolatedTicksBehind} steps)");
+                                ServerLog.Log($"Simulation paused because some players are too far behind: {text}");
+                                nextBehindLogAt = now + 30 * Stopwatch.Frequency;
+                            }
                         }
 
                         // Run up to three times slower depending on max ticksBehind

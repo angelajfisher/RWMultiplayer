@@ -6,6 +6,24 @@ namespace Tests;
 public class DesyncTraceBudgetTest
 {
     [Test]
+    public void ManagedBudgetPreservesEarlyEventsAndSamplesBurstsDeterministically()
+    {
+        var a = new DesyncTraceBudget();
+        var b = new DesyncTraceBudget();
+        var captured = new List<long>();
+        for (int i = 0; i < 10000; i++)
+        {
+            bool first = a.TryCapture(10, out long ea, 64);
+            bool second = b.TryCapture(10, out long eb, 64);
+            Assert.That(first, Is.EqualTo(second));
+            Assert.That(ea, Is.EqualTo(eb));
+            if (first) captured.Add(ea);
+        }
+        Assert.That(captured.Take(64), Is.EqualTo(Enumerable.Range(1, 64).Select(i => (long)i)));
+        Assert.That(captured.Skip(64), Is.EqualTo(new long[] { 65, 129, 257, 513, 1025, 2049, 4097, 8193 }));
+        Assert.That(a.TryCapture(11, out _, 64), Is.True);
+    }
+    [Test]
     public void MultiMillionEventBurstKeepsEarlyAndLateContextWithBoundedCaptures()
     {
         const int events = 5_000_000;

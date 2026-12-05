@@ -28,11 +28,11 @@ namespace Multiplayer.Client.Desyncs
         }
 
         private static bool SupportsDeferredStackTracing =>
-            Native.IsMono && (MacStackTracing.Available || RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.X86);
+            !Native.IsMono || (MacStackTracing.Available || RuntimeInformation.ProcessArchitecture is Architecture.X64 or Architecture.X86);
 
         public static void Postfix()
         {
-            if (!MacStackTracing.Available && Native.LmfPtr == 0) return;
+            if (Native.IsMono && !MacStackTracing.Available && Native.LmfPtr == 0) return;
             if (!ShouldAddStackTraceForDesyncLog()) return;
 
             var sync = Multiplayer.game.sync;
@@ -45,7 +45,8 @@ namespace Multiplayer.Client.Desyncs
             int depth;
             try
             {
-                depth = DeferredStackTracingImpl.TraceImpl(trace, ref hash, skipFrames: 1);
+                depth = Native.IsMono ? DeferredStackTracingImpl.TraceImpl(trace, ref hash, skipFrames: 1)
+                    : ManagedStackTracing.Capture(trace);
             }
             catch (Exception e) when (MacStackTracing.Selected)
             {
@@ -55,6 +56,12 @@ namespace Multiplayer.Client.Desyncs
                 logItem.Dispose();
                 Log.Warning($"Multiplayer: disabling macOS desync tracing after capture failed: {e}");
                 return;
+            }
+            catch (Exception e) when (!Native.IsMono)
+            {
+                // Keep event and RNG hashes aligned even if stack capture fails locally.
+                ManagedStackTracing.ReportFailure(e);
+                depth = 0;
             }
 
             sync.TryAddStackTraceForDesyncLogRaw(logItem, depth, hash, reservedTraceEvent: traceEvent);
@@ -75,6 +82,10 @@ namespace Multiplayer.Client.Desyncs
             if (Multiplayer.IsReplay) return false;
 
             if (!Multiplayer.Ticking && !Multiplayer.ExecutingCmds) return false;
+
+            // CoreCLR may run pathfinding jobs on workers. Their ordering is not
+            // deterministic and the trace buffers belong to the main thread.
+            if (!Native.IsMono && !ManagedStackTracing.OnSimulationThread) return false;
 
             return ignoreTraces == 0;
         }

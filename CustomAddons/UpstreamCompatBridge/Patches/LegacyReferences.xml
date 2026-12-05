@@ -1,0 +1,213 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Patch>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs[ThingDef[defName="WVC_MealDustPack"] and ThingDef[defName="WVC_MealDustogenicPaste"] and ThingDef[defName="WVC_GeneticStabilizerSerum_Base"] and ThingDef[defName="WVC_Plant_TreeResurgent"] and ThingDef[defName="WVC_Plant_TreeXenoSpawner"] and ThingDef[defName="WVC_Plant_MossResurgent"] and ThingDef[defName="WVC_Plant_MossXenoTree"] and ThingDef[defName="WVC_ResurgentSeed"] and ThingDef[defName="WVC_XenoSpawnerSeed"] and XenotypeDef[defName="WVC_Blank"]]</xpath>
+    <match Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <UpstreamCompatBridge.OfficialRestoreMarker>
+          <defName>UpstreamCompatBridge_OfficialRestore</defName>
+        </UpstreamCompatBridge.OfficialRestoreMarker>
+      </value>
+    </match>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_MealDustPack"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_MealDustPack</defName>
+          <label>legacy reference: packaged dustogenic meal</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_MealDustogenicPaste"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_MealDustogenicPaste</defName>
+          <label>legacy reference: dustogenic paste meal</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_GeneticStabilizerSerum_Base"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_GeneticStabilizerSerum_Base</defName>
+          <label>legacy reference: genetic stabilizer</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_Plant_TreeResurgent"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_Plant_TreeResurgent</defName>
+          <label>legacy reference: resurgent tree</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_Plant_TreeXenoSpawner"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_Plant_TreeXenoSpawner</defName>
+          <label>legacy reference: xeno-tree</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_Plant_MossResurgent"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_Plant_MossResurgent</defName>
+          <label>legacy reference: resurgent moss</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_Plant_MossXenoTree"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_Plant_MossXenoTree</defName>
+          <label>legacy reference: xeno moss</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_ResurgentSeed"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_ResurgentSeed</defName>
+          <label>legacy reference: resurgent spore</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/ThingDef[defName="WVC_XenoSpawnerSeed"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <ThingDef ParentName="ResourceBase">
+          <defName>WVC_XenoSpawnerSeed</defName>
+          <label>legacy reference: xeno-tree spore</label>
+          <description>Temporary reference for an obsolete WVC definition. Not a gameplay replacement.</description>
+          <tradeability>None</tradeability>
+          <graphicData>
+            <texPath>Things/Item/Resource/Steel</texPath>
+            <graphicClass>Graphic_StackCount</graphicClass>
+          </graphicData>
+        </ThingDef>
+      </value>
+    </nomatch>
+  </Operation>
+  <Operation Class="PatchOperationConditional">
+    <xpath>/Defs/XenotypeDef[defName="WVC_Blank"]</xpath>
+    <nomatch Class="PatchOperationAdd">
+      <xpath>/Defs</xpath>
+      <value>
+        <XenotypeDef ParentName="WVC_RB_Xenotypes_Base" WVC_XaG_XenotypeRemoveTag="Mechalike">
+          <defName>WVC_Blank</defName>
+          <label>blankind</label>
+          <description>Created for the purpose of experimentation, Blankinds are nothing more than a template from which something more can turn out. They are weak, incredibly stupid, and their immunity is practically unable to cope with any disease. However, they do not age and very quickly become adults.
+
+&lt;color=#f5ffa2&gt;Gameplay Effect (Genes):&lt;/color&gt; Pawns with this xenotype &lt;color=#8a8ae6&gt;fall unconscious&lt;/color&gt; from time to time.</description>
+          <descriptionShort>Created for the purpose of experimentation, Blankinds are nothing more than a template from which something more can turn out. They are weak, incredibly stupid, and their immunity is practically unable to cope with any disease. However, they do not age and very quickly become adults.</descriptionShort>
+          <iconPath>UI/Icons/Xenotypes/Other</iconPath>
+          <displayPriority>100</displayPriority>
+          <genes>
+            <li>WVC_WoundHealing_ExtremeFast</li>
+            <li>WVC_NaturalAgeless</li>
+            <li>WVC_NaturalFastGrowing</li>
+            <li>WVC_Hivemind_DormantDrone</li>
+            <li>WVC_HivemindDependency</li>
+            <li>PsychicAbility_Extreme</li>
+            <li>WVC_Emotionless</li>
+            <li>WVC_SleepyStomach</li>
+            <li>Libido_Low</li>
+            <li>WVC_Hair_PunkOnly</li>
+            <li>Beard_NoBeardOnly</li>
+            <li>Body_Standard</li>
+            <li>WVC_BodySize_Small</li>
+            <li>Hair_SnowWhite</li>
+            <li>Skin_SheerWhite</li>
+            <li>WVC_Learning_ExtremeSlow</li>
+            <li>WVC_AgeDebuff_Timeless</li>
+          </genes>
+        </XenotypeDef>
+      </value>
+    </nomatch>
+  </Operation>
+</Patch>

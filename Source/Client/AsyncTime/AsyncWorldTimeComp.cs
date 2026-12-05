@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using HarmonyLib;
 using Multiplayer.Client.Comp;
@@ -222,7 +223,14 @@ public class AsyncWorldTimeComp : IExposable, ITickable
                 if (Multiplayer.session?.ConnectedToStandaloneServer == true && !TickPatch.currentExecutingCmdIssuedBySelf)
                     return;
 
-                LongEventHandler.QueueLongEvent(CreateJoinPointAndSendIfHost, "MpCreatingJoinPoint", false, null);
+                var queuedAt = Stopwatch.GetTimestamp();
+                int? localGeneration = Multiplayer.LocalServer?.worldData.JoinPointGeneration;
+                Log.Message($"[Join point timing] command reached client: tick={TickPatch.Timer}, serverAvailable={TickPatch.tickUntil}, host={Multiplayer.LocalServer != null}");
+                LongEventHandler.QueueLongEvent(() =>
+                {
+                    Log.Message($"[Join point timing] queued event started after {(Stopwatch.GetTimestamp() - queuedAt) * 1000.0 / Stopwatch.Frequency:F0} ms");
+                    CreateJoinPointAndSendIfHost(localGeneration);
+                }, "MpCreatingJoinPoint", false, null);
             }
 
             if (cmdType == CommandType.InitPlayerData)
@@ -277,7 +285,7 @@ public class AsyncWorldTimeComp : IExposable, ITickable
         }
     }
 
-    private static void CreateJoinPointAndSendIfHost()
+    private static void CreateJoinPointAndSendIfHost(int? localGeneration)
     {
         Multiplayer.session.dataSnapshot = SaveLoad.SaveReloadAndCreateSnapshot(
             Multiplayer.GameComp.multifaction,
@@ -296,9 +304,15 @@ public class AsyncWorldTimeComp : IExposable, ITickable
             else if (Multiplayer.LocalServer != null || Multiplayer.arbiterInstance)
             {
                 // Hosted: only host/arbiter uploads world data
-                SaveLoad.SendGameData(Multiplayer.session.dataSnapshot, true);
+                SaveLoad.SendGameData(Multiplayer.session.dataSnapshot, true, localGeneration);
             }
         }
+
+        // Map drawer regen is local-rendering-only and isn't part of what was just sent above;
+        // it runs after dispatch so it no longer delays the joiner's upload.
+        var redrawTiming = Stopwatch.StartNew();
+        ReloadOptimization.Complete(ReloadOptimizationMode.ForJoinPointSnapshot);
+        Log.Message($"[Join point timing] redraw {redrawTiming.ElapsedMilliseconds} ms");
     }
 
     public void SetTimeEverywhere(TimeSpeed speed)

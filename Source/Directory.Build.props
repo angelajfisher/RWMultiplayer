@@ -11,5 +11,6 @@
     <BaseOutputPath>bin/$(RimWorldVersion)/</BaseOutputPath>
     <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
     <DefineConstants Condition="'$(RimWorldVersion)' == '1.7'">$(DefineConstants);RW17</DefineConstants>
+    <DefineConstants Condition="'$(LanDiagnostics)' == 'true'">$(DefineConstants);MP_LAN_DIAGNOSTICS</DefineConstants>
   </PropertyGroup>
 </Project>

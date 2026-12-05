@@ -45,6 +45,5 @@ jobs:
         dotnet build Source/Client/Multiplayer.csproj --configuration Release -p:RimWorldVersion=1.7
         dotnet test Source/Tests/Tests.csproj --configuration Release -p:RimWorldVersion=1.7
         for project in QuestFactionFix IdeologyFactionFix PerformanceOptimizerMultiplayerFix DryadHealingFix ThreatPauseVotes ColonyStorytellers MenuMultiplayerFixTV; do
-          dotnet build "$project/Source/$project.csproj" --configuration Release -p:RimWorldVersion=1.7
+          dotnet build "CustomAddons/$project/Source/$project.csproj" --configuration Release -p:RimWorldVersion=1.7
         done
-        dotnet build rimworld-menu-multiplayer-fix/Source/MenuMultiplayerFix.csproj --configuration Release

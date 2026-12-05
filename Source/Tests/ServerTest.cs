@@ -45,6 +45,49 @@ public class ServerTest
     }
 
     [Test]
+    public void LocalWorldUploadCompletesJoinPointOnServerQueueAndRejectsStaleWork()
+    {
+        var prior = MultiplayerServer.instance;
+        try
+        {
+            var server = MultiplayerServer.instance = new MultiplayerServer(new ServerSettings { direct = false, lan = false });
+            server.hostUsername = "Host";
+            var conn = new RecordingConnection("Host");
+            conn.serverPlayer = new ServerPlayer(0, conn);
+            conn.ChangeState(ConnectionStateEnum.ServerPlaying);
+            Assert.That(server.worldData.TryStartJoinPointCreation(true), Is.True);
+            var writer = new ByteWriter();
+            writer.WriteInt32(1);
+            writer.WriteInt32(7);
+            writer.WritePrefixedBytes(new byte[] { 1, 2, 3 });
+            writer.WritePrefixedBytes(new byte[] { 4, 5 });
+            writer.WritePrefixedBytes(new byte[] { 6 });
+            var data = writer.ToArray();
+
+            var generation = server.worldData.JoinPointGeneration;
+            LocalWorldUpload.Enqueue(server, conn, data, generation);
+            Assert.That(server.worldData.CreatingJoinPoint, Is.True, "enqueue does not run on the caller thread");
+            server.queue.RunQueue(Assert.Fail);
+            Assert.That(server.worldData.CreatingJoinPoint, Is.False);
+            Assert.That(server.worldData.mapData[7], Is.EqualTo(new byte[] { 1, 2, 3 }));
+            Assert.That(server.worldData.savedGame, Is.EqualTo(new byte[] { 4, 5 }));
+            Assert.That(server.worldData.sessionData, Is.EqualTo(new byte[] { 6 }));
+
+            LocalWorldUpload.Enqueue(server, conn, data, generation);
+            server.worldData.savedGame = new byte[] { 9 };
+            server.queue.RunQueue(Assert.Fail);
+            Assert.That(server.worldData.savedGame, Is.EqualTo(new byte[] { 9 }), "no active join point means stale work is ignored");
+            Assert.That(server.worldData.TryStartJoinPointCreation(true), Is.True);
+            LocalWorldUpload.Enqueue(server, conn, data, generation);
+            server.queue.RunQueue(Assert.Fail);
+            Assert.That(server.worldData.CreatingJoinPoint, Is.True, "a snapshot from the previous request cannot complete a new one");
+            Assert.That(server.worldData.savedGame, Is.EqualTo(new byte[] { 9 }));
+            server.worldData.AbortJoinPointCreation();
+        }
+        finally { MultiplayerServer.instance = prior; }
+    }
+
+    [Test]
     public async Task JoinPointAbortUnblocksWaiters()
     {
         var server = new MultiplayerServer(new ServerSettings

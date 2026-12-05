@@ -7,7 +7,6 @@ using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.CompilerServices;
-using System.Runtime.Serialization;
 using System.Text;
 using HarmonyLib;
 using Verse;
@@ -29,7 +28,10 @@ namespace Multiplayer.Client
 
         public static object NewObjectNoCtor(Type type)
         {
-            return FormatterServices.GetUninitializedObject(type);
+            // FormatterServices.GetUninitializedObject throws TypeLoadException on this runtime
+            // (System.Runtime.Serialization.Formatters can't load); RuntimeHelpers is the modern,
+            // CoreCLR-builtin equivalent and needs no separate assembly.
+            return RuntimeHelpers.GetUninitializedObject(type);
         }
 
         public static T NewObjectNoCtor<T>()

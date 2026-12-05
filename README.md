@@ -1,7 +1,6 @@
 ![banner](https://user-images.githubusercontent.com/49448379/134965756-2a30ffd9-2f6c-43d6-a2a4-584252fc2e4b.png)
 
 
-
 The RimWorld Multiplayer mod allows users to play full games of Rimworld cooperatively.
 
 ## Links
@@ -10,9 +9,28 @@ The RimWorld Multiplayer mod allows users to play full games of Rimworld coopera
 [Discord](https://discord.gg/S4bxXpv) |
 [Documentation](https://hackmd.io/@rimworldmultiplayer/docs/)
 
-## RimWorld 1.7
+## This Fork
 
-The experimental 1.7 build targets RimWorld **1.7.5028**. Enable Harmony 3 before Core and disable the standalone Prepatcher mod on 1.7. Keep Prepatcher enabled on 1.6. Use the same RimWorld and Multiplayer builds on the host and every client. The Mono stack tracer does not run on 1.7, and in-game multiplayer testing remains necessary.
+Not intended as a general-purpose public release, this fork is built to support long-running
+multifaction campaigns (each player with their own faction, maps,
+ideology, and story settings). It tracks upstream and keeps the same protocol-level architecture,
+but adds:
+
+- An experimental port to RimWorld 1.7 (see below), including a managed
+  Mac-compatible desync stack tracer and a faster join-point pipeline for the
+  hosted-server case.
+- [`CustomAddons/`](CustomAddons/README.md) — small mods that fix specific
+  multiplayer/multifaction bugs in vanilla and third-party mods (quest
+  ownership, ideology followers, performance-optimizer compatibility, and
+  more).
+
+If you found this from a web search: this fork is maintained for one
+campaign's needs, not as a drop-in replacement for the
+[official mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2606448745).
+Issues and PRs here track that campaign's priorities, not the broader
+community's.
+
+The experimental 1.7 build targets RimWorld **1.7.5028**. Enable Harmony 3 before Core and disable the standalone Prepatcher mod on 1.7. Keep Prepatcher enabled on 1.6. Use the same RimWorld and Multiplayer builds on the host and every client.
 
 Replace the old Multiplayer folder when installing a package. This removes any root-level `Assemblies` or `AssembliesCustom` left from the older layout.
 
@@ -50,13 +68,3 @@ If you’re feeling generous these are people who have contributed greatly to th
 
 ## Notes
 Thanks to Pardeike for making [Harmony](https://github.com/pardeike/Harmony) and RevenantX for creating [LiteNetLib](https://github.com/RevenantX/LiteNetLib)
-
-
-## Custom desync diagnostics
-
-The custom build retains the first 256 and latest 2048 captured stacks per sync
-interval and exports all retained stacks. Capture frequency and burst sampling
-are unchanged. Diagnostic transfers use managed Zstandard with gzip fallback,
-explicit size limits and fragmentation on both host/server/joiner transfer legs.
-Protocol 57 requires all players to update together. Standard saved desync ZIPs
-still contain readable text. See [implementation and validation notes](Diagnostics/trace-transfer-upgrade.md).

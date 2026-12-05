@@ -56,6 +56,7 @@ namespace Multiplayer.Client
                 {
                     packageIdNonUnique = meta.PackageIdNonUnique,
                     name = meta.Name,
+                    modVersion = meta.ModVersion ?? "",
                     publishedFileId = (ulong)meta.GetPublishedFileId(),
                     source = source,
                     files = files,
@@ -83,6 +84,7 @@ namespace Multiplayer.Client
             return
                 remote.remoteRwVersion == VersionControl.CurrentVersionString &&
                 remote.CompareMods(activeModsSnapshot) == ModListDiff.None &&
+                !remote.DifferentModVersions(activeModsSnapshot).Any() &&
                 remote.remoteFiles.DictsEqual(modFilesSnapshot) &&
                 (!remote.hasConfigs || remote.remoteModConfigs.EqualAsSets(SyncConfigs.GetSyncableConfigContents(remote.RemoteModIds.ToList())));
         }
@@ -194,6 +196,16 @@ namespace Multiplayer.Client
 
         public IEnumerable<string> RemoteModIds => remoteMods.Select(m => m.packageId);
 
+        // Only compare versions both mods actually declare; missing metadata is not a mismatch.
+        public IEnumerable<ModInfo> DifferentModVersions(IEnumerable<ModMetaData> localMods)
+        {
+            var local = localMods.GroupBy(m => m.PackageIdNonUnique)
+                .ToDictionary(g => g.Key, g => g.First().ModVersion);
+            return remoteMods.Where(m => !string.IsNullOrWhiteSpace(m.version) &&
+                local.TryGetValue(m.packageId, out var version) && !string.IsNullOrWhiteSpace(version) &&
+                !string.Equals(m.version.Trim(), version.Trim(), StringComparison.Ordinal));
+        }
+
         public ModListDiff CompareMods(List<ModMetaData> localMods)
         {
             var mods1 = remoteMods.Select(m => (m.packageId, m.source));
@@ -221,7 +233,7 @@ namespace Multiplayer.Client
             {
                 var modInfo = new ModInfo
                 {
-                    packageId = mod.packageIdNonUnique, name = mod.name, steamId = mod.publishedFileId,
+                    packageId = mod.packageIdNonUnique, name = mod.name, version = mod.modVersion, steamId = mod.publishedFileId,
                     source = mod.source switch
                     {
                         ClientInitDataPacket.ModSource.Undefined => ContentSource.Undefined,
@@ -309,6 +321,7 @@ namespace Multiplayer.Client
     {
         public string packageId; // Mod package id, lower case, no _steam suffix
         public string name;
+        public string version;
         public ulong steamId; // Zero means invalid
         public ContentSource source;
 

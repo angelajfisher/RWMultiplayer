@@ -60,6 +60,7 @@ public record struct ClientInitDataPacket : IPacket
     {
         public string packageIdNonUnique;
         public string name;
+        public string modVersion;
         public ulong publishedFileId;
         public ModSource source;
         public List<ModFile> files;
@@ -69,6 +70,7 @@ public record struct ClientInitDataPacket : IPacket
         {
             buf.Bind(ref packageIdNonUnique);
             buf.Bind(ref name);
+            buf.Bind(ref modVersion);
             buf.Bind(ref publishedFileId);
             buf.BindEnum(ref source);
             buf.Bind(ref files, BinderOf.Identity<ModFile>());

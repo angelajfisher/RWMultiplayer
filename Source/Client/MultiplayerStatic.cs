@@ -49,6 +49,7 @@ namespace Multiplayer.Client
 
         static MultiplayerStatic()
         {
+            if (!Native.IsMono) ManagedStackTracing.Initialize();
             if (Native.IsMono && Application.platform is (RuntimePlatform.OSXPlayer or RuntimePlatform.OSXEditor))
             {
                 try
@@ -94,7 +95,7 @@ namespace Multiplayer.Client
             if (Native.IsMono)
                 Log.Message($"Multiplayer: hybrid desync tracing (full through {DesyncTraceBudget.FullTracesPerTick} events/tick, burst sampling above; retains first {ClientSyncOpinion.RetainedHeadCapacity} + latest {ClientSyncOpinion.RetainedTailCapacity} events)");
             else
-                Log.Message("Multiplayer: native Mono desync stack tracing is unavailable on this runtime.");
+                Log.Message("Multiplayer: managed desync tracing available (up to 64 full captures per tick, then deterministic burst sampling; stack frames are diagnostic only).");
             Log.Message($"Arch: {RuntimeInformation.ProcessArchitecture}/OS: {RuntimeInformation.OSArchitecture}");
             Log.Message($"Player's username: {Multiplayer.username}");
 
