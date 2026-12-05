@@ -3,7 +3,7 @@
   <name>Gameplay Niceties</name><author>Angela Fisher</author>
   <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.1.0</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping on their own. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and Tech Advancing's timing-dependent tech-level letters are suppressed in multiplayer (research and tech-level calculations are unaffected). All players must enable this addon.</description>
+  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping on their own. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there. All players must enable this addon.</description>
   <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li></modDependencies>
   <loadAfter><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li></loadAfter>
 </ModMetaData>

@@ -92,6 +92,7 @@ installed RimWorld 1.7 assemblies; their projects do not have `.csproj` files.
 
 **Build → install is one motion.** After any source change:
 1. Build with `-c Release` and confirm **0 errors** before claiming a fix works.
+3. Bump the mod version, and the description if applicable, in the `About.xml`.
 2. Immediately copy the built DLL and its supporting files (`About/About.xml`, readme, etc.) into the live
    `~/Library/Application Support/Steam/steamapps/common/RimWorld/Mods/<ModName>`
    folder — don't wait to be asked, even if the game is running.
@@ -211,6 +212,28 @@ synchronized settings — check there before writing a new one.
   don't force it into the nearest-sounding name.
 - **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our
   intentional custom local mods are not copies of Workshop mods.
+- **Writing a patch that bypasses or neutralizes another mod's own caching
+  hook** (e.g. Desynctegrator's `HostilityCachePatch`, `MoodCachePatch`, etc.
+  against Performance Optimizer): patch that mod's own hook method directly
+  (found via `AccessTools.TypeByName`, null-checked so it no-ops if the mod
+  isn't installed) rather than re-competing for the same vanilla target it
+  patches — that sidesteps Harmony's prefix/postfix chain-order entirely
+  instead of depending on it. Add an explicit `priority = Priority.First`
+  (or `Last` for a postfix/finalizer that must run after) regardless, and
+  prefer deferring the actual check to `LongEventHandler.ExecuteWhenFinished`
+  or later (game load, via a prefix on `Game.LoadGame`/`InitNewGame`) over
+  running it directly in the `Mod` constructor. Done this way, the patch
+  works correctly regardless of the other mod's position in the player's
+  load order, so a `loadAfter` entry for it is documentation, not a
+  correctness requirement — add one anyway for clarity, but don't treat its
+  absence as a live bug on its own; verify by actually reading what the
+  patch targets before assuming load order matters.
+  The one kind of dependency that's a real, enforced requirement rather than
+  documentation: patching another mod's own init-time state (a static field
+  it sets during its constructor), as `InitCompatibilityRepair` does against
+  Multiplayer Compatibility's optimizer bridge. That needs a real
+  `loadBefore`/`loadAfter` and ideally a runtime self-check that logs
+  clearly (not just fails silently) if the ordering is ever violated.
 
 ## Documentation and file hygiene
 
