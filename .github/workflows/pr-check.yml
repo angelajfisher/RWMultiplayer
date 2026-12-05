@@ -44,6 +44,6 @@ jobs:
       run: |
         dotnet build Source/Client/Multiplayer.csproj --configuration Release -p:RimWorldVersion=1.7
         dotnet test Source/Tests/Tests.csproj --configuration Release -p:RimWorldVersion=1.7
-        for project in QuestFactionFix IdeologyFactionFix PerformanceOptimizerMultiplayerFix DryadHealingFix ThreatPauseVotes ColonyStorytellers MenuMultiplayerFixTV; do
+        for project in QuestFactionFix IdeologyFactionFix PerformanceOptimizerMultiplayerFix DryadHealingFix ThreatPauseVotes ColonyStorytellers GameplayNiceties; do
           dotnet build "CustomAddons/$project/Source/$project.csproj" --configuration Release -p:RimWorldVersion=1.7
         done

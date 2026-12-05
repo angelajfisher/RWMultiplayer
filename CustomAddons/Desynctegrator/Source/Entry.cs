@@ -74,10 +74,6 @@ namespace Desynctegrator
                 try { SeasonNotificationPatch.Install(seasonHarmony); }
                 catch (Exception e)
                 { seasonHarmony.UnpatchAll(seasonHarmony.Id); Log.Error("[Desynctegrator] SEASON NOTIFICATION PATCH FAILED (rolled back): " + e); }
-                var animalPlayHarmony = new Harmony("simone.desynctegrator.animalplay");
-                try { AnimalPlayNullPatch.Install(animalPlayHarmony); }
-                catch (Exception e)
-                { animalPlayHarmony.UnpatchAll(animalPlayHarmony.Id); Log.Error("[Desynctegrator] ANIMAL PLAY PATCH FAILED (rolled back): " + e); }
                 var graphicHarmony = new Harmony("simone.desynctegrator.graphicrandom");
                 try { GraphicRandomPatch.Install(graphicHarmony); }
                 catch (Exception e)

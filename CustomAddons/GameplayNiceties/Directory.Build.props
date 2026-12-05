@@ -3,8 +3,8 @@
   <BaseIntermediateOutputPath Condition="'$(RimWorldVersion)' == '1.7'">obj/1.7/</BaseIntermediateOutputPath>
   <BaseOutputPath Condition="'$(RimWorldVersion)' == '1.7'">bin/1.7/</BaseOutputPath>
   <DefaultItemExcludesInProjectFolder>$(DefaultItemExcludesInProjectFolder);**/bin/**;**/obj/**</DefaultItemExcludesInProjectFolder>
-  <MpAssembliesPath Condition="'$(RimWorldVersion)' == '1.7'">../../1.7/AssembliesCustom</MpAssembliesPath>
-  <MpAssembliesPath Condition="'$(RimWorldVersion)' != '1.7'">../../AssembliesCustom</MpAssembliesPath>
+  <MpAssembliesPath Condition="'$(RimWorldVersion)' == '1.7'">../../../1.7/AssembliesCustom</MpAssembliesPath>
+  <MpAssembliesPath Condition="'$(RimWorldVersion)' != '1.7'">../../../AssembliesCustom</MpAssembliesPath>
   <ModAssemblyDir Condition="'$(RimWorldVersion)' == '1.7'">../1.7/Assemblies</ModAssemblyDir>
   <ModAssemblyDir Condition="'$(RimWorldVersion)' != '1.7'">../Assemblies</ModAssemblyDir>
 </PropertyGroup></Project>

@@ -6,32 +6,43 @@ using RimWorld;
 using Verse;
 using Verse.AI;
 
-namespace MenuMultiplayerFix;
+namespace GameplayNiceties;
 
-[StaticConstructorOnStartup]
-public static class WallTelevisionBootstrap
+// Vanilla's JoyGiver_WatchBuilding/JoyGiver_InteractBuilding reachability check doesn't
+// handle wall-mounted furniture well, so pawns can fail to path to or select a wall TV
+// (e.g. the [LTS]Furnishing Workshop mod's LTS_WallTelevision) consistently. Not a bug
+// either RimWorld or that mod is expected to fix upstream - it's a structural gap in the
+// vanilla job-giver, so this stays a permanent local fix rather than a bridge-category one.
+internal static class WallTelevisionPatch
 {
-    public const string HarmonyId = "simone.menumultiplayerfix.walltelevision";
-    static WallTelevisionBootstrap() => Install();
-    public static void EnsureLoaded() { }
-    private static void Install()
+    internal static void Install()
     {
-        var harmony = new Harmony(HarmonyId);
+        var harmony = new Harmony("angelajfisher.gameplayniceties.walltelevision");
         try
         {
-            harmony.PatchAll(typeof(WallTelevisionBootstrap).Assembly);
-            Log.Message("[MenuMultiplayerFix] Wall TV fix 1.5.1 loaded: LTS wall televisions use reachable viewing positions.");
+            foreach (string name in new[] { nameof(JoyGiver_InteractBuilding.TryGiveJob), nameof(JoyGiver_InteractBuilding.TryGiveJobWhileInBed) })
+            {
+                var method = AccessTools.DeclaredMethod(typeof(JoyGiver_InteractBuilding), name, new[] { typeof(Pawn) })
+                    ?? throw new MissingMethodException("TV recreation method changed: " + name);
+                harmony.Patch(method, postfix: new HarmonyMethod(typeof(WallTelevisionPatch), nameof(Postfix)));
+            }
+            Log.Message("[Gameplay Niceties] Wall TV fix 1.5.1 installed: LTS wall televisions use reachable viewing positions.");
         }
         catch (Exception e)
         {
-            harmony.UnpatchAll(HarmonyId);
-            Log.Error($"[MenuMultiplayerFix] Wall TV patch failed and was rolled back: {e}");
-            throw;
+            harmony.UnpatchAll(harmony.Id);
+            Log.Error("[Gameplay Niceties] Wall TV patch failed and was rolled back: " + e);
         }
+    }
+
+    private static void Postfix(JoyGiver_InteractBuilding __instance, Pawn pawn, MethodBase __originalMethod, ref Job __result)
+    {
+        if (__result == null)
+            __result = WallTelevisionJobs.TryGive(__instance, pawn, __originalMethod.Name == nameof(JoyGiver_InteractBuilding.TryGiveJobWhileInBed));
     }
 }
 
-public static class WallTelevisionJobs
+internal static class WallTelevisionJobs
 {
     public const string WallTvDef = "LTS_WallTelevision";
     private static readonly MethodInfo CanInteract = AccessTools.Method(typeof(JoyGiver_WatchBuilding), "CanInteractWith");
@@ -75,21 +86,5 @@ public static class WallTelevisionJobs
             return JobMaker.MakeJob(giver.def.jobDef, tv, cell, chair);
         }
         return null;
-    }
-}
-
-[HarmonyPatch]
-static class WallTelevisionRecreationPatch
-{
-    static IEnumerable<MethodBase> TargetMethods()
-    {
-        foreach (string name in new[] { nameof(JoyGiver_InteractBuilding.TryGiveJob), nameof(JoyGiver_InteractBuilding.TryGiveJobWhileInBed) })
-            yield return AccessTools.DeclaredMethod(typeof(JoyGiver_InteractBuilding), name, new[] { typeof(Pawn) }) ??
-                throw new MissingMethodException("TV recreation method changed: " + name);
-    }
-    static void Postfix(JoyGiver_InteractBuilding __instance, Pawn pawn, MethodBase __originalMethod, ref Job __result)
-    {
-        if (__result == null)
-            __result = WallTelevisionJobs.TryGive(__instance, pawn, __originalMethod.Name == nameof(JoyGiver_InteractBuilding.TryGiveJobWhileInBed));
     }
 }

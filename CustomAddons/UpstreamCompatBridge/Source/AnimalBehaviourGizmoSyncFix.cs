@@ -42,11 +42,11 @@ internal static class AnimalBehaviourGizmoSyncFix
             RequiresUpstreamFix = true;
             MP.RegisterSyncMethodLambda(compType, "GetGizmos", 0);
 
-            Log.Message("[WVC Legacy Bridge] Registered VEF's CompDieAndChangeIntoOtherDef gizmo for multiplayer sync; Multiplayer Compatibility's own Animal Behaviour patch targets a type VEF removed.");
+            Log.Message("[Upstream Compat Bridge] Registered VEF's CompDieAndChangeIntoOtherDef gizmo for multiplayer sync; Multiplayer Compatibility's own Animal Behaviour patch targets a type VEF removed.");
         }
         catch (Exception e)
         {
-            Log.Error("[WVC Legacy Bridge] Could not register the Animal Behaviour gizmo sync fix: " + e);
+            Log.Error("[Upstream Compat Bridge] Could not register the Animal Behaviour gizmo sync fix: " + e);
         }
     }
 }

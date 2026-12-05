@@ -34,7 +34,7 @@ static class Program
     {
         var server = MultiplayerServer.instance = new MultiplayerServer(new ServerSettings { direct = false, lan = false });
         server.hostUsername = "Host";
-        server.StartInitData().SetResult(new ServerInitData(new byte[0], "1.6", new HashSet<int>(), new HashSet<int>(hostOnly), (RoundModeEnum.ToNearest, RoundModeEnum.ToNearest), new Dictionary<string, DefInfo>()));
+        server.StartInitData().SetResult(new ServerInitData(new byte[0], false, "1.6", new HashSet<int>(), new HashSet<int>(hostOnly), (RoundModeEnum.ToNearest, RoundModeEnum.ToNearest), new Dictionary<string, DefInfo>()));
         return server;
     }
     static int Main()

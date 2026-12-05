@@ -18,18 +18,20 @@ public sealed class BridgeMod : Mod
         LongEventHandler.ExecuteWhenFinished(() =>
         {
             AnimalBehaviourGizmoSyncFix.InstallIfNeeded();
+            AnimalPlayNullPatch.InstallIfNeeded();
             if (shown) return;
             if (GeneAssistantCompatibility.RequiresUpstreamFix) return;
             if (AnimalBehaviourGizmoSyncFix.RequiresUpstreamFix) return;
+            if (AnimalPlayNullPatch.RequiresUpstreamFix) return;
             if (BiocodeCompatibility.HasDuplicateWeaponComponents()) return;
             foreach (string marker in RequiredUpstreamMarkers)
                 if (DefDatabase<OfficialRestoreMarker>.GetNamedSilentFail(marker) == null)
                     return;
-            Log.Message("[WVC Legacy Bridge] All upstream readiness markers are present.");
+            Log.Message("[Upstream Compat Bridge] All upstream readiness markers are present.");
             if (Find.WindowStack == null) return;
 
             shown = true;
-            Log.Message("[WVC Legacy Bridge] All upstream readiness markers are present; showing the removal-test notice.");
+            Log.Message("[Upstream Compat Bridge] All upstream readiness markers are present; showing the removal-test notice.");
             Find.WindowStack.Add(new Dialog_MessageBox(
                 "The upstream mods now provide all fixes covered by the Temporary 1.7 Compatibility Bridge. " +
                 "Back up your save and test loading it without the bridge before removing the mod. " +

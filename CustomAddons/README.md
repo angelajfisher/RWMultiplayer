@@ -17,7 +17,7 @@ addon a new fix belongs in.
 | [`IdeologyFactionFix/`](IdeologyFactionFix/README.md) | Per-faction ideology followers, roles, rituals, tree memories |
 | [`PerformanceOptimizerMultiplayerFix/`](PerformanceOptimizerMultiplayerFix/README.md) | Structural third-party-compatibility fixes and opt-in performance settings |
 | [`UpstreamCompatBridge/`](UpstreamCompatBridge/README.md) | Fixes for breakage expected to resolve once some other mod updates |
-| [`MenuMultiplayerFixTV/`](MenuMultiplayerFixTV/README.md) | Wall-television Harmony patches |
+| [`GameplayNiceties/`](GameplayNiceties/README.md) | Small gameplay/notification-behavior fixes that aren't performance, desync-prevention, or faction-scoping on their own |
 | [`ThreatPauseVotes/`](ThreatPauseVotes/README.md) | Per-faction pause votes on automatic pauses |
 | [`ColonyStorytellers/`](ColonyStorytellers/README.md) | Per-faction storyteller and difficulty |
 | [`DryadHealingFix/`](DryadHealingFix/README.md) | Dryad healing-pod default |
@@ -27,8 +27,14 @@ addon a new fix belongs in.
 
 If you're deciding where a new fix belongs: is it expected to resolve on its
 own once some upstream mod updates? That goes in `UpstreamCompatBridge/`.
-Is it a permanent structural mismatch with no update to wait for (a cache
-that can't survive Multiplayer's save-reload cycle, a concurrency assumption
-that doesn't hold on CoreCLR)? That goes in
-`PerformanceOptimizerMultiplayerFix/`, or a new addon if it doesn't fit
-either existing one.
+Is it a permanent structural mismatch with no update to wait for? Then it
+depends on *what kind* of mismatch: a cache that can't survive Multiplayer's
+save-reload cycle, a concurrency assumption that doesn't hold on CoreCLR, or
+anything actually performance-related goes in
+`PerformanceOptimizerMultiplayerFix/`. A gameplay-behavior or notification
+quirk with no RNG/shared-state divergence risk (e.g. a vanilla job-giver
+that doesn't path to wall-mounted furniture) goes in `GameplayNiceties/`
+instead — don't stretch `PerformanceOptimizerMultiplayerFix/`'s scope to
+cover it just because it's also "structural." If something doesn't fit any
+of these, that's a sign a new addon is warranted, same as `GameplayNiceties/`
+itself was.

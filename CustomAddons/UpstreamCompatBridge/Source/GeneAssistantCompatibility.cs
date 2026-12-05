@@ -35,7 +35,7 @@ internal static class GeneAssistantCompatibility
         var settings = AccessTools.TypeByName("RandomsGeneAssistant.SettingsRef");
         if (settings == null)
         {
-            Log.Warning("[WVC Legacy Bridge] Gene Assistant compatibility could not find its settings.");
+            Log.Warning("[Upstream Compat Bridge] Gene Assistant compatibility could not find its settings.");
             return;
         }
         ignoredGenes = AccessTools.Property(settings, "ignoredGenes");
@@ -47,7 +47,7 @@ internal static class GeneAssistantCompatibility
         patchInfo = AccessTools.Field(attributePatch, "info");
         if (ContainerType == null || PatchMethods == null || patchInfo == null || ignoredGenes == null || red == null || yellow == null || green == null || gray == null)
         {
-            Log.Warning("[WVC Legacy Bridge] Gene Assistant compatibility could not be installed: expected metadata was not found.");
+            Log.Warning("[Upstream Compat Bridge] Gene Assistant compatibility could not be installed: expected metadata was not found.");
             return;
         }
         new Harmony("angelajfisher.temporary-geneassistant-compat").Patch(
@@ -65,7 +65,7 @@ internal static class GeneAssistantCompatibility
             var args = info.method.GetParameters();
             if (args.Length == 0 || args[0].ParameterType != typeof(Gene)) continue;
             info.method = AccessTools.Method(typeof(GeneAssistantCompatibility), nameof(DrawGeneBasicsPrefix));
-            Log.Message("[WVC Legacy Bridge] Adapted Gene Assistant's gene-background patch for RimWorld 1.7.");
+            Log.Message("[Upstream Compat Bridge] Adapted Gene Assistant's gene-background patch for RimWorld 1.7.");
         }
     }
 

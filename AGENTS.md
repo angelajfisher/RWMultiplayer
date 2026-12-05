@@ -1,12 +1,13 @@
 # AGENTS.md
 
-Guidance for working in this repository. `CLAUDE.md` is a symlink to this
-file, kept for tools that specifically look for that name. This is a heavily customized fork of
-[rwmt/Multiplayer](https://github.com/rwmt/Multiplayer) (Angela's
-[RWMultiplayer fork](https://github.com/angelajfisher/RWMultiplayer)), updated for 1.7.
+Guidance for working in this repository. This is a [heavily customized fork](https://github.com/angelajfisher/RWMultiplayer) of
+[rwmt/Multiplayer](https://github.com/rwmt/Multiplayer), updated for 1.7.
 The aim is a playable, responsive, **deterministic** multiplayer game with
 actionable desync reports and minimal behavior changes. Performance work must
 never trade away shared-simulation determinism.
+
+`CLAUDE.md` is a symlink to this
+file.
 
 ## Repository layout
 
@@ -24,6 +25,16 @@ never trade away shared-simulation determinism.
   `artifacts/tooling/nuget`), an isolated build copy
   (`artifacts/rimworld-1.7-port/`), and packaged distribution zips. Not a source
   of truth — the real source lives in `Source/` and `CustomAddons/`.
+- `/1.7/AssembliesCustom` and `/1.7/Assemblies` (gitignored, like the 1.6
+  `/AssembliesCustom`/`/Assemblies` equivalents at repo root) are **not**
+  disposable clutter — every `CustomAddons/<addon>/Directory.Build.props`
+  resolves `MpAssembliesPath` against them to find `Multiplayer.dll`/
+  `MultiplayerCommon.dll` at build time. If they're missing or empty, every
+  1.7 addon build fails with `CS0246`/`CS0234` "type or namespace not found"
+  errors that look unrelated to this directory. Repopulate from the live
+  install (`~/Library/.../Mods/Multiplayer/1.7/AssembliesCustom/` and
+  `.../1.7/Assemblies/`) rather than deleting them if they look stale or
+  empty.
 - `native/` documents the historical 1.6 Mono/macOS stack tracer and profiling
   notes; don't assume it describes current 1.7 (CoreCLR) behavior.
 
@@ -44,10 +55,9 @@ Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/
   under `MpLogs/`, replay/save snapshots under `MpReplays/`, desync reports
   under `MpDesyncs/` — **only on the machine that actually desynced.** The host
   generally does not have the joiner's desync report; it has to be fetched
-  from the joiner. The desync dialog has an "Open desync folder" button once
-  the report is ready. Ask for the *newest desync ZIP*, not just a log, when
+  from the joiner. Ask for the *newest desync ZIP*, not just a log, when
   diagnosing a desync — it contains local/host traces, metadata, and possibly
-  a replay, none of which are visible from one peer's log alone.
+  a replay, none of which are visible from logs alone.
 - Several Steam `.app` copies can coexist (e.g. a current build alongside old
   or special-purpose investigation copies). Resolve which `.app` and Steam
   launch configuration is actually in use before changing any of them.
@@ -65,13 +75,12 @@ artifacts/tooling/dotnet/dotnet build \
   -c Release -p:RimWorldVersion=1.7 -p:UseSharedCompilation=false -m:1
 ```
 
-Addon mods live under `CustomAddons/<name>/` and build the same way against
+Addon mods live under `CustomAddons/<name>/` and most build the same way against
 their own `.csproj`, substituting `-p:RimWorldVersion=1.7` (addons with a
 `Directory.Build.props` default to 1.6, so the flag is required).
-The imported `DesyncDiagnostics` and `Desynctegrator` sources use
+Two exceptions: `DesyncDiagnostics` and `Desynctegrator` sources use
 `python3 CustomAddons/build_local.py <addon>` to compile directly against the
-installed RimWorld 1.7 assemblies; their original projects did not have
-`.csproj` files.
+installed RimWorld 1.7 assemblies; their projects do not have `.csproj` files.
 
 **Build → install is one motion.** After any source change:
 1. Build with `-c Release` and confirm **0 errors** before claiming a fix works.
@@ -119,9 +128,26 @@ pipeline and is a confound, not a pipeline cost, when comparing timings.
 
 ### Desync tracing (CoreCLR / 1.7)
 
-See README.md's "Custom desync diagnostics" section for the current tracing
-budget/retention design and the Mono-vs-CoreCLR distinction — don't duplicate
-it here, and update that section (not this file) when the design changes.
+RimWorld 1.7 runs on CoreCLR, which has no Mono stack-tracing API, so this
+build captures managed `System.Diagnostics.StackTrace` frames instead
+(`Source/Client/Desyncs/ManagedStackTracing.cs`) on the simulation/main
+thread, gated by the host's **Log desync traces** setting. The first 64
+eligible events per multiplayer clock tick are fully captured; larger bursts
+are deterministically sampled at power-of-two ordinals, so capture never
+depends on elapsed time or machine speed — that would make the sampling
+itself nondeterministic across peers. Retention keeps the first 4,096 and
+latest 32,768 entries per opinion, plus bounded summaries; reports show
+captured/skipped/evicted counts explicitly. Diagnostic transfers use managed
+Zstandard with gzip fallback, explicit size limits, and fragmentation on both
+host/server/joiner transfer legs.
+
+Managed frame IDs and CoreCLR stack traces are diagnostic/local-only: JIT and
+Harmony stacks can legitimately differ between peers even without a real
+desync, so they are never used for cross-peer desync comparison — that
+comparison uses RNG state instead. Stack capture or report failure must
+never alter simulation state, and mixed builds/runtimes between peers are
+not a valid test of anything. Protocol 61 requires all players to update
+together. Standard saved desync ZIPs still contain readable text.
 
 ### Profiling gotcha
 
@@ -166,8 +192,15 @@ synchronized settings — check there before writing a new one.
   Otherwise, if the fix compensates for a **structural** mismatch that no
   ordinary update would resolve (e.g. a cache keyed by object identity that
   can't survive Multiplayer's save-reload-for-a-snapshot approach, or a
-  concurrency assumption that doesn't hold on CoreCLR) — there's no upstream
-  fix to wait for — default to `CustomAddons/PerformanceOptimizerMultiplayerFix/`.
+  concurrency assumption that doesn't hold on CoreCLR), there's no upstream
+  fix to wait for. If it's also actually performance-related, default to
+  `CustomAddons/PerformanceOptimizerMultiplayerFix/` — but don't stretch that
+  mod's scope to cover a plain gameplay-behavior or notification quirk with
+  no RNG/shared-state divergence risk just because it's also "structural";
+  that goes in `CustomAddons/GameplayNiceties/` instead (e.g. a vanilla
+  job-giver that doesn't path to wall-mounted furniture). If a fix doesn't
+  fit any existing addon, that's a legitimate sign a new one is warranted —
+  don't force it into the nearest-sounding name.
 - **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our
   intentional custom local mods are not copies of Workshop mods.
 
@@ -244,7 +277,7 @@ All paths below are under `CustomAddons/`.
 | `QuestFactionFix/` | Per-faction quest ownership, letters, alerts, recruitment |
 | `IdeologyFactionFix/` | Per-faction followers, roles, rituals, tree memories (also `FollowerIndex.md`) |
 | `PerformanceOptimizerMultiplayerFix/` | Structural third-party-compatibility fixes and opt-in optimizations (no upstream fix to wait for) |
-| `MenuMultiplayerFixTV/` | Wall-television Harmony patches; standalone, no hard dependency on another addon |
+| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk — not performance, desync-prevention, or faction-scoping |
 | `ThreatPauseVotes/` | Per-faction pause votes on automatic pauses |
 | `ColonyStorytellers/` | Per-faction storyteller and difficulty |
 | `DryadHealingFix/` | Dryad healing-pod default |
@@ -252,10 +285,6 @@ All paths below are under `CustomAddons/`.
 | `Desynctegrator/` | Campaign mod compatibility fixes |
 | `UpstreamCompatBridge/` | Bridge-category fixes expected to be resolved by an upstream mod update (includes but isn't limited to WVC/Gene Assistant-specific ones) |
 | `PonpecoMegaMod/` | The user's local mod collection; not a wholesale Workshop copy, check its actual contents before changing anything near it |
-
-`rimworld-menu-multiplayer-fix/` (Desynctegrator/MenuMultiplayerFix) was
-removed from this repo; don't recreate it without asking — if you find a
-reference to it elsewhere, that reference is stale.
 
 A mod with no release folder at all for the current RimWorld version (check its
 `steamapps/workshop/content/294100/<id>/` for the highest version directory —
