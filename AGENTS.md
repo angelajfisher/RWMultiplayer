@@ -32,7 +32,13 @@ file.
 - `artifacts/` is gitignored: local build tooling (`artifacts/tooling/dotnet`,
   `artifacts/tooling/nuget`), an isolated build copy
   (`artifacts/rimworld-1.7-port/`), and packaged distribution zips. Not a source
-  of truth — the real source lives in `Source/` and `CustomAddons/`.
+  of truth — the real source lives in `Source/` and `CustomAddons/`. Two files
+  here are load-bearing despite that, not disposable clutter from a packaging
+  run: `artifacts/launch-rimworld-multiplayer.sh` (the host's live Steam
+  launch-option wrapper — edited in place, never copied, see "Keeping the Mac
+  awake" below) and `artifacts/RimWorld-Multiplayer-setup.zip` (the equivalent
+  installer bundle for the joiner's machine). Don't delete either as part of
+  an `artifacts/` cleanup without checking first.
 - `/1.7/AssembliesCustom` and `/1.7/Assemblies` (gitignored, like the 1.6
   `/AssembliesCustom`/`/Assemblies` equivalents at repo root) are **not**
   disposable clutter — every `CustomAddons/<addon>/Directory.Build.props`
@@ -69,6 +75,64 @@ Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/
 - Several Steam `.app` copies can coexist (e.g. a current build alongside old
   or special-purpose investigation copies). Resolve which `.app` and Steam
   launch configuration is actually in use before changing any of them.
+  `RimWorld Multiplayer.app`, next to the normal `RimWorld.app`, is one of
+  these: a separate ad-hoc-resigned copy created specifically for the
+  keep-awake fix below, not a Workshop or vanilla artifact.
+
+## Keeping the Mac awake during multiplayer sessions
+
+macOS independently throttles a backgrounded/unfocused process (App Nap)
+and lets the display/system sleep, regardless of Unity's own
+`Prefs.RunInBackground`/`Application.runInBackground` (patched in
+`Source/Client/EarlyPatches/SettingsPatches.cs` and
+`Source/Client/Session/MultiplayerSession.cs`'s `ReapplyPrefs`) - that
+setting only stops Unity's own pause-on-focus-loss behavior, not the OS
+from throttling/sleeping. A long join-point save/reload or desync wait can
+stall while the window is minimized or occluded, and the whole system can
+sleep mid-session, unless something else actively prevents it.
+
+**The gotcha that makes this non-obvious**: RimWorld's own process
+relaunches itself under a brand-new, detached PID during startup
+(Steamworks/GPU init passes `-WaitForExitingPid=<old>` to the new
+instance), and that relaunched process is reparented to `launchd` - it is
+NOT a child of whatever launched the original one. So a `caffeinate`
+assertion tied to the original process's lifetime (`exec caffeinate ...
+RimWorld`, or anything else relying on process ancestry/exec-chaining) is
+released the moment that first process exits for the relaunch - before the
+actual long-running game session even starts. The fix is a background loop
+that re-resolves the binary's current PID via `pgrep -f` and attaches an
+independent `caffeinate -d -i -s -u -w <pid>` to it each time that PID
+changes (`-w` waits on an arbitrary PID, no parent/child relationship
+required), until no matching process remains. See
+`artifacts/launch-rimworld-multiplayer.sh` for the working implementation.
+
+**Host setup**: `artifacts/launch-rimworld-multiplayer.sh` is wired
+directly into Steam's own Launch Options (`"<path>" %command%`) - edit it
+in place; there is no separate install/copy step. It also re-asserts
+`NSAppSleepDisabled` on `RimWorld Multiplayer.app`'s `Info.plist` every
+launch, since Steam's own update/integrity checks can silently revert that
+flag.
+
+**Joiner setup**: `artifacts/RimWorld-Multiplayer-setup.zip` bundles an
+installer (`Install RimWorld Multiplayer.command`) that does the
+equivalent setup on a machine that doesn't have this repo. It deliberately
+creates a **separate, ad-hoc re-signed copy** of `RimWorld.app`
+(`RimWorld Multiplayer.app`, with a fresh Mach-O UUID per architecture)
+rather than patching the player's real `RimWorld.app`'s `Info.plist` in
+place - modifying an already-signed app bundle's `Info.plist` can
+invalidate its code signature and trip Gatekeeper/Library Validation,
+which editing a throwaway copy instead avoids entirely. Keep both files in
+sync: if you fix something in one, apply the same fix to the other's
+embedded wrapper script before resending it.
+
+**For any future installer/wrapper of this kind** (not just this specific
+fix): follow both patterns above rather than rediscovering them - make a
+separate re-signed copy instead of touching a signed app bundle in place,
+and track the target process by PID (`pgrep -f` + `caffeinate -w`) rather
+than by process ancestry, since RimWorld's self-relaunch breaks any
+ancestry-based approach. Also detect the Mac's actual CPU architecture
+(`uname -m`) rather than hardcoding `arch -arm64` - that fails outright on
+an Intel Mac.
 
 ## Build and validate
 
