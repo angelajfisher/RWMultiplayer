@@ -18,7 +18,15 @@ file.
   change to packet layout must bump this, and both peers must run matching
   builds whenever it changes.
 - `Languages/` is a **git submodule** (`rwmt/Multiplayer-Locale`). Check its
-  status separately from the main repo when committing or packaging.
+  status separately from the main repo when committing or packaging. This
+  fork has no personal fork of that repo to push fork-specific translation
+  additions to, so those live in `LanguageOverrides/` in the main repo
+  instead, applied over the submodule checkout by `./apply-language-overrides.sh`.
+  Run that script after cloning or after any `git submodule update` touching
+  `Languages/` — that command resets the submodule to upstream content and
+  would otherwise silently drop the additions. If `Multiplayer-Locale` ever
+  gets its own personal fork, move these additions there instead and retire
+  this script.
 - `CustomAddons/` holds every custom addon mod, each with its own `Source/`
   and `Directory.Build.props` — see the table below.
 - `artifacts/` is gitignored: local build tooling (`artifacts/tooling/dotnet`,
