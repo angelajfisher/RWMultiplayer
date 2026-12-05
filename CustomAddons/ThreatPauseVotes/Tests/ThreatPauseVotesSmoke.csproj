@@ -9,8 +9,8 @@
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.6.4566" />
     <PackageReference Include="Lib.Harmony" Version="2.4.1" />
     <PackageReference Include="RimWorld.MultiplayerAPI" Version="0.6.0" />
-    <Reference Include="Multiplayer"><HintPath>../../../AssembliesCustom/Multiplayer.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="MultiplayerCommon"><HintPath>../../../AssembliesCustom/MultiplayerCommon.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="System.IO.Compression"><HintPath>../../../Assemblies/System.IO.Compression.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="Multiplayer"><HintPath>../../../1.6/AssembliesCustom/Multiplayer.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="MultiplayerCommon"><HintPath>../../../1.6/AssembliesCustom/MultiplayerCommon.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="System.IO.Compression"><HintPath>../../../1.6/Assemblies/System.IO.Compression.dll</HintPath><Private>true</Private></Reference>
   </ItemGroup>
 </Project>
