@@ -8,7 +8,8 @@ evict older rows. `compare_events.py` compares the current named-column
 `Events-*.tsv` output. Give it one file per peer, or a directory to select its
 newest event dump. It compares event order within overlapping interior ticks;
 the first and last retained ticks may be partial and are excluded. Sequence
-numbers and local managed call stacks are ignored. `compare.py` remains for
+numbers, local managed call stacks and localized display names are ignored.
+The parser treats quotes literally, matching the trace writer. `compare.py` remains for
 legacy pawn-span captures only. Live multiplayer validation is still needed.
 
 Version 0.16.9 adds map 1 `Thing.DoTick` RNG attribution for the first 300 ticks and disables the resolved probes. The source is copied from the original local project; the earlier investigation notes below describe the retained snow and environment tracing.

@@ -23,7 +23,8 @@ def read(path):
             if not metadata.startswith('# DesyncDiagnostics '):
                 raise ValueError(f'{file}: not a DesyncDiagnostics event capture')
             versions.add(metadata.split()[2])
-            reader = csv.DictReader(stream, delimiter='\t')
+            # SaveEvents writes raw TSV: quotes have no escaping semantics.
+            reader = csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE)
             required = {'seq', 'map', 'tick', 'event', 'randBefore', 'randAfter'}
             if not required.issubset(reader.fieldnames or ()):
                 raise ValueError(f'{file}: unsupported event columns')
@@ -31,9 +32,10 @@ def read(path):
                 if None in row or None in row.values() or not row['event']:
                     continue  # Incomplete final row from a copied capture.
                 key = (int(row['map']), int(row['tick']))
-                # Sequence numbers and managed stack paths are local diagnostics.
+                # Sequence numbers and managed stack paths are local diagnostics;
+                # name can be a localized ThingDef label.
                 rows[key].append((int(row['seq']), {k: v for k, v in row.items()
-                    if k not in ('seq', 'map', 'tick', 'callStack')}))
+                    if k not in ('seq', 'map', 'tick', 'callStack', 'name')}))
     if len(versions) != 1:
         raise ValueError(f'Mixed capture versions in {path}: {sorted(versions)}')
     return versions.pop(), rows
