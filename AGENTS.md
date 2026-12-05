@@ -75,7 +75,7 @@ their own `.csproj`, substituting `-p:RimWorldVersion=1.7` (addons with a
    `~/Library/Application Support/Steam/steamapps/common/RimWorld/Mods/<ModName>`
    folder — don't wait to be asked, even if the game is running.
 
-No other steps needed! Do not build separate artifacts for the joiner unless explicitly requested.
+No other steps needed! Do not build separate artifacts to send to the other players unless explicitly requested.
 
 ## Multiplayer design and architecture notes
 
@@ -166,6 +166,59 @@ synchronized settings — check there before writing a new one.
   fix to wait for — default to `CustomAddons/PerformanceOptimizerMultiplayerFix/`.
 - **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our
   intentional custom local mods are not copies of Workshop mods.
+
+## Documentation and file hygiene
+
+A past session let docs and dead files sprawl badly enough to need a
+dedicated cleanup pass (see git history around the `CustomAddons/` reorg).
+These rules exist to keep that from recurring — apply them as you go, not as
+a separate cleanup step later.
+
+**Where new documentation goes:**
+- An addon's own behavior, limitations, and validation status → that addon's
+  `README.md` (`CustomAddons/<name>/README.md`), as a new dated/versioned
+  entry if it already reads as a changelog — not a new standalone file next
+  to it.
+- A durable, project-wide convention, architecture note, or decision rule
+  (how the join-point pipeline is ordered, which addon a new fix belongs in,
+  a recurring gotcha) → this file.
+- A one-off investigation's findings (a specific capture, a specific
+  timestamped log analysis, numbers from one session) → report it in the
+  conversation or save it to memory if durable; **do not** write it to a new
+  `.md` file in the repo. A standalone doc full of one session's specific
+  numbers is exactly what had to get cleaned up here — if a finding doesn't
+  generalize past the session that produced it, it doesn't belong in a
+  tracked file. If the user explicitly asks for a persisted investigation
+  record, ask where they want it rather than defaulting to a new top-level
+  file.
+
+**Keeping docs from going stale in the first place:** when you move, rename,
+or delete something, fix every reference to it in the same change — this
+file, each addon's `README.md`, and `.github/workflows/*.yml` path filters
+and build commands. A rename isn't finished until `grep -rln` for the old
+name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty. This is what
+broke in the `CustomAddons/` reorg: addon mods moved, but the CI workflows'
+path filters and `AGENTS.md` kept the old top-level paths until the cleanup
+pass caught it.
+
+**When you can remove a file without asking:** it's unreferenced anywhere
+else in the repo (`grep -rln` for its name/path turns up nothing beyond
+itself), *and* it's either explicitly stale by its own content (predates a
+since-superseded version, documents a protocol/approach the current code no
+longer uses) or clearly generated/duplicate build output sitting somewhere
+it shouldn't (check `.gitignore` coverage first — fix the pattern if it
+should have caught it, per the `CustomAddons/.gitignore` inline-comment bug).
+
+**When to ask first:** removing or restructuring a whole functional
+subsystem (a whole addon, `native/`'s Rust/Mono tracer, a CI workflow's
+actual job rather than a stale step inside it) — even if it looks unused
+from the repo alone, it may still be load-bearing for something outside the
+repo (an older game version, a workflow only triggered manually). Also ask
+before assuming a file was accidentally deleted during a reorg rather than
+deliberately — check `git log` for the last commit touching it and compare
+against any copy that might exist elsewhere (e.g. under `artifacts/`) before
+restoring anything; confirm with the user either way once you've found the
+evidence, since "it's recoverable" doesn't mean "it should be recovered."
 
 ## Custom addon mods
 

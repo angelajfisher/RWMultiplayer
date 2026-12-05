@@ -26,9 +26,7 @@ but adds:
 
 If you found this from a web search: this fork is maintained for one
 campaign's needs, not as a drop-in replacement for the
-[official mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2606448745).
-Issues and PRs here track that campaign's priorities, not the broader
-community's.
+[official mod](https://steamcommunity.com/sharedfiles/filedetails/?id=2606448745). That said, if you're running a similiar campaign setup, you may find this useful!
 
 The experimental 1.7 build targets RimWorld **1.7.5028**. Enable Harmony 3 before Core and disable the standalone Prepatcher mod on 1.7. Keep Prepatcher enabled on 1.6. Use the same RimWorld and Multiplayer builds on the host and every client.
 

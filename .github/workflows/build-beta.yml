@@ -18,8 +18,6 @@ jobs:
     needs: native
     name: Build beta
     runs-on: ubuntu-latest
-    env:
-        GH_TOKEN: ${{ github.token }}
     steps:
     - name: Checkout Repository
       uses: actions/checkout@v4
@@ -78,14 +76,3 @@ jobs:
       with:
         name: Multiplayer-beta
         path: output/
-    
-    - name: Clean up last release
-      continue-on-error: true
-      run: |
-        gh release delete --cleanup-tag --yes "continuous"
-    
-    - name: Upload new release
-      run: |
-        gh release create --target "${{ github.sha }}" --title "Continuous" --notes-file ".github/workflows/alpha-notes.md" --draft "continuous"
-        gh release upload "continuous" Multiplayer-beta.zip Server-beta.zip
-        gh release edit "continuous" --draft=false
