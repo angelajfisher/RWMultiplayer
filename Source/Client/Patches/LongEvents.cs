@@ -56,6 +56,36 @@ namespace Multiplayer.Client.Patches
         }
     }
 
+    // A synchronous long event with a loading message waits until that message has been drawn. A hidden
+    // window keeps updating but draws no GUI, so saves and join points would stall until it's shown again.
+    [HarmonyPatch(typeof(LongEventHandler), nameof(LongEventHandler.LongEventsUpdate))]
+    static class RunUndrawnLongEvents
+    {
+        private const int UpdatesBeforeRunningUndrawn = 30;
+
+        private static object waitingEvent;
+        private static int waitingUpdates;
+
+        static void Prefix()
+        {
+            var current = LongEventHandler.currentEvent;
+            if (Multiplayer.session == null || current == null || !current.ShouldWaitUntilDisplayed)
+            {
+                waitingEvent = null;
+                return;
+            }
+
+            if (!ReferenceEquals(waitingEvent, current))
+            {
+                waitingEvent = current;
+                waitingUpdates = 0;
+            }
+
+            if (++waitingUpdates >= UpdatesBeforeRunningUndrawn)
+                current.alreadyDisplayed = true;
+        }
+    }
+
     [HarmonyPatch(typeof(LongEventHandler), nameof(LongEventHandler.ExecuteToExecuteWhenFinished))]
     static class LongEventEnd
     {
