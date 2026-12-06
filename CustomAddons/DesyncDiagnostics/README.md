@@ -1,4 +1,20 @@
-# Desync Diagnostics 0.16.10 (RimWorld 1.7)
+# Desync Diagnostics 0.16.11 (RimWorld 1.7)
+
+## Version 0.16.11
+
+When RealDining is installed, a read-only optional probe records food-scoring
+cache misses that insert a value or advance RNG, and food jobs returned by
+`JobGiver_DropUnusedInventory`, `JobGiver_PackFood`, and `JobGiver_GetFood`.
+The bounded `RealDiningEvents-*.tsv` journal includes map, tick, pawn, food,
+cache counts, RNG states, job and target; `interface` marks UI calls. Each
+desync or host join-point dump also writes the sorted static
+`foodClassRandomVal` contents to `RealDiningCache-*.tsv`. Compare both peers'
+files from the same capture to test whether cache contents and first-miss RNG
+draws differ. The probe does not change food choices, cache contents or RNG.
+`game.finalize` rows mark game initialization and join-point reloads without
+discarding earlier RealDining events.
+The optional hooks log installation failures without disabling the main probe.
+Build validation is complete; live multiplayer capture is still needed.
 
 ## Version 0.16.10
 

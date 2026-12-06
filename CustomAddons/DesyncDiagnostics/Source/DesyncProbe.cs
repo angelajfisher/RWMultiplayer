@@ -24,7 +24,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.16.10";
+  internal const string Version="0.16.11";
   const int Capacity=65536;
   struct Row {
    internal int Map,Tick,Pawn,JobId,TargetId,X,Z,Amount,GasType,BeforeOrder,AfterOrder,Cycle;
@@ -87,6 +87,7 @@ namespace DesyncDiagnostics {
     enabled=false; baseHarmony.UnpatchAll(Owner);
     Log.Warning("[DesyncDiagnostics] disabled: "+ex); return;
    }
+   RealDiningProbe.Install();
    var thingHarmony=new Harmony(Owner+".thingrng");
    try {
     HookPair(thingHarmony,AccessTools.Method(typeof(Thing),"DoTick"),nameof(ThingTickBegin),nameof(ThingTickEnd));
@@ -482,7 +483,7 @@ namespace DesyncDiagnostics {
     " workGiver="+job.workGiverDef?.defName+
     " driver="+driver?.GetType().Name+" toil="+(driver==null?"?":DriverToilIndex?.GetValue(driver)?.ToString()??"?");
   }
-  internal static void Reset() { Array.Clear(rows,0,rows.Length); next=count=firstMapOneTick=0; total=errors=0; }
+  internal static void Reset() { Array.Clear(rows,0,rows.Length); next=count=firstMapOneTick=0; total=errors=0; RealDiningProbe.Reset(); }
   internal static void Dump() {
    if(!enabled||dumping) return; dumping=true;
    try {
@@ -490,6 +491,7 @@ namespace DesyncDiagnostics {
     Directory.CreateDirectory(dir);
     var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
     SaveEvents(Path.Combine(dir,"Events-"+stamp+".tsv"));
+    RealDiningProbe.Dump(dir,stamp);
     Log.Message("[DesyncDiagnostics] "+Version+" saved focused thing RNG events at "+dir);
    } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] dump failed: "+ex); }
    finally { dumping=false; }
