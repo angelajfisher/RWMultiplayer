@@ -98,14 +98,15 @@ validate() {
     [ -f "$source/About/About.xml" ] || die "Missing About/About.xml: $source"
     if [ "$source" = "$root" ]; then
         [ -f "$source/1.7/AssembliesCustom/Multiplayer.dll" ] || die 'Build Multiplayer first'
+        [ -f "$source/1.7/AssembliesCustom/MultiplayerCommon.dll" ] || die 'Build MultiplayerCommon first'
     elif [ "${source##*/}" = UpstreamCompatBridge ]; then
         [ -f "$source/Assemblies/UpstreamCompatBridge.dll" ] || die 'Build UpstreamCompatBridge first'
     else
-        found=0
-        for binary in "$source"/1.7/Assemblies/*.dll; do
-            [ -f "$binary" ] && found=1
-        done
-        [ "$found" -eq 1 ] || die "Missing 1.7 assemblies in $source"
+        binary=${source##*/}
+        case "$binary" in
+            QuestFactionFix) binary=MultiplayerQuestFactionFix ;;
+        esac
+        [ -f "$source/1.7/Assemblies/$binary.dll" ] || die "Missing 1.7 assembly: $source/1.7/Assemblies/$binary.dll"
     fi
 }
 validate "$root"
@@ -144,6 +145,7 @@ install_package() {
             fi
         done
     fi
+    [ ! -L "$target/1.7" ] || die "Refusing symlink destination: $target/1.7"
     for assembly_dir in Assemblies AssembliesCustom; do
         sync_assemblies "$source/1.7/$assembly_dir" "$target/1.7/$assembly_dir"
     done
