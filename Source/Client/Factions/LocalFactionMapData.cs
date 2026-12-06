@@ -35,7 +35,10 @@ static class LocalFactionMapData
         // Once per distinct state, this runs every frame
         if (reported.Add($"{map.uniqueID} {faction.loadID} {found}"))
             Log.Warning($"[Faction map data] Map {map.uniqueID} showed another faction's data to faction {faction.loadID}, " +
-                        $"restoring. Found {found}; Faction.OfPlayer={Faction.OfPlayer?.loadID}, timer={TickPatch.Timer}");
+                        $"restoring. Found {found}; Faction.OfPlayer={Faction.OfPlayer?.loadID}, timer={TickPatch.Timer}, " +
+                        $"FactionContext depth={FactionContext.stack.Count}. Last switch: faction {comp.lastSetFactionId} " +
+                        $"during {comp.lastSetContext} at timer {comp.lastSetTimer}. " +
+                        $"Last interface-time switch to another faction:\n{comp.lastNonLocalInterfaceSet ?? "(none)"}");
 
         comp.SetFaction(faction);
     }

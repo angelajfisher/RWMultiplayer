@@ -121,10 +121,36 @@ namespace Multiplayer.Client
             }
         }
 
+        // Diagnostics only (see LocalFactionMapData): what last switched this map's faction data
+        public int lastSetFactionId = -1;
+        public string lastSetContext;
+        public int lastSetTimer;
+        public string lastNonLocalInterfaceSet;
+
+        private void RecordSetFaction(Faction faction)
+        {
+            lastSetFactionId = faction.loadID;
+            lastSetTimer = TickPatch.Timer;
+            lastSetContext = Multiplayer.Ticking ? "tick"
+                : Multiplayer.ExecutingCmds ? "command"
+                : Multiplayer.reloading ? "reload"
+                : Multiplayer.InInterface ? "interface"
+                : "other";
+
+            // Only interface-time switches are captured with a stack: they are rare, whereas ticks switch constantly
+            if (lastSetContext == "interface" && faction != Multiplayer.RealPlayerFaction)
+            {
+                var trace = new System.Diagnostics.StackTrace(2, false).ToString();
+                lastNonLocalInterfaceSet = trace.Length > 1800 ? trace.Substring(0, 1800) : trace;
+            }
+        }
+
         public void SetFaction(Faction faction)
         {
             if (!factionData.TryGetValue(faction.loadID, out FactionMapData data))
                 return;
+
+            RecordSetFaction(faction);
 
             map.designationManager = data.designationManager;
             map.areaManager = data.areaManager;
