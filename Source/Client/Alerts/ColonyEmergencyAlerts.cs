@@ -16,6 +16,32 @@ internal static class ColonyEmergencyAlerts
         (pawn.HostFaction == faction || (pawn.HostFaction == null && pawn.Faction == faction));
 }
 
+// Vanilla lists dangerously active anomalies (e.g. obelisks) from every map. Keep the viewer's own maps,
+// and other maps only while the viewer has people there.
+[HarmonyPatch(typeof(Alert_DangerousActivity), "HighActivity", MethodType.Getter)]
+static class ColonyActivityAlert
+{
+    static void Postfix(List<Thing> __result)
+    {
+        if (!ColonyEmergencyAlerts.Applies || __result == null) return;
+        var viewer = ColonyEmergencyAlerts.Viewer;
+        __result.RemoveAll(t => !Concerns(t.MapHeld, viewer));
+    }
+
+    private static bool Concerns(Map map, Faction viewer)
+    {
+        if (map == null || !ColonyEmergencyAlerts.IsColony(viewer)) return false;
+        if (ColonyEmergencyAlerts.IsMapOurs(map, viewer)) return true;
+
+        var pawns = map.mapPawns.AllPawnsSpawned;
+        for (int i = 0; i < pawns.Count; i++)
+            if (pawns[i].Faction == viewer && pawns[i].HostFaction == null && pawns[i].RaceProps.Humanlike)
+                return true;
+
+        return false;
+    }
+}
+
 [HarmonyPatch(typeof(Alert_FireInHomeArea), "FireInHomeArea", MethodType.Getter)]
 static class ColonyFireAlert
 {
