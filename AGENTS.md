@@ -27,11 +27,8 @@ file.
   would otherwise silently drop the additions. If `Multiplayer-Locale` ever
   gets its own personal fork, move these additions there instead and retire
   this script.
-- `CustomAddons/` holds every custom addon mod, each with its own `Source/`
-  and `Directory.Build.props` — see the table below.
-- `artifacts/` is gitignored: local build tooling (`artifacts/tooling/dotnet`,
-  `artifacts/tooling/nuget`), an isolated build copy
-  (`artifacts/rimworld-1.7-port/`), and packaged distribution zips. Not a source
+- `CustomAddons/` holds every custom addon mod — see the table below.
+- `artifacts/` is gitignored: local build tooling, isolated build copies, and packaged distribution zips. Not a source
   of truth — the real source lives in `Source/` and `CustomAddons/`. Two files
   here are load-bearing despite that, not disposable clutter from a packaging
   run: `artifacts/launch-rimworld-multiplayer.sh` (the host's live Steam
@@ -43,12 +40,7 @@ file.
   `/AssembliesCustom`/`/Assemblies` equivalents at repo root) are **not**
   disposable clutter — every `CustomAddons/<addon>/Directory.Build.props`
   resolves `MpAssembliesPath` against them to find `Multiplayer.dll`/
-  `MultiplayerCommon.dll` at build time. If they're missing or empty, every
-  1.7 addon build fails with `CS0246`/`CS0234` "type or namespace not found"
-  errors that look unrelated to this directory. Repopulate from the live
-  install (`~/Library/.../Mods/Multiplayer/1.7/AssembliesCustom/` and
-  `.../1.7/Assemblies/`) rather than deleting them if they look stale or
-  empty.
+  `MultiplayerCommon.dll` at build time.
 - `native/` documents the historical 1.6 Mono/macOS stack tracer and profiling
   notes; don't assume it describes current 1.7 (CoreCLR) behavior.
 
@@ -66,7 +58,7 @@ Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/
   It can be overwritten on the next game restart — read it promptly and check
   timestamps rather than assuming it covers the session you think it does.
 - Multiplayer user data: `~/Library/Application Support/RimWorld/`. Profiles
-  under `MpLogs/`, replay/save snapshots under `MpReplays/`, desync reports
+  under `MpLogs/`, desync reports
   under `MpDesyncs/` — **only on the machine that actually desynced.** The host
   generally does not have the joiner's desync report; it has to be fetched
   from the joiner. Ask for the *newest desync ZIP*, not just a log, when
@@ -78,6 +70,45 @@ Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/
   `RimWorld Multiplayer.app`, next to the normal `RimWorld.app`, is one of
   these: a separate ad-hoc-resigned copy created specifically for the
   keep-awake fix below, not a Workshop or vanilla artifact.
+
+## Making changes
+
+When making changes in this repo, ensure you follow these steps:
+
+1. Before reading or writing code, pull the latest changes from the fork's dev branch.
+2. Prompt the user and ask them whether you need to open a PR for the changes you plan to make.
+3. If planning to open a PR, create a branch off of dev. Else, work directly on dev.
+4. For making the changes themselves, see the "Build and validate" section below.
+5. Once changes are made and the user signs off, immediately commit and push. Then, if applicable, open a PR.
+
+### Build and validate
+
+Local SDK pinned via `global.json` (10.0.100). A representative build:
+
+```sh
+DOTNET_CLI_HOME="$PWD/artifacts/tooling/home" \
+NUGET_PACKAGES="$PWD/artifacts/tooling/nuget" \
+DOTNET_CLI_TELEMETRY_OPTOUT=1 MSBUILDDISABLENODEREUSE=1 \
+artifacts/tooling/dotnet/dotnet build \
+  Source/Client/Multiplayer.csproj \
+  -c Release -p:RimWorldVersion=1.7 -p:UseSharedCompilation=false -m:1
+```
+
+Addon mods live under `CustomAddons/<name>/` and most build the same way against
+their own `.csproj`, substituting `-p:RimWorldVersion=1.7` (addons with a
+`Directory.Build.props` default to 1.6, so the flag is required).
+Two exceptions: `DesyncDiagnostics` and `Desynctegrator` sources use
+`python3 CustomAddons/build_local.py <addon>` to compile directly against the
+installed RimWorld 1.7 assemblies; their projects do not have `.csproj` files.
+
+**Build → install is one motion.** After any source change:
+1. Build with `-c Release` and confirm **0 errors** before claiming a fix works.
+3. Edit the `About.xml` to reflect updated dependencies and/or the description, as applicable.
+2. Immediately copy the built DLL and its supporting files (`About/About.xml`, readme, etc.) into the live
+   `~/Library/Application Support/Steam/steamapps/common/RimWorld/Mods/<ModName>`
+   folder — don't wait to be asked, even if the game is running.
+
+No other steps needed! Do not build separate artifacts to send to the other players unless explicitly requested.
 
 ## Keeping the Mac awake during multiplayer sessions
 
@@ -134,34 +165,14 @@ ancestry-based approach. Also detect the Mac's actual CPU architecture
 (`uname -m`) rather than hardcoding `arch -arm64` - that fails outright on
 an Intel Mac.
 
-## Build and validate
-
-Local SDK pinned via `global.json` (10.0.100). A representative build:
-
-```sh
-DOTNET_CLI_HOME="$PWD/artifacts/tooling/home" \
-NUGET_PACKAGES="$PWD/artifacts/tooling/nuget" \
-DOTNET_CLI_TELEMETRY_OPTOUT=1 MSBUILDDISABLENODEREUSE=1 \
-artifacts/tooling/dotnet/dotnet build \
-  Source/Client/Multiplayer.csproj \
-  -c Release -p:RimWorldVersion=1.7 -p:UseSharedCompilation=false -m:1
-```
-
-Addon mods live under `CustomAddons/<name>/` and most build the same way against
-their own `.csproj`, substituting `-p:RimWorldVersion=1.7` (addons with a
-`Directory.Build.props` default to 1.6, so the flag is required).
-Two exceptions: `DesyncDiagnostics` and `Desynctegrator` sources use
-`python3 CustomAddons/build_local.py <addon>` to compile directly against the
-installed RimWorld 1.7 assemblies; their projects do not have `.csproj` files.
-
-**Build → install is one motion.** After any source change:
-1. Build with `-c Release` and confirm **0 errors** before claiming a fix works.
-3. Bump the mod version, and the description if applicable, in the `About.xml`.
-2. Immediately copy the built DLL and its supporting files (`About/About.xml`, readme, etc.) into the live
-   `~/Library/Application Support/Steam/steamapps/common/RimWorld/Mods/<ModName>`
-   folder — don't wait to be asked, even if the game is running.
-
-No other steps needed! Do not build separate artifacts to send to the other players unless explicitly requested.
+**Saves stalling while the window is hidden is a separate, in-game cause.**
+Keeping the Mac awake does not fix it. RimWorld 1.7 (the Waylith engine, not
+Unity) keeps running updates for a hidden window but draws no GUI, and a
+synchronous long event with a loading message waits until that message has
+been drawn. `RunUndrawnLongEvents` in `Source/Client/Patches/LongEvents.cs`
+releases that wait during multiplayer. `Rendering resumed after N s
+minimized` in the log only means nothing was drawn (not necessarily
+Dock-minimized, and not that the game was frozen).
 
 ## Multiplayer design and architecture notes
 
@@ -257,14 +268,6 @@ If the symptom recurs **without** this warning, the diagnosis was wrong
 (something other than a swapped manager); don't assume the check covers it.
 Remove the per-switch bookkeeping (`RecordSetFaction`) once the cause is fixed.
 
-### Profiling gotcha
-
-Profiler Harmony hooks (`Source/Client/Debug/RenderProfiler.cs`) may remain
-**installed** even when not actively recording — their bodies check an
-`Active` flag rather than being unpatched. Measure actual overhead before
-assuming a profiler is free when idle, and avoid unpatch/repatch churn without
-verifying UI/input and multiplayer behavior afterward.
-
 ### Performance and profiling
 
 The main clock can be constrained by frame time and/or the slowest player;
@@ -275,6 +278,14 @@ trusting any specific figures in those files). The opt-in raid-wait-interval
 and floating-animal-movement-reuse optimizations live in
 `CustomAddons/PerformanceOptimizerMultiplayerFix/` with user-facing
 synchronized settings — check there before writing a new one.
+
+#### Profiling gotcha
+
+Profiler Harmony hooks (`Source/Client/Debug/RenderProfiler.cs`) may remain
+**installed** even when not actively recording — their bodies check an
+`Active` flag rather than being unpatched. Measure actual overhead before
+assuming a profiler is free when idle, and avoid unpatch/repatch churn without
+verifying UI/input and multiplayer behavior afterward.
 
 ## Mod boundaries
 
@@ -352,10 +363,7 @@ a separate cleanup step later.
 - A one-off investigation's findings (a specific capture, a specific
   timestamped log analysis, numbers from one session) → report it in the
   conversation or save it to memory if durable; **do not** write it to a new
-  `.md` file in the repo. A standalone doc full of one session's specific
-  numbers is exactly what had to get cleaned up here — if a finding doesn't
-  generalize past the session that produced it, it doesn't belong in a
-  tracked file. If the user explicitly asks for a persisted investigation
+  `.md` file in the repo=. If the user explicitly asks for a persisted investigation
   record, ask where they want it rather than defaulting to a new top-level
   file.
 
@@ -363,18 +371,14 @@ a separate cleanup step later.
 or delete something, fix every reference to it in the same change — this
 file, each addon's `README.md`, and `.github/workflows/*.yml` path filters
 and build commands. A rename isn't finished until `grep -rln` for the old
-name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty. This is what
-broke in the `CustomAddons/` reorg: addon mods moved, but the CI workflows'
-path filters and `AGENTS.md` kept the old top-level paths until the cleanup
-pass caught it.
+name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty.
 
 **When you can remove a file without asking:** it's unreferenced anywhere
 else in the repo (`grep -rln` for its name/path turns up nothing beyond
 itself), *and* it's either explicitly stale by its own content (predates a
 since-superseded version, documents a protocol/approach the current code no
 longer uses) or clearly generated/duplicate build output sitting somewhere
-it shouldn't (check `.gitignore` coverage first — fix the pattern if it
-should have caught it, per the `CustomAddons/.gitignore` inline-comment bug).
+it shouldn't.
 
 **When to ask first:** removing or restructuring a whole functional
 subsystem (a whole addon, `native/`'s Rust/Mono tracer, a CI workflow's
@@ -382,10 +386,7 @@ actual job rather than a stale step inside it) — even if it looks unused
 from the repo alone, it may still be load-bearing for something outside the
 repo (an older game version, a workflow only triggered manually). Also ask
 before assuming a file was accidentally deleted during a reorg rather than
-deliberately — check `git log` for the last commit touching it and compare
-against any copy that might exist elsewhere (e.g. under `artifacts/`) before
-restoring anything; confirm with the user either way once you've found the
-evidence, since "it's recoverable" doesn't mean "it should be recovered."
+deliberately — "it's recoverable" doesn't mean "it should be recovered."
 
 ## Custom addon mods
 
@@ -451,36 +452,3 @@ revisit them.
 - Managed CoreCLR stack traces are diagnostic/local-only (see README.md's
   "Custom desync diagnostics" section) — don't propose stack-hash-based
   cross-peer comparisons as a fix.
-
-## Known cross-cutting issues (not yet fixed)
-
-These are real, observed, but not yet resolved — worth knowing so they aren't
-mistaken for symptoms of whatever you're currently investigating:
-
-- **RimHUD** initializes twice (`RimHUD.JaxeMod` and `RimHUD.Mod` both run
-  patching/init logic) and produces duplicate Multiplayer sync registrations
-  (self-tend, food policy, assignment, area, apparel). `Sync.RegisterSyncMethod`
-  returns the existing handler on a duplicate call, so these log lines alone
-  don't prove any control actually fails — but broader duplicate side effects
-  from double initialization are plausible and unverified. Worth a targeted
-  compatibility fix (a reversible local bridge, not editing the Workshop DLL);
-  none has been written yet.
-- `Notify_NewLink was called but the link is already here` is a recurring,
-  apparently benign log line during loads/reloads.
-  Multiplayer Compatibility's VEF Advanced Resource Processor Harmony patch
-  (closure/`__instance` mismatch) and Research Reinvented's `RR_Analyse`
-  job/toil both log errors independent of any Multiplayer desync — don't
-  assume a causal link to a desync or performance investigation without
-  evidence.
-- Several Workshop mods carry their own informal Multiplayer-awareness. For
-  example, RaidAnimalFix (package under Steam Workshop ID `3797749592`) ships
-  a `DesyncMonitor` that polls for `Multiplayer.session.desynced` via
-  reflection and, client-side only, automatically calls our own
-  `Multiplayer.Client.Rejoiner.DoRejoin()` ~2 seconds after detecting a
-  desync (capped at 5 attempts per 10 minutes), plus a one-time (not periodic)
-  large per-pawn job/pathing dump on desync or rejoin. This is informational,
-  not a bug — it drives the same rejoin path the manual "Rejoin" button uses —
-  but it means a desync can resolve itself before you notice unless you check
-  logs or the `MpDesyncs` folder count. Expect other Workshop mods may do
-  similar things; check before assuming an automatic rejoin was a manual
-  action.
