@@ -32,6 +32,24 @@ namespace Multiplayer.Client.Patches
         }
     }
 
+    // Verb_LaunchProjectile launches from caster.DrawPos, and Projectile's flight time
+    // is the 3D distance from that origin (y included) divided by speed, rounded up.
+    // Vanilla's y adds a per-pawn seeded offset and other mods adjust it per frame/pose,
+    // so two peers can disagree on the ceiling and a bullet lands a tick apart (2026-12-05
+    // desync: same launcher, target, speed and RNG; originArg y 8.383 vs 8.595, flight
+    // 18 vs 19 ticks). During ticking, use only the def altitude for the simulation.
+    [EarlyPatch]
+    [HarmonyPatch(typeof(Pawn_DrawTracker), nameof(Pawn_DrawTracker.DrawPos), MethodType.Getter)]
+    static class DrawPosHeightPatch
+    {
+        [HarmonyPriority(Priority.Last)]
+        static void Postfix(Pawn_DrawTracker __instance, ref Vector3 __result)
+        {
+            if (Multiplayer.Client == null || Multiplayer.InInterface || DrawPosPatch.returnTruePosition) return;
+            __result.y = __instance.pawn.def.Altitude;
+        }
+    }
+
     [HarmonyPatch]
     static class FixApparelSort
     {
