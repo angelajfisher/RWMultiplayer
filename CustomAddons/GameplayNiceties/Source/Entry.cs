@@ -6,6 +6,10 @@ public sealed class Entry : Mod
 {
     public Entry(ModContentPack content) : base(content)
     {
-        LongEventHandler.ExecuteWhenFinished(() => { WallTelevisionPatch.Install(); });
+        LongEventHandler.ExecuteWhenFinished(() =>
+        {
+            WallTelevisionPatch.Install();
+            RestUntilHealedPatch.Install();
+        });
     }
 }

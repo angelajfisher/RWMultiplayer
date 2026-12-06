@@ -1,3 +1,18 @@
+# Version 0.2.0: bed viewing and rest-until-healed
+
+- Wall TV, from bed: only a bed with the same rotation as the TV screen (facing
+  the opposite way to the viewer) is rejected. Side-facing beds now qualify.
+  Viewing area, line of sight and room rules are unchanged. Other TVs keep
+  vanilla's rule.
+- `RestUntilHealed.cs`: vanilla drops "rest until healed" when a patient starts
+  watching from bed. The flag now carries to the watch job, and the rest order is
+  queued again when watching ends. Applies to watch-from-bed buildings, not to
+  reading or meditating in bed. Interruptions and queued player orders are left
+  alone.
+
+Builds clean for 1.7; needs live multiplayer validation. All players need the
+same DLL.
+
 # Version 0.1.0: wall-mounted TV reachability
 
 Home for small gameplay/notification-behavior fixes for multiplayer that

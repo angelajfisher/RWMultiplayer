@@ -26,6 +26,9 @@ internal static class WallTelevisionPatch
                     ?? throw new MissingMethodException("TV recreation method changed: " + name);
                 harmony.Patch(method, postfix: new HarmonyMethod(typeof(WallTelevisionPatch), nameof(Postfix)));
             }
+            var fromBed = AccessTools.DeclaredMethod(typeof(WatchBuildingUtility), nameof(WatchBuildingUtility.CanWatchFromBed))
+                ?? throw new MissingMethodException("In-bed viewing check changed.");
+            harmony.Patch(fromBed, postfix: new HarmonyMethod(typeof(WallTelevisionPatch), nameof(BedFacingPostfix)));
             Log.Message("[Gameplay Niceties] Wall TV fix 1.5.1 installed: LTS wall televisions use reachable viewing positions.");
         }
         catch (Exception e)
@@ -33,6 +36,16 @@ internal static class WallTelevisionPatch
             harmony.UnpatchAll(harmony.Id);
             Log.Error("[Gameplay Niceties] Wall TV patch failed and was rolled back: " + e);
         }
+    }
+
+    // Vanilla also rejects side-facing beds in many positions. For the wall TV, only a bed facing
+    // the exact opposite way to the viewer (same rotation as the screen) is rejected. The viewing
+    // area, line of sight and same-room rules still apply. Only ever widens vanilla's answer.
+    private static void BedFacingPostfix(Pawn pawn, Building_Bed bed, Thing toWatch, ref bool __result)
+    {
+        if (__result || toWatch.def.defName != WallTelevisionJobs.WallTvDef || bed.Rotation == toWatch.Rotation) return;
+        foreach (var cell in WatchBuildingUtility.CalculateWatchCells(toWatch.def, toWatch.Position, toWatch.Rotation, pawn.Map))
+            if (cell == pawn.Position) { __result = true; return; }
     }
 
     private static void Postfix(JoyGiver_InteractBuilding __instance, Pawn pawn, MethodBase __originalMethod, ref Job __result)
