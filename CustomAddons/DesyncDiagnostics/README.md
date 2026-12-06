@@ -1,4 +1,19 @@
-# Desync Diagnostics 0.16.12 (RimWorld 1.7)
+# Desync Diagnostics 0.16.13 (RimWorld 1.7)
+
+## Version 0.16.13
+
+The host never opens a desync window, so until now only the joiner wrote
+`Events-*.tsv` and `ProjectileEvents-*.tsv`, and the first diverging event could
+not be compared against the host's own journal. The host's join-point checkpoint
+(which follows a desync) now also writes both journals. They are not cleared
+at join points, so the checkpoint still holds the desync-time ticks. Flight
+rows in `ProjectileEvents` now record the tick `delta` passed to
+`Projectile.TickInterval`. Launch rows add `startTicks`, `speed`,
+`ticksToImpact` and the used/intended target's cell and `DrawPos`. These test
+whether a bullet impacting one tick earlier on one peer comes from a different
+flight time or tick step, and whether the target's draw position differs
+between peers. All reads are local-only. Untested in a live desync as of this
+version.
 
 ## Version 0.16.12
 
