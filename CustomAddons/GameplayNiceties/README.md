@@ -1,3 +1,18 @@
+# Version 0.3.0: Triumphant Research popup faction filtering
+
+`ResearchPopup.cs`: the `Triumphant Research` Workshop mod opens its
+completion popup for every player, whichever faction finished the research.
+In multiplayer, the popup and its sound now appear only for the researching
+faction. Only those two local calls are replaced: the mod's own changes to
+`doCompletionDialog`/`doCompletionLetter` affect shared letters and dialogs,
+so they still run identically on every client.
+
+Not covered: vanilla's own dialog for projects that unlock nothing, and two
+issues in Triumphant Research itself (a blank, erroring popup when it has no
+unlocks to show; a snooze button that is not synchronized).
+
+Needs live multiplayer validation.
+
 # Version 0.2.0: bed viewing and rest-until-healed
 
 - Wall TV, from bed: only a bed with the same rotation as the TV screen (facing
@@ -16,8 +31,9 @@ same DLL.
 # Version 0.1.0: wall-mounted TV reachability
 
 Home for small gameplay/notification-behavior fixes for multiplayer that
-aren't performance-related, desync-prevention, or faction-scoping on their
-own - things that previously had no clean home and ended up misfiled in
+aren't performance-related, desync-prevention, or faction-scoping of
+gameplay state (display-only faction filtering of another mod's
+notifications does belong here) - things that previously had no clean home and ended up misfiled in
 mods named for a different purpose.
 
 `WallTelevision.cs`: vanilla's `JoyGiver_WatchBuilding`/

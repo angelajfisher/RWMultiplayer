@@ -17,7 +17,7 @@ addon a new fix belongs in.
 | [`IdeologyFactionFix/`](IdeologyFactionFix/README.md) | Per-faction ideology followers, roles, rituals, tree memories |
 | [`PerformanceOptimizerMultiplayerFix/`](PerformanceOptimizerMultiplayerFix/README.md) | Structural third-party-compatibility fixes and opt-in performance settings |
 | [`UpstreamCompatBridge/`](UpstreamCompatBridge/README.md) | Fixes for breakage expected to resolve once some other mod updates |
-| [`GameplayNiceties/`](GameplayNiceties/README.md) | Small gameplay/notification-behavior fixes that aren't performance, desync-prevention, or faction-scoping on their own |
+| [`GameplayNiceties/`](GameplayNiceties/README.md) | Small gameplay/notification-behavior fixes that aren't performance, desync-prevention, or faction-scoping of gameplay state |
 | [`ThreatPauseVotes/`](ThreatPauseVotes/README.md) | Per-faction pause votes on automatic pauses |
 | [`ColonyStorytellers/`](ColonyStorytellers/README.md) | Per-faction storyteller and difficulty |
 | [`DryadHealingFix/`](DryadHealingFix/README.md) | Dryad healing-pod default |

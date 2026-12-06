@@ -6,6 +6,8 @@ Compatibility fixes for RimWorld 1.6 and 1.7 multiplayer, including fixes for Wh
 
 Install the same version on every player’s computer and restart RimWorld. Harmony, Multiplayer, and What's Today's Menu are declared dependencies. The package ID is `simone.desynctegrator`. Replace the old package on every player’s computer, enable this package in the mod list, and restart before loading the save.
 
+Version 1.5.17 has no 1.7 wall TV extension: Gameplay Niceties provides that fix. When updating from an older copy, delete `1.7/Assemblies/Desynctegrator.TV.dll`; copying new files over the old folder leaves it behind.
+
 Version 1.5.15 fixes Vanilla Events Expanded deep snow destruction on RimWorld 1.7. The 1.6 assembly is retained from 1.5.14. Both players must replace the old package folder and restart.
 
 ## Fixes
@@ -23,6 +25,6 @@ Version 1.5.15 fixes Vanilla Events Expanded deep snow destruction on RimWorld 1
 - **Shoo warnings:** Keeps dangerous-animal warnings visible without adding them to the shared message history in multiplayer.
 - **Animals Logic play:** Handles a play-with-animal target disappearing while its heart effect is being drawn.
 - **Random graphics:** Prevents random graphic material selection from advancing multiplayer simulation randomness.
-- **LTS wall televisions:** The included TV extension helps pawns find valid viewing positions for wall TVs placed on blocked wall tiles, including supported bed viewing. The TV must still be usable and the viewing position reachable.
+- **LTS wall televisions (1.6 only):** The retained 1.6 TV extension helps pawns find valid viewing positions for wall TVs placed on blocked wall tiles, including supported bed viewing. The TV must still be usable and the viewing position reachable. On 1.7 this fix is in [Gameplay Niceties](../GameplayNiceties/README.md).
 
 These fixes address specific compatibility problems; they do not prevent every possible desync. Some have headless regression coverage but still need confirmation in a live multiplayer game.
