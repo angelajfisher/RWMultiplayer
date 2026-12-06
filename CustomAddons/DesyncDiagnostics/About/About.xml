@@ -4,11 +4,11 @@
   <author>Simone</author>
   <packageId>simone.desyncdiagnostics</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <modVersion>0.16.11</modVersion>
+  <modVersion>0.16.12</modVersion>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
     <li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2606448745</steamWorkshopUrl></li>
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li><li>rwmt.Multiplayer</li><li>simone.desynctegrator</li></loadAfter>
-  <description>Version 0.16.11 for RimWorld 1.7. Adds optional RealDining food cache, RNG, and job tracing. Bounded journals write on desync or host join point. Both peers must install and restart.</description>
+  <description>Version 0.16.12 for RimWorld 1.7. Captures projectile launch, flight, collision, impact, all-map RNG attribution, gas state, and RealDining food decisions. Bounded journals write on desync or host join point. Both peers must install and restart.</description>
 </ModMetaData>

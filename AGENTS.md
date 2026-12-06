@@ -441,6 +441,11 @@ revisit them.
 
 ## Investigation discipline
 
+- When desyncs make the game hard to play, plan one bounded capture that checks
+  several plausible causes across the full save/rejoin and simulation path.
+  Minimize peer restarts and requests for another trace; include enough state
+  to tell an earlier divergence from its later RNG symptom. Keep diagnostic
+  reads local-only and avoid changing shared simulation behavior.
 - Separate real cost from measurement noise before presenting a finding — e.g.
   don't attribute a timing delay to one factor (like a minimized window)
   without checking whether the same delay also shows up when that factor isn't

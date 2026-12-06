@@ -24,8 +24,8 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.16.11";
-  const int Capacity=65536;
+  internal const string Version="0.16.12";
+  const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,JobId,TargetId,X,Z,Amount,GasType,BeforeOrder,AfterOrder,Cycle;
    internal uint RawBefore,RawAfter,North,East,South,West;
@@ -36,6 +36,7 @@ namespace DesyncDiagnostics {
   struct EnvironmentState { internal bool Valid; internal ulong Rand; internal IntVec3 Cell; internal string Before; }
   struct SnowState { internal bool Valid; internal Map Map; internal IntVec3 Cell; internal float Before,Argument; internal ulong Rand; }
   struct ThingTickState { internal bool Valid; internal ulong Rand; internal int Map,Tick; }
+  struct ManagerState { internal bool Valid; internal ulong Rand; internal int Map,Tick; internal string Name; }
   sealed class SnowSnapshot {
    internal string Phase,Time; internal int Map,Tick,Width,Height; internal float[] Depth;
   }
@@ -47,7 +48,6 @@ namespace DesyncDiagnostics {
   static readonly List<SnowBytes> snowBytes=new List<SnowBytes>();
   static readonly List<Row> loadSnowRows=new List<Row>();
   static int next,count; static long total,errors;
-  static int firstMapOneTick;
   static bool enabled,dumping;
   static readonly FieldInfo GasMap=AccessTools.Field(typeof(GasGrid),"map");
   static readonly FieldInfo GasCycle=AccessTools.Field(typeof(GasGrid),"cycleIndexDiffusion");
@@ -81,21 +81,31 @@ namespace DesyncDiagnostics {
     if(window==null) throw new MissingMemberException("DesyncedWindow");
     foreach(var ctor in window.GetConstructors(BindingFlags.Public|BindingFlags.NonPublic|BindingFlags.Instance))
      baseHarmony.Patch(ctor,prefix:new HarmonyMethod(typeof(Probe),nameof(Dump)));
-    Hook(baseHarmony,AccessTools.Method(AccessTools.TypeByName("Multiplayer.Client.AsyncTime.AsyncWorldTimeComp"),"CreateJoinPointAndSendIfHost"),nameof(Dump));
+    Hook(baseHarmony,AccessTools.Method(AccessTools.TypeByName("Multiplayer.Client.AsyncTime.AsyncWorldTimeComp"),"CreateJoinPointAndSendIfHost"),nameof(JoinPointCheckpoint));
     enabled=true;
    } catch(Exception ex) {
     enabled=false; baseHarmony.UnpatchAll(Owner);
     Log.Warning("[DesyncDiagnostics] disabled: "+ex); return;
    }
    RealDiningProbe.Install();
+   ProjectileProbe.Install();
    var thingHarmony=new Harmony(Owner+".thingrng");
    try {
     HookPair(thingHarmony,AccessTools.Method(typeof(Thing),"DoTick"),nameof(ThingTickBegin),nameof(ThingTickEnd));
     HookPair(thingHarmony,AccessTools.Method(typeof(Map),"MapPostTick"),nameof(MapPostTickBegin),nameof(MapPostTickEnd));
-    Log.Message("[DesyncDiagnostics] "+Version+" map 1 Thing.DoTick RNG attribution installed (first 300 ticks); resolved probes disabled.");
+    Log.Message("[DesyncDiagnostics] "+Version+" continuous all-map Thing.DoTick RNG attribution installed.");
    } catch(Exception ex) {
     thingHarmony.UnpatchAll(thingHarmony.Id);
     Log.Warning("[DesyncDiagnostics] Thing.DoTick attribution disabled: "+ex);
+   }
+   var managerHarmony=new Harmony(Owner+".managers");
+   try {
+    HookPair(managerHarmony,AccessTools.Method(typeof(GasGrid),"Tick"),nameof(ManagerTickBegin),nameof(ManagerTickEnd));
+    HookPair(managerHarmony,AccessTools.Method(typeof(PowerNetManager),"PowerNetsTick"),nameof(ManagerTickBegin),nameof(ManagerTickEnd));
+    Log.Message("[DesyncDiagnostics] "+Version+" gas and power manager RNG stages installed.");
+   } catch(Exception ex) {
+    managerHarmony.UnpatchAll(managerHarmony.Id);
+    Log.Warning("[DesyncDiagnostics] manager RNG stages disabled: "+ex);
    }
   }
   static void Hook(Harmony harmony,MethodInfo method,string prefix) {
@@ -179,7 +189,7 @@ namespace DesyncDiagnostics {
   }
   static ulong RandState() => (ulong)RandStateGetter.Invoke(null,null);
   static void Phase(Map map,string stage) {
-   if(!Active||map==null||!InThingCaptureWindow(map.uniqueID,Find.TickManager?.TicksGame??0)) return;
+   if(!Active||map==null) return;
    try { Add(new Row { Event="rng.phase",Map=map.uniqueID,Tick=Find.TickManager.TicksGame,
     Detail=stage,RandBefore=RandState() }); }
    catch { errors++; }
@@ -188,9 +198,22 @@ namespace DesyncDiagnostics {
    currentPostTickMap=__instance?.uniqueID??0;
    Phase(__instance,"map.post.begin");
   }
-  static void MapPostTickEnd() { currentPostTickMap=0; }
+  static void MapPostTickEnd(Map __instance) { Phase(__instance,"map.post.end"); currentPostTickMap=0; }
+  static void ManagerTickBegin(MethodBase __originalMethod,ref ManagerState __state) {
+   if(!Active||currentPostTickMap==0) return;
+   try { __state=new ManagerState {Valid=true,Map=currentPostTickMap,
+    Tick=Find.TickManager.TicksGame,Rand=RandState(),
+    Name=__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name}; }
+   catch { errors++; }
+  }
+  static void ManagerTickEnd(ManagerState __state) {
+   if(!__state.Valid) return;
+   try { Add(new Row {Event="rng.manager",Map=__state.Map,Tick=__state.Tick,
+    Detail=__state.Name,RandBefore=__state.Rand,RandAfter=RandState()}); }
+   catch { errors++; }
+  }
   static void ManagerBegin(MethodBase __originalMethod) {
-   if(!Active||!InThingCaptureWindow(currentPostTickMap,Find.TickManager?.TicksGame??0)) return;
+   if(!Active||currentPostTickMap==0) return;
    try { Add(new Row { Event="rng.stage",Map=currentPostTickMap,Tick=Find.TickManager.TicksGame,
     Detail=__originalMethod.DeclaringType?.Name+"."+__originalMethod.Name,RandBefore=RandState() }); }
    catch { errors++; }
@@ -415,15 +438,11 @@ namespace DesyncDiagnostics {
    __state=default;
    if(!Active||__instance==null) return;
    try {
-    var map=__instance.MapHeld; if(map?.uniqueID!=1) return;
+    var map=__instance.MapHeld; if(map==null) return;
     int tick=Find.TickManager?.TicksGame??0; if(tick<=0) return;
-    if(firstMapOneTick==0) firstMapOneTick=tick;
-    if(!InThingCaptureWindow(map.uniqueID,tick)) return;
     __state=new ThingTickState { Valid=true,Rand=RandState(),Map=map.uniqueID,Tick=tick };
    } catch { errors++; }
   }
-  static bool InThingCaptureWindow(int mapId,int tick) =>
-   mapId==1 && firstMapOneTick>0 && tick>=firstMapOneTick && tick-firstMapOneTick<=300;
   static void ThingTickEnd(Thing __instance,ThingTickState __state) {
    if(!__state.Valid) return;
    try {
@@ -483,7 +502,26 @@ namespace DesyncDiagnostics {
     " workGiver="+job.workGiverDef?.defName+
     " driver="+driver?.GetType().Name+" toil="+(driver==null?"?":DriverToilIndex?.GetValue(driver)?.ToString()??"?");
   }
-  internal static void Reset() { Array.Clear(rows,0,rows.Length); next=count=firstMapOneTick=0; total=errors=0; RealDiningProbe.Reset(); }
+  internal static void Reset() {
+   if(enabled) Add(new Row {Event="game.finalize",Tick=Find.TickManager?.TicksGame??0});
+   RealDiningProbe.Reset(); ProjectileProbe.Reset();
+  }
+  internal static void JoinPointCheckpoint() {
+   if(!enabled||dumping) return; dumping=true;
+   try {
+    Add(new Row {Event="joinpoint.begin",Tick=Find.TickManager?.TicksGame??0});
+    ProjectileProbe.MarkJoinPoint();
+    var dir=Path.Combine(GenFilePaths.SaveDataFolderPath,"DesyncDiagnostics");
+    Directory.CreateDirectory(dir);
+    var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
+    ProjectileProbe.DumpState(dir,stamp,"host.joinpoint");
+    RealDiningProbe.Dump(dir,stamp);
+    try { SaveGasState(Path.Combine(dir,"GasState-"+stamp+".tsv")); }
+    catch(Exception ex) { Log.Warning("[DesyncDiagnostics] join-point gas checkpoint failed: "+ex); }
+    Log.Message("[DesyncDiagnostics] "+Version+" host join-point checkpoint "+stamp+" at "+dir);
+   } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] join-point checkpoint failed: "+ex); }
+   finally { dumping=false; }
+  }
   internal static void Dump() {
    if(!enabled||dumping) return; dumping=true;
    try {
@@ -492,7 +530,10 @@ namespace DesyncDiagnostics {
     var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
     SaveEvents(Path.Combine(dir,"Events-"+stamp+".tsv"));
     RealDiningProbe.Dump(dir,stamp);
-    Log.Message("[DesyncDiagnostics] "+Version+" saved focused thing RNG events at "+dir);
+    ProjectileProbe.Dump(dir,stamp);
+    try { SaveGasState(Path.Combine(dir,"GasState-"+stamp+".tsv")); }
+    catch(Exception ex) { Log.Warning("[DesyncDiagnostics] gas snapshot failed: "+ex); }
+    Log.Message("[DesyncDiagnostics] "+Version+" full desync dump "+stamp+" at "+dir);
    } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] dump failed: "+ex); }
    finally { dumping=false; }
   }

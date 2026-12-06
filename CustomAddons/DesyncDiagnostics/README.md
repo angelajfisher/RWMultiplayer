@@ -1,4 +1,26 @@
-# Desync Diagnostics 0.16.11 (RimWorld 1.7)
+# Desync Diagnostics 0.16.12 (RimWorld 1.7)
+
+## Version 0.16.12
+
+For the recurring combat desync, the probe now keeps bounded, continuous
+all-map `Thing.DoTick` RNG attribution and map-phase rows across game reloads.
+Each dump includes `GasState-*.tsv` again. `ProjectileEvents-*.tsv` records every
+projectile spawn, launch, flight tick (including ticks without RNG), collision
+check and result, impact, and destruction. It includes origin/destination,
+remaining flight ticks, RNG state, map tick, launcher and target details,
+cell contents at collision, and the launch origin's offset from its launcher's
+map position. For pawns, it also reads the existing visual jitter and lean
+offsets without creating a drawer. `ProjectileState-*.tsv` lists every active
+projectile at dump time. `game.finalize` and `load.projectile` rows preserve
+join-point reload boundaries. The all-map RNG ring holds 262,144 rows and the
+projectile ring holds 131,072; headers report evictions and probe errors.
+The probes only read state and can add CPU,
+memory and dump I/O overhead during combat. Both peers need this version and
+a restart, then the newest desync ZIP and matching diagnostics TSVs from both
+peers. Build validation is complete; live capture is pending.
+Host join points write compact projectile/gas/cache checkpoints before saving;
+the full event rings are written only at desync, so checkpoint I/O does not
+delay the snapshot upload with a large event journal.
 
 ## Version 0.16.11
 
