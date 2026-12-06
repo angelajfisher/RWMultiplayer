@@ -30,9 +30,25 @@ campaign's needs, not as a drop-in replacement for the
 
 The experimental 1.7 build targets RimWorld **1.7.5028**. Enable Harmony 3 before Core and disable the standalone Prepatcher mod on 1.7. Keep Prepatcher enabled on 1.6. Use the same RimWorld and Multiplayer builds on the host and every client.
 
-Replace the old Multiplayer folder when installing a package. This removes any root-level `Assemblies` or `AssembliesCustom` left from the older layout.
+When installing a package manually, replace the old Multiplayer folder. This
+removes any root-level `Assemblies` or `AssembliesCustom` left from the older
+layout. `install_mods.sh` removes those stale root assemblies automatically.
 
 ## Development
+
+After pulling changes, build and install this checkout's Multiplayer mod and
+all buildable local addons with:
+
+```sh
+./install_mods.sh
+```
+
+The shell script targets the macOS Steam `RimWorld/Mods` directory by default;
+pass `--mods-dir /path/to/Mods` for another install. It builds RimWorld 1.7 Release
+assemblies, copies package files and language overrides, and leaves the active
+mod list untouched. It does not copy Workshop subscriptions. Restart RimWorld
+after updating, and use the same builds on every multiplayer peer. Use
+`--no-build` only to reinstall existing build outputs.
 
 Build with the .NET 10 SDK. The default solution build targets RimWorld 1.6. For the 1.7 client, run:
 
