@@ -21,7 +21,12 @@ public static class LocalPauseFeedback
     private static void RefreshSession()
     {
         if (ReferenceEquals(owner, Multiplayer.session)) return;
-        tracker.Clear(); barrierId = 0; barrierWarning = false; barrierWaiting = ""; barrierShownAt = 0; owner = Multiplayer.session;
+        Reset(); owner = Multiplayer.session;
+    }
+    // A rejoin keeps the session but discards queued commands, which would otherwise stay pending forever.
+    public static void Reset()
+    {
+        tracker.Clear(); barrierId = 0; barrierWarning = false; barrierWaiting = ""; barrierShownAt = 0;
     }
     public static void Requested(int target)
     {
@@ -55,6 +60,8 @@ public static class LocalPauseFeedback
         {
             if (Multiplayer.Client == null || Multiplayer.game?.gameComp == null || Multiplayer.IsReplay) return;
             RefreshSession();
+            foreach (int id in tracker.DiscardPassed(TickPatch.Timer))
+                Multiplayer.Client.Send(new ClientPauseBarrierPacket(id, false));
             int target = WorldRendererUtility.WorldSelected ? ScheduledCommand.Global : Find.CurrentMap?.uniqueID ?? ScheduledCommand.Global;
             var status = tracker.ForView(target, Multiplayer.game.gameComp.asyncTime, Time.realtimeSinceStartup);
             bool showBarrier = barrierId != 0 && (barrierWarning || Time.realtimeSinceStartup - barrierShownAt >= 0.5f);

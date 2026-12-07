@@ -10,7 +10,7 @@ public sealed class PauseFeedbackTracker
     private const int MaxPending = 64;
     public const int AllMaps = int.MinValue;
     private readonly List<(CommandType type, int tick, int player, int target, double since)> pending = new();
-    private readonly HashSet<int> pendingBarriers = new();
+    private readonly Dictionary<int, int> pendingBarriers = new(); // id -> scheduled tick
     public const double DisplayDelaySeconds = 0.5;
     private int requestedTarget;
     private bool requested;
@@ -32,7 +32,7 @@ public sealed class PauseFeedbackTracker
     }
     public void Received(ScheduledCommand command, int localPlayer, double now)
     {
-        if (command != null && command.pauseBarrierId != 0) pendingBarriers.Add(command.pauseBarrierId);
+        if (command != null && command.pauseBarrierId != 0) pendingBarriers[command.pauseBarrierId] = command.ticks;
         if (!TryGetTarget(command, out int target)) return;
         double since = now;
         if (requested && command.playerId == localPlayer && target == requestedTarget) { since = requestTime; requested = false; }
@@ -44,9 +44,23 @@ public sealed class PauseFeedbackTracker
     {
         if (command != null && command.pauseBarrierId != 0) pendingBarriers.Remove(command.pauseBarrierId);
         if (!TryGetTarget(command, out int target)) return;
+        // Any processed pause covering the requested view answers an unconfirmed local request.
+        if (requested && (target == AllMaps || target == requestedTarget)) requested = false;
         pending.RemoveAll(p => p.type == command.type && p.tick == command.ticks && p.player == command.playerId && p.target == target);
     }
-    public bool IsCatchingUpToBarrier(int barrierId) => barrierId != 0 && pendingBarriers.Contains(barrierId);
+    public bool IsCatchingUpToBarrier(int barrierId) => barrierId != 0 && pendingBarriers.ContainsKey(barrierId);
+
+    // A command only runs while the clock is at its tick. Once the clock has passed it, the entry was
+    // either applied or lost, so drop it. Returns lost barriers, which the server may still be waiting on.
+    public List<int> DiscardPassed(int timer)
+    {
+        pending.RemoveAll(p => p.tick < timer);
+        var passed = new List<int>();
+        foreach (var barrier in pendingBarriers)
+            if (barrier.Value < timer) passed.Add(barrier.Key);
+        foreach (int id in passed) pendingBarriers.Remove(id);
+        return passed;
+    }
     public Status ForView(int target, bool asyncTime, double now)
     {
         for (int i = 0; i < pending.Count; i++)

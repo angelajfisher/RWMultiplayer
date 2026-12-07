@@ -32,6 +32,7 @@ public static class Rejoiner
         Multiplayer.Client.Lenient = true;
 
         Multiplayer.session.desynced = false;
+        LocalPauseFeedback.Reset();
 
         Log.Message("Multiplayer: rejoining");
 
