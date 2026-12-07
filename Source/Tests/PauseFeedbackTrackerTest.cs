@@ -36,6 +36,12 @@ public class PauseFeedbackTrackerTest
         tracker.Applied(Vote(5, 1, 6));
         Assert.That(tracker.ForView(6, true, 1), Is.EqualTo(PauseFeedbackTracker.Status.None));
     }
+    [Test] public void ProcessedGlobalPauseClearsAMapRequest()
+    {
+        var tracker = new PauseFeedbackTracker(); tracker.Request(6, 0);
+        tracker.Applied(new ScheduledCommand(CommandType.PauseAll, 5, 0, -1, 1, Array.Empty<byte>()));
+        Assert.That(tracker.ForView(6, true, 1), Is.EqualTo(PauseFeedbackTracker.Status.None));
+    }
     private static ScheduledCommand Vote(int tick, int player, int target, TimeVote vote = TimeVote.Paused)
     {
         var data = new byte[5]; data[0] = (byte)vote; Array.Copy(BitConverter.GetBytes(target), 0, data, 1, 4);
