@@ -19,21 +19,29 @@ namespace Desynctegrator
 
         internal static void Install(Harmony harmony)
         {
-            if (AccessTools.TypeByName(Layers[0]) == null)
+            if (AccessTools.TypeByName("VisualTweaks.OverlayMapComponent") == null)
             {
                 Log.Message("[Desynctegrator] Visual Tweaks absent; effect RNG patch inactive.");
                 return;
             }
+            // Each layer stands alone: one renamed effect must not unprotect the rest.
+            int patched = 0;
             foreach (var name in Layers)
             {
-                var method = AccessTools.DeclaredMethod(AccessTools.TypeByName(name), "Spawn");
+                var type = AccessTools.TypeByName(name);
+                var method = type == null ? null : AccessTools.DeclaredMethod(type, "Spawn");
                 if (method == null)
-                    throw new InvalidOperationException("Unsupported Visual Tweaks effect signature: " + name);
+                {
+                    Log.Error("[Desynctegrator] VISUAL EFFECT RNG PATCH FAILED: unsupported " + name + "; it can still desync.");
+                    continue;
+                }
                 harmony.Patch(method,
                     prefix: new HarmonyMethod(typeof(VisualEffectsRngPatch), nameof(Prefix)) { priority = Priority.First },
                     finalizer: new HarmonyMethod(typeof(VisualEffectsRngPatch), nameof(Finalizer)) { priority = Priority.Last });
+                patched++;
             }
-            Log.Message("[Desynctegrator] Visual Tweaks impact, ripple and spark effects isolated from multiplayer simulation RNG.");
+            if (patched == Layers.Length)
+                Log.Message("[Desynctegrator] Visual Tweaks impact, ripple and spark effects isolated from multiplayer simulation RNG.");
         }
 
         internal static void Prefix(out bool __state)
