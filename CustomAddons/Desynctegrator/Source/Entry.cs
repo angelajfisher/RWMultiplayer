@@ -86,6 +86,10 @@ namespace Desynctegrator
                 try { DeepSnowMapPatch.Install(deepSnowHarmony); }
                 catch (Exception e)
                 { deepSnowHarmony.UnpatchAll(deepSnowHarmony.Id); Log.Error("[Desynctegrator] DEEP SNOW MAP PATCH FAILED (rolled back): " + e); }
+                var hygieneHarmony = new Harmony("simone.desynctegrator.hygienesetup");
+                try { HygieneAssemblyScanPatch.Install(hygieneHarmony); }
+                catch (Exception e)
+                { hygieneHarmony.UnpatchAll(hygieneHarmony.Id); Log.Error("[Desynctegrator] HYGIENE SETUP PATCH FAILED (rolled back): " + e); }
                 var visualHarmony = new Harmony("simone.desynctegrator.visualeffects");
                 try { VisualEffectsRngPatch.Install(visualHarmony); }
                 catch (Exception e)
