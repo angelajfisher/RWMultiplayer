@@ -36,6 +36,8 @@ namespace DesyncDiagnostics {
   static readonly FieldInfo drawerField=AccessTools.Field(typeof(Pawn),"drawer");
   static readonly FieldInfo jitterField=AccessTools.Field(typeof(Pawn_DrawTracker),"jitterer");
   static readonly FieldInfo leanField=AccessTools.Field(typeof(Pawn_DrawTracker),"leaner");
+  static readonly PropertyInfo startingTicksProp=AccessTools.Property(typeof(Projectile),"StartingTicksToImpact");
+  static readonly FieldInfo startingTicksField=AccessTools.Field(typeof(Projectile),"StartingTicksToImpact");
   static int next,count,errors;
   static long total;
   static bool installed,dumping;
@@ -101,6 +103,22 @@ namespace DesyncDiagnostics {
    }
    return detail;
   }
+  // Inputs to the flight time: a peer-dependent value here would make the same
+  // shot land on different ticks. Read-only, never touches simulation state.
+  static string FlightInputs(Projectile p,LocalTargetInfo used,LocalTargetInfo intended) {
+   string start="?";
+   try { start=Float(Convert.ToSingle(startingTicksProp!=null?startingTicksProp.GetValue(p):startingTicksField?.GetValue(p))); } catch { }
+   string speed="?";
+   try { speed=Float(p.def.projectile.SpeedTilesPerTick); } catch { }
+   return " startTicks="+start+" speed="+speed+" ticksToImpact="+Ticks(p)+
+    " usedTarget="+TargetPos(used)+" intendedTarget="+TargetPos(intended);
+  }
+  static string TargetPos(LocalTargetInfo target) {
+   var thing=target.Thing;
+   if(thing==null) return "cell="+target.Cell.x+","+target.Cell.z;
+   return thing.def?.defName+"#"+thing.thingIDNumber+" cell="+thing.Position.x+","+thing.Position.z+
+    " draw="+Vec(thing.DrawPos)+" interface="+MP.InInterface;
+  }
   static string CellDetail(Map map,IntVec3 cell) {
    if(map==null||!cell.InBounds(map)) return "cell=out-of-bounds";
    var things=cell.GetThingList(map);
@@ -124,23 +142,23 @@ namespace DesyncDiagnostics {
    try {
     var row=RowFor(__instance,"launch",__state.Map,__state.Tick,__state.Rand,RandState());
     row.Before=__state.Before;
-    row.Detail=LauncherDetail(__0,__1)+" used="+__2+" intended="+__3;
+    row.Detail=LauncherDetail(__0,__1)+" used="+__2+" intended="+__3+FlightInputs(__instance,__2,__3);
     Add(row);
    } catch { errors++; }
   }
-  static void TickBegin(Projectile __instance,ref State __state) {
+  static void TickBegin(Projectile __instance,int __0,ref State __state) {
    if(!Active) return;
    try {
     var pos=__instance.Position;
     __state=new State {Valid=true,Map=__instance.MapHeld?.uniqueID??0,Tick=Tick,
-     Before=Ticks(__instance),X=pos.x,Z=pos.z,Rand=RandState(),Interface=MP.InInterface};
+     Before=Ticks(__instance),X=pos.x,Z=pos.z,Rand=RandState(),Interface=MP.InInterface,Detail="delta="+__0};
    } catch { errors++; }
   }
   static void TickEnd(Projectile __instance,State __state) {
    if(!__state.Valid) return;
    try {
     var row=RowFor(__instance,"flight",__state.Map,__state.Tick,__state.Rand,RandState());
-    row.Before=__state.Before; row.CellX=__state.X; row.CellZ=__state.Z; row.Interface=__state.Interface;
+    row.Before=__state.Before; row.CellX=__state.X; row.CellZ=__state.Z; row.Interface=__state.Interface; row.Detail=__state.Detail;
     Add(row);
    } catch { errors++; }
   }
@@ -229,6 +247,12 @@ namespace DesyncDiagnostics {
    } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] projectile state dump failed: "+ex); }
   }
   internal static void Dump(string dir,string stamp) {
+   if(!installed) return;
+   DumpEvents(dir,stamp);
+   DumpState(dir,stamp,"desync");
+  }
+  // Also written by the host at its join point, so both peers' journals cover the same ticks.
+  internal static void DumpEvents(string dir,string stamp) {
    if(!installed||dumping) return;
    dumping=true;
    try {
@@ -238,7 +262,6 @@ namespace DesyncDiagnostics {
      int first=(next-count+Capacity)%Capacity;
      for(int i=0;i<count;i++) Write(writer,total-count+i,rows[(first+i)%Capacity]);
     }
-    DumpState(dir,stamp,"desync");
    } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] projectile dump failed: "+ex); }
    finally { dumping=false; }
   }

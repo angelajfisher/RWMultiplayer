@@ -24,7 +24,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.16.12";
+  internal const string Version="0.16.13";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,JobId,TargetId,X,Z,Amount,GasType,BeforeOrder,AfterOrder,Cycle;
@@ -515,6 +515,10 @@ namespace DesyncDiagnostics {
     Directory.CreateDirectory(dir);
     var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
     ProjectileProbe.DumpState(dir,stamp,"host.joinpoint");
+    // The host never opens a DesyncedWindow, so without these its journals are lost
+    // and a desync can only be read from the joiner's side.
+    SaveEvents(Path.Combine(dir,"Events-"+stamp+".tsv"));
+    ProjectileProbe.DumpEvents(dir,stamp);
     RealDiningProbe.Dump(dir,stamp);
     try { SaveGasState(Path.Combine(dir,"GasState-"+stamp+".tsv")); }
     catch(Exception ex) { Log.Warning("[DesyncDiagnostics] join-point gas checkpoint failed: "+ex); }

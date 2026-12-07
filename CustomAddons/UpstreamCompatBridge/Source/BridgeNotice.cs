@@ -19,10 +19,12 @@ public sealed class BridgeMod : Mod
         {
             AnimalBehaviourGizmoSyncFix.InstallIfNeeded();
             AnimalPlayNullPatch.InstallIfNeeded();
+            RealDiningMoodlessPatch.InstallIfNeeded();
             if (shown) return;
             if (GeneAssistantCompatibility.RequiresUpstreamFix) return;
             if (AnimalBehaviourGizmoSyncFix.RequiresUpstreamFix) return;
             if (AnimalPlayNullPatch.RequiresUpstreamFix) return;
+            if (RealDiningMoodlessPatch.RequiresUpstreamFix) return;
             if (BiocodeCompatibility.HasDuplicateWeaponComponents()) return;
             foreach (string marker in RequiredUpstreamMarkers)
                 if (DefDatabase<OfficialRestoreMarker>.GetNamedSilentFail(marker) == null)
