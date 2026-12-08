@@ -3,7 +3,7 @@
     <TargetFramework Condition="'$(RimWorldVersion)' != '1.7'">net48</TargetFramework><TargetFramework Condition="'$(RimWorldVersion)' == '1.7'">net10.0</TargetFramework>
     <LangVersion>12</LangVersion>
     <AssemblyName>MultiplayerQuestFactionFix</AssemblyName>
-    <Version>0.3.12</Version>
+    <Version>0.3.13</Version>
     <PublicizeAsReferenceAssemblies>false</PublicizeAsReferenceAssemblies>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
@@ -14,6 +14,7 @@
     <PackageReference Include="System.IO.Compression" Version="4.3.0" ExcludeAssets="runtime" />
     <Reference Include="Multiplayer"><HintPath>$(MpAssembliesPath)/Multiplayer.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="MultiplayerCommon"><HintPath>$(MpAssembliesPath)/MultiplayerCommon.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="0MultiplayerAPI"><HintPath>$(MpAssembliesPath)/../Assemblies/0MultiplayerAPI.dll</HintPath><Private>false</Private></Reference>
     <Publicize Include="Assembly-CSharp" />
   </ItemGroup>
   <Target Name="RemoveFramework" BeforeTargets="PrepareForBuild" DependsOnTargets="GetReferenceAssemblyPaths" Condition="'$(RimWorldVersion)' != '1.7'">

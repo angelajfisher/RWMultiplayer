@@ -117,6 +117,12 @@ public static class QuestOwnership
     }
     private static Faction OwnerFromTargets(Quest quest, TargetBuffer buffer)
     {
+        // A bestowing ceremony names only its pawn (mapParent stays null), so
+        // map targets cannot identify the colony.
+        if (quest?.parts != null)
+            foreach (var part in quest.parts)
+                if (part is QuestPart_BestowingCeremony ceremony && IsColonyFaction(ceremony.target?.Faction))
+                    return ceremony.target.Faction;
         var targets = buffer.targets;
         Faction owner = null;
         foreach (var target in targets)

@@ -1,3 +1,19 @@
+# Version 0.3.13: UI Rethemed - Quests
+
+[LFS] UI Rethemed - Quests (checked against 1.3.1) lists quests without calling
+`ShouldListNow`, so other colonies' quests showed up. Its `QuestData.PageOf` is
+now filtered by the same ownership rule. Its dismiss/resume button wrote
+`quest.dismissed` locally; that is now a synced method, including subquests.
+Accepting already goes through the guarded vanilla method. Deleting a finished
+quest stays local, as in vanilla Multiplayer. The mod is optional.
+
+Bestowing ceremonies set no `mapParent`, only the pawn, so they resolved to no
+owner and were public to every colony. They now belong to the faction of the
+pawn receiving the title.
+
+Quest hiding was confirmed working in game on 2026-12-07. Synced dismiss and
+resume have not been separately confirmed.
+
 # Version 0.3.12: Desynctegrator diplomatic marriage integration (RimWorld 1.7)
 
 The optional diplomatic-marriage shared-offer hook now targets

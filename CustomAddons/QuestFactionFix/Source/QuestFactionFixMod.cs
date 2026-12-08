@@ -13,7 +13,7 @@ public sealed class QuestFactionFixMod : Mod
 	{
         QuestOfferNotices.Configure(GetSettings<QuestNotificationSettings>(),WriteSettings);
 		ApplyPatches();
-		Log.Message("[MP Quest Faction Fix] v0.3.12 loaded: diplomatic marriage shared-offer integration targets Desynctegrator.");
+		Log.Message("[MP Quest Faction Fix] v0.3.13 loaded: UI Rethemed - Quests compatibility, bestowing ceremony ownership.");
 	}
 
     public override string SettingsCategory() => "Multiplayer Quest Faction Fix";
