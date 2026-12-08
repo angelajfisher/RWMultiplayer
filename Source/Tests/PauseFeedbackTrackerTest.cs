@@ -19,6 +19,29 @@ public class PauseFeedbackTrackerTest
         tracker.Clear();
         Assert.That(tracker.IsCatchingUpToBarrier(42), Is.False);
     }
+    [Test] public void DiscardsUnappliedPausesOnlyOnceTheClockHasPassedThem()
+    {
+        var tracker = new PauseFeedbackTracker();
+        var cmd = Vote(10, 1, 6); cmd.pauseBarrierId = 41;
+        tracker.Received(cmd, 2, 0);
+        Assert.That(tracker.DiscardPassed(10), Is.Empty);
+        Assert.That(tracker.ForView(6, true, 1), Is.EqualTo(PauseFeedbackTracker.Status.Received));
+        Assert.That(tracker.DiscardPassed(11), Is.EqualTo(new[] { 41 }));
+        Assert.That(tracker.IsCatchingUpToBarrier(41), Is.False);
+        Assert.That(tracker.ForView(6, true, 1), Is.EqualTo(PauseFeedbackTracker.Status.None));
+    }
+    [Test] public void ProcessedPauseClearsAnUnconfirmedRequest()
+    {
+        var tracker = new PauseFeedbackTracker(); tracker.Request(6, 0);
+        tracker.Applied(Vote(5, 1, 6));
+        Assert.That(tracker.ForView(6, true, 1), Is.EqualTo(PauseFeedbackTracker.Status.None));
+    }
+    [Test] public void ProcessedGlobalPauseClearsAMapRequest()
+    {
+        var tracker = new PauseFeedbackTracker(); tracker.Request(6, 0);
+        tracker.Applied(new ScheduledCommand(CommandType.PauseAll, 5, 0, -1, 1, Array.Empty<byte>()));
+        Assert.That(tracker.ForView(6, true, 1), Is.EqualTo(PauseFeedbackTracker.Status.None));
+    }
     private static ScheduledCommand Vote(int tick, int player, int target, TimeVote vote = TimeVote.Paused)
     {
         var data = new byte[5]; data[0] = (byte)vote; Array.Copy(BitConverter.GetBytes(target), 0, data, 1, 4);
