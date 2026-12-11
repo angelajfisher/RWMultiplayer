@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ModMetaData>
   <name>Gameplay Niceties</name><author>Angela Fisher</author>
-  <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.4.0</modVersion>
+  <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.3.0</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed; Triumphant Research completion popups and sounds appear only for the faction that finished the research; [LFS] UI Rethemed - Relationships lists only your own colony's slaves and prisoners. All players must enable this addon.</description>
+  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed; Triumphant Research completion popups and sounds appear only for the faction that finished the research. All players must enable this addon.</description>
   <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName></li></modDependencies>
-  <loadAfter><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li><li>ferny.TriumphantResearch</li><li>LazyFridayStudio.UIRethemed.Relationships</li></loadAfter>
+  <loadAfter><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li><li>ferny.TriumphantResearch</li></loadAfter>
 </ModMetaData>

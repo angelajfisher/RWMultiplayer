@@ -461,6 +461,43 @@ static class PawnIsColonistPatch
     }
 }
 
+// IsColonist is scoped to Faction.OfPlayer above, but vanilla's IsSlaveOfColony and
+// IsPrisonerOfColony still accept any player faction. Leave those alone in simulation,
+// where warden and slave logic and MapPawns' cached lists depend on them, and scope
+// only what interface code reads from PawnsFinder, so mods listing "the colony's"
+// slaves and prisoners (e.g. UI Rethemed - Relationships) show the local faction's.
+// The composite *FreeColonistsAndPrisoners getters read these and inherit the filter.
+[HarmonyPatch]
+static class PawnsFinderLocalSlavesAndPrisonersPatch
+{
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return PropertyGetter(typeof(PawnsFinder), nameof(PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_SlavesOfColony));
+        yield return PropertyGetter(typeof(PawnsFinder), nameof(PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_PrisonersOfColony));
+        yield return PropertyGetter(typeof(PawnsFinder), nameof(PawnsFinder.AllMapsCaravansAndTravellingTransporters_AliveSpawned_PrisonersOfColony));
+        yield return PropertyGetter(typeof(PawnsFinder), nameof(PawnsFinder.AllMaps_PrisonersOfColony));
+        yield return PropertyGetter(typeof(PawnsFinder), nameof(PawnsFinder.AllMaps_PrisonersOfColonySpawned));
+    }
+
+    private static readonly Dictionary<MethodBase, List<Pawn>> buffers = new();
+
+    // Never filter __result in place: on a single map the AllMaps_* getters return
+    // MapPawns' own cached list.
+    static void Postfix(MethodBase __originalMethod, ref List<Pawn> __result)
+    {
+        if (!Multiplayer.InInterface || !Multiplayer.GameComp.multifaction) return;
+
+        var local = Faction.OfPlayer;
+        if (!buffers.TryGetValue(__originalMethod, out var buffer))
+            buffers[__originalMethod] = buffer = new List<Pawn>();
+        buffer.Clear();
+        foreach (var p in __result)
+            if ((p.IsSlave ? p.Faction : p.HostFaction) == local)
+                buffer.Add(p);
+        __result = buffer;
+    }
+}
+
 [HarmonyPatch(typeof(Ideo), nameof(Ideo.RecacheColonistBelieverCount))]
 static class RecacheColonistBelieverCountPatch
 {

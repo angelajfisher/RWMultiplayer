@@ -1,21 +1,3 @@
-# Version 0.4.0: UI Rethemed - Relationships colony filtering
-
-`RelationshipsColony.cs`: `[LFS] UI Rethemed - Relationships` builds its colony
-list (side rail, colony count, who counts as "in the colony" in the web) from
-vanilla's `PawnsFinder` slave and prisoner lists. `IsSlaveOfColony` and
-`IsPrisonerOfColony` accept any player faction, so every colony's slaves and
-prisoners showed up. Colonists were already correct because Multiplayer scopes
-`IsColonist` to the local faction. A transpiler on the mod's
-`SocialCache.Ensure` now keeps only slaves whose faction, and prisoners whose
-host faction, is the local player's. UI-only; outside multiplayer nothing
-changes. If the mod's code changes shape, the patch rolls back and logs an
-error instead of half-applying.
-
-Not covered: a web centered on a pawn still draws that pawn's relatives from
-any faction, as vanilla's Social tab does.
-
-Needs live multiplayer validation.
-
 # Version 0.3.0: Triumphant Research popup faction filtering
 
 `ResearchPopup.cs`: the `Triumphant Research` Workshop mod opens its
