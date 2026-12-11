@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework Condition="'$(RimWorldVersion)' != '1.7'">net48</TargetFramework><TargetFramework Condition="'$(RimWorldVersion)' == '1.7'">net10.0</TargetFramework><LangVersion>12</LangVersion>
-    <AssemblyName>GameplayNiceties</AssemblyName><Version>0.3.0</Version>
+    <AssemblyName>GameplayNiceties</AssemblyName><Version>0.4.0</Version>
     <PublicizeAsReferenceAssemblies>false</PublicizeAsReferenceAssemblies>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

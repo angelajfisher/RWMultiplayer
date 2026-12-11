@@ -16,6 +16,10 @@ public sealed class Entry : Mod
             try { ResearchPopupPatch.Install(popupHarmony); }
             catch (Exception e)
             { popupHarmony.UnpatchAll(popupHarmony.Id); Log.Error("[GameplayNiceties] RESEARCH POPUP PATCH FAILED (rolled back): " + e); }
+            var relationsHarmony = new Harmony("angelajfisher.gameplayniceties.relationships");
+            try { RelationshipsColonyPatch.Install(relationsHarmony); }
+            catch (Exception e)
+            { relationsHarmony.UnpatchAll(relationsHarmony.Id); Log.Error("[GameplayNiceties] RELATIONSHIPS COLONY PATCH FAILED (rolled back): " + e); }
         });
     }
 }
