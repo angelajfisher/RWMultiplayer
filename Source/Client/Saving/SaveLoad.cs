@@ -143,6 +143,14 @@ namespace Multiplayer.Client
             DeepProfiler.Start("Multiplayer LoadInMainThread");
 
             ClearState();
+
+            // Dispose the outgoing game first, exactly as vanilla GameDataSaveLoader.LoadGame does.
+            // ClearAllMapsAndWorld only nulls fields; Map.Dispose is what destroys section meshes and
+            // native grids. On RimWorld 1.7 (Waylith) meshes have no finalizer and
+            // Resources.UnloadUnusedAssets is a no-op, so skipping this leaked every map's meshes and
+            // native data on each join point/reload until the process ran out of memory. This only
+            // touches the discarded game's objects, never the state being loaded.
+            Current.Game?.Dispose();
             MemoryUtility.ClearAllMapsAndWorld();
 
             LoadPatch.gameToLoad = gameData;
