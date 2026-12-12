@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<ModMetaData>
+  <name>UI Rethemed Multiplayer Compatibility</name><author>Angela Fisher</author>
+  <packageId>angelajfisher.uirethemedcompat</packageId><modVersion>0.1.0</modVersion>
+  <supportedVersions><li>1.7</li></supportedVersions>
+  <description>Multiplayer support for the [LFS] UI Rethemed series. Work: per-task priorities, timed work schedules, roles and the max/default/burning/interested priority settings are synchronized, so every player simulates the same work choices (before, an edit existed only on the machine that made it and desynced the game). Schedule: edits made while connected count toward undo and template matching. All installed UI Rethemed mods are also checked for saved state this addon has not reviewed. All players must enable this addon. See the README for what each mod writes and what was reviewed.</description>
+  <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName></li></modDependencies>
+  <loadAfter><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li><li>LazyFridayStudio.UIRethemed.Core</li><li>LazyFridayStudio.UIRethemed.Work</li><li>LazyFridayStudio.UIRethemed.Schedule</li><li>LazyFridayStudio.UIRethemed.History</li><li>LazyFridayStudio.UIRethemed.Quests</li><li>LazyFridayStudio.UIRethemed.Relationships</li><li>LazyFridayStudio.UIRethemed.LoadingScreen</li></loadAfter>
+</ModMetaData>

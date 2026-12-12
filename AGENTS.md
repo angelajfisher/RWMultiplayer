@@ -415,6 +415,7 @@ All paths below are under `CustomAddons/`.
 | `DesyncDiagnostics/` | Desync tracing and comparison tools |
 | `Desynctegrator/` | Campaign mod compatibility fixes |
 | `UpstreamCompatBridge/` | Bridge-category fixes expected to be resolved by an upstream mod update (includes but isn't limited to WVC/Gene Assistant-specific ones). **All Romance on the Rim multiplayer fixes live here** (`Source/RotR/`) — add new ones there, not to Desynctegrator or Quest Faction Fix |
+| `UIRethemedCompat/` | **All multiplayer fixes for the [LFS] UI Rethemed series live here** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen). Edits those mods make straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Quests' ownership/dismiss patch predates it and stays in `QuestFactionFix/` |
 | `PonpecoMegaMod/` | The user's local mod collection; not a wholesale Workshop copy, check its actual contents before changing anything near it |
 
 A mod with no release folder at all for the current RimWorld version (check its
