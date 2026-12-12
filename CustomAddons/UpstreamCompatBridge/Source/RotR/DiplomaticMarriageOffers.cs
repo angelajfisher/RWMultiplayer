@@ -1,13 +1,11 @@
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 using HarmonyLib;
 using RimWorld;
 using Verse;
 using MP = Multiplayer.Client.Multiplayer;
 
-namespace MultiplayerQuestFactionFix;
+namespace UpstreamCompatBridge.RotR;
 
 // Shared and saved; never derive whether an offer was consumed from local UI state.
 public sealed class DiplomaticOfferLedger : GameComponent
@@ -23,11 +21,17 @@ public sealed class DiplomaticOfferLedger : GameComponent
     }
 }
 
-public static class DiplomaticMarriageOffers
+internal static class DiplomaticMarriageOffers
 {
     public const string LetterTypeName = "RomanceOnTheRim.DialogLetter_DiplomaticMarriage";
-    public static bool Matches(Letter letter, int questId) => letter?.GetType().FullName == LetterTypeName &&
-        ActionableLetters.QuestFor(letter)?.id == questId;
+
+    static bool Multifaction => MP.Client != null && MP.game?.gameComp?.multifaction == true;
+
+    static Quest QuestOf(Letter letter) =>
+        letter == null ? null : AccessTools.Field(letter.GetType(), "quest")?.GetValue(letter) as Quest;
+
+    public static bool Matches(Letter letter, int questId) =>
+        letter?.GetType().FullName == LetterTypeName && QuestOf(letter)?.id == questId;
 
     public static Letter Resolve(int questId)
     {
@@ -35,13 +39,11 @@ public static class DiplomaticMarriageOffers
         // Faction archives are shared simulation data. The active letter list is a
         // client UI list and may already differ when resuming an older save.
         Letter result = null;
-        // Avoid cached delegates whose signatures mention MP's runtime-only types:
-        // Prepatcher inspects fields before Multiplayer swaps in those types.
         foreach (var data in MP.game.worldComp.factionData.Values)
             foreach (var archivable in data.history.archive.ArchivablesListForReading)
             {
                 if (archivable is not Letter letter || !Matches(letter, questId) ||
-                    ActionableLetters.QuestFor(letter).Historical ||
+                    QuestOf(letter).Historical ||
                     (letter is LetterWithTimeout timed && timed.TimeoutPassed)) continue;
                 if (result == null || letter.ID < result.ID) result = letter;
             }
@@ -65,30 +67,22 @@ public static class DiplomaticMarriageOffers
         if (letter != null && !Find.LetterStack.LettersListForReading.Contains(letter))
             Current.Game.GetComponent<DiplomaticOfferLedger>().Consume(questId);
     }
-}
 
-// Optional integration: preserve the existing sync registration, eligibility checks,
-// relationship changes and original quest signals in the installed handler.
-[HarmonyPatch]
-internal static class DiplomaticMarriageDecisionPatch
-{
-    static Type Handler => AccessTools.TypeByName("Desynctegrator.DiplomaticMarriagePatch") ??
-        AccessTools.TypeByName("MenuMultiplayerFix.DiplomaticMarriagePatch"); // Legacy 1.6 addon.
-    static bool Prepare() => Handler != null;
-    static MethodBase TargetMethod() => AccessTools.Method(
-        Handler, "Decide",
-        new[] { typeof(int), typeof(Pawn), typeof(bool) }) ??
-        throw new MissingMethodException("Diplomatic marriage Decide signature changed");
-
-    static bool Prefix(int questId, ref Letter __state)
+    // Resolves the offer from shared faction archives rather than any client's active
+    // letter list, in multifaction games only.
+    [HarmonyPatch(typeof(DiplomaticMarriagePatch), nameof(DiplomaticMarriagePatch.Decide))]
+    internal static class DecisionPatch
     {
-        if (!QuestOwnership.Enabled || !MP.ExecutingCmds) return true;
-        __state = DiplomaticMarriageOffers.Prepare(questId);
-        return __state != null;
-    }
+        static bool Prefix(int questId, ref Letter __state)
+        {
+            if (!Multifaction || !MP.ExecutingCmds) return true;
+            __state = Prepare(questId);
+            return __state != null;
+        }
 
-    static void Postfix(int questId, Letter __state)
-    {
-        if (__state != null) DiplomaticMarriageOffers.Complete(questId, __state);
+        static void Postfix(int questId, Letter __state)
+        {
+            if (__state != null) Complete(questId, __state);
+        }
     }
 }

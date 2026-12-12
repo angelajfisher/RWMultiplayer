@@ -20,7 +20,9 @@ public sealed class BridgeMod : Mod
             AnimalBehaviourGizmoSyncFix.InstallIfNeeded();
             AnimalPlayNullPatch.InstallIfNeeded();
             RealDiningMoodlessPatch.InstallIfNeeded();
+            RomanceOnTheRimCompatibility.InstallIfNeeded();
             if (shown) return;
+            if (RomanceOnTheRimCompatibility.RequiresUpstreamFix) return;
             if (GeneAssistantCompatibility.RequiresUpstreamFix) return;
             if (AnimalBehaviourGizmoSyncFix.RequiresUpstreamFix) return;
             if (AnimalPlayNullPatch.RequiresUpstreamFix) return;

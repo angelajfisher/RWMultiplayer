@@ -1,16 +1,15 @@
-# Version 0.3.14: Romance on the Rim quests are private to their colony
+# Version 0.3.14: owner claim API; Romance on the Rim moved out
 
-Romance on the Rim quests keep their map in fields named `map`, or name no colony
-target at all (outbound diplomatic marriages only reference the other faction's
-settlement), so ownership found no colony and every offer was public: both players
-saw and could act on each other's orphan lovers, outbound marriages, etc. At
-creation, the colony whose context generated any `RotR_Quest_*` quest is now
-recorded as its owner, but only when the normal target rules found none. It uses
-the existing owner memory, so it survives cleanup and saving. Other quests are unchanged.
+`QuestOwnerMemory.Claim(quest, faction)` lets another mod assign a colony as owner of a quest
+whose parts name no colony map or target (ownership cannot be inferred for those, so they are
+public). It only fills a missing owner, so a quest that resolves normally is never overridden,
+and the owner is saved and survives cleanup like any other. The Temporary 1.7 Compatibility
+Bridge uses it for Romance on the Rim quests; nothing in this mod is Romance on the Rim specific.
 
-Limitation: quests created before this version have no recorded owner and stay
-public; they cannot be repaired automatically. Both players must update and
-restart. Not yet confirmed in live play.
+The diplomatic marriage offer resolver and its decision patch (0.3.2/0.3.12) moved to the bridge
+with the rest of the Romance on the Rim fixes, and the marriage regression test went with them
+(it exercised the 1.6 Desynctegrator build and the removed code). Install the bridge alongside this
+mod for marriage offers to keep working. Both players must update and restart.
 
 # Version 0.3.13: UI Rethemed - Quests
 

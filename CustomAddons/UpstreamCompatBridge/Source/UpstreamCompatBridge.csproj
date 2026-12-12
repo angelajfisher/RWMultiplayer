@@ -2,12 +2,16 @@
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <AssemblyName>UpstreamCompatBridge</AssemblyName>
+    <MpAssembliesPath Condition="'$(MpAssembliesPath)' == ''">../../../1.7/AssembliesCustom</MpAssembliesPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028-unstable" ExcludeAssets="runtime" />
     <PackageReference Include="Lib.Harmony" Version="3.0.0-rc.7" ExcludeAssets="runtime" />
     <PackageReference Include="RimWorld.MultiplayerAPI" Version="0.6.0" />
+    <!-- The Romance on the Rim marriage offer resolver reads Multiplayer's per-faction archives. -->
+    <Reference Include="Multiplayer"><HintPath>$(MpAssembliesPath)/Multiplayer.dll</HintPath><Private>false</Private></Reference>
+    <Reference Include="MultiplayerCommon"><HintPath>$(MpAssembliesPath)/MultiplayerCommon.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
   <Target Name="CopyModAssembly" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="../Assemblies" />

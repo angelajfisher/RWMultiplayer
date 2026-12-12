@@ -6,7 +6,7 @@ using Multiplayer.API;
 using RimWorld;
 using Verse;
 
-namespace Desynctegrator
+namespace UpstreamCompatBridge.RotR
 {
     // Romance on the Rim's ChoiceLetter_Options (orphan lovers, adoption chance,
     // bond of freedom, kidney trade, ...) fires its quest signal straight from the
@@ -33,7 +33,7 @@ namespace Desynctegrator
             buttonNames = AccessTools.FieldRefAccess<List<string>>(letterType, "ButtonNames");
             MP.RegisterSyncMethod(typeof(OptionsLetterSyncPatch), nameof(Choose)).SetContext(SyncContext.CurrentMap);
             harmony.Patch(choices, postfix: new HarmonyMethod(typeof(OptionsLetterSyncPatch), nameof(ChoicesPostfix)));
-            Log.Message("[Desynctegrator] Romance on the Rim option letters synchronized.");
+            Log.Message("[Upstream Compat Bridge] Romance on the Rim option letters synchronized.");
         }
 
         internal static void ChoicesPostfix(Letter __instance, ref IEnumerable<DiaOption> __result)
@@ -70,7 +70,7 @@ namespace Desynctegrator
             // The first executed decision removes the letter, so a repeated click or
             // an expired/answered offer finds nothing and cannot replay the signal.
             if (letter == null)
-            { Log.Message("[Desynctegrator] Option letter " + letterId + " was no longer active when the command executed."); return; }
+            { Log.Message("[Upstream Compat Bridge] Option letter " + letterId + " was no longer active when the command executed."); return; }
             var list = signals(letter);
             string signal = list != null && button >= 0 && button < list.Count ? list[button] : null;
             if (signal != null) Find.SignalManager.SendSignal(new Signal(signal));

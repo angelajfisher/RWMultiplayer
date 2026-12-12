@@ -7,13 +7,13 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace Desynctegrator
+namespace UpstreamCompatBridge.RotR
 {
     internal static class DiplomaticMarriagePatch
     {
         static Type letterType;
         static FieldInfo dialogLetter, selection, questField, suitorField, acceptField, rejectField, awayField;
-        static MethodInfo eligible, showTooltip, resolveSharedOffer;
+        static MethodInfo eligible, showTooltip;
         static FieldInfo goodwillCurve;
 
         static FieldInfo Field(Type type, string name, Type expected)
@@ -43,14 +43,14 @@ namespace Desynctegrator
                 throw new InvalidOperationException("Unsupported diplomatic marriage dialog methods.");
             showTooltip = AccessTools.DeclaredMethod(dialog, "ShowTooltipInMiddle", new[] { typeof(string), typeof(Rect), typeof(Rect) });
             goodwillCurve = Field(AccessTools.TypeByName("RomanceOnTheRim.QuestUtils"), "GoodWillMarketValueCurve", typeof(SimpleCurve));
-            var offers = AccessTools.TypeByName("MultiplayerQuestFactionFix.DiplomaticMarriageOffers");
-            resolveSharedOffer = offers == null ? null : AccessTools.DeclaredMethod(offers, "Resolve", new[] { typeof(int) });
             if (showTooltip == null) throw new InvalidOperationException("Missing diplomatic marriage tooltip renderer.");
             // Only a quest ID and selected pawn cross the network. Letter and signal
             // are resolved from shared state, never from another player's dialog.
             MP.RegisterSyncMethod(typeof(DiplomaticMarriagePatch), nameof(Decide)).SetContext(SyncContext.CurrentMap);
             harmony.Patch(buttons, prefix: new HarmonyMethod(typeof(DiplomaticMarriagePatch), nameof(Buttons)));
-            Log.Message("[Desynctegrator] Diplomatic marriage acceptance and rejection synchronized.");
+            // Shared-archive offer resolution for multifaction games (patches Decide above).
+            harmony.CreateClassProcessor(typeof(DiplomaticMarriageOffers.DecisionPatch)).Patch();
+            Log.Message("[Upstream Compat Bridge] Diplomatic marriage acceptance and rejection synchronized.");
         }
 
         internal static bool Buttons(Window __instance, Rect rejectButtonRect, Rect acceptButtonRect)
@@ -93,7 +93,7 @@ namespace Desynctegrator
 
         static void Reject(string reason, int questId)
         {
-            Log.Message("[Desynctegrator] Diplomatic marriage quest " + questId + ": " + reason);
+            Log.Message("[Upstream Compat Bridge] Diplomatic marriage quest " + questId + ": " + reason);
             Messages.Message(reason, MessageTypeDefOf.RejectInput, false);
         }
 
@@ -103,9 +103,9 @@ namespace Desynctegrator
             // resolver before closing the dialog, rather than silently losing the UI.
             if (quest.Historical)
             { Reject("This diplomatic marriage quest has already ended.", quest.id); return; }
-            if (resolveSharedOffer != null && resolveSharedOffer.Invoke(null, new object[] { quest.id }) == null)
+            if (DiplomaticMarriageOffers.Resolve(quest.id) == null)
             { Reject("The quest mod cannot find a pending diplomatic marriage offer. It may have expired or already been answered. The dialog has been kept open.", quest.id); return; }
-            Log.Message("[Desynctegrator] Submitting diplomatic marriage quest " + quest.id + ", accept=" + accept + ", partner=" + partner);
+            Log.Message("[Upstream Compat Bridge] Submitting diplomatic marriage quest " + quest.id + ", accept=" + accept + ", partner=" + partner);
             Decide(quest.id, partner, accept);
             dialog.Close();
         }
