@@ -405,7 +405,7 @@ All paths below are under `CustomAddons/`.
 
 | Directory | Covers |
 | --- | --- |
-| `QuestFactionFix/` | Per-faction quest ownership, letters, alerts, recruitment |
+| `MultifactionCompat/` | Per-faction quest ownership, letters, alerts, recruitment, **and all multiplayer fixes for the [LFS] UI Rethemed series** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen; code in `Source/UIRethemed/`). UI Rethemed edits that go straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Formerly `QuestFactionFix`; its saved types keep the legacy `MultiplayerQuestFactionFix` namespace (see `LegacySavedTypes.cs`) and must not be renamed |
 | `IdeologyFactionFix/` | Per-faction followers, roles, rituals, tree memories (also `FollowerIndex.md`) |
 | `PerformanceOptimizerMultiplayerFix/` | Structural third-party-compatibility fixes and opt-in optimizations (no upstream fix to wait for) |
 | `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk — not performance, desync-prevention, or faction-scoping of gameplay state (display-only faction filtering of another mod's notifications belongs here) |
@@ -415,7 +415,6 @@ All paths below are under `CustomAddons/`.
 | `DesyncDiagnostics/` | Desync tracing and comparison tools |
 | `Desynctegrator/` | Campaign mod compatibility fixes |
 | `UpstreamCompatBridge/` | Bridge-category fixes expected to be resolved by an upstream mod update (includes but isn't limited to WVC/Gene Assistant-specific ones). **All Romance on the Rim multiplayer fixes live here** (`Source/RotR/`) — add new ones there, not to Desynctegrator or Quest Faction Fix |
-| `UIRethemedCompat/` | **All multiplayer fixes for the [LFS] UI Rethemed series live here** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen). Edits those mods make straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Quests' ownership/dismiss patch predates it and stays in `QuestFactionFix/` |
 | `PonpecoMegaMod/` | The user's local mod collection; not a wholesale Workshop copy, check its actual contents before changing anything near it |
 
 A mod with no release folder at all for the current RimWorld version (check its

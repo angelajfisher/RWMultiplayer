@@ -103,9 +103,6 @@ validate() {
         [ -f "$source/Assemblies/UpstreamCompatBridge.dll" ] || die 'Build UpstreamCompatBridge first'
     else
         binary=${source##*/}
-        case "$binary" in
-            QuestFactionFix) binary=MultiplayerQuestFactionFix ;;
-        esac
         [ -f "$source/1.7/Assemblies/$binary.dll" ] || die "Missing 1.7 assembly: $source/1.7/Assemblies/$binary.dll"
     fi
 }

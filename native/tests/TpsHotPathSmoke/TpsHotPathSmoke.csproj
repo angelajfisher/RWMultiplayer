@@ -6,6 +6,6 @@
     <PackageReference Include="Lib.Harmony" Version="2.4.2" />
     <Reference Include="Multiplayer"><HintPath>../../../AssembliesCustom/Multiplayer.dll</HintPath><Private>true</Private></Reference>
     <Reference Include="MultiplayerCommon"><HintPath>../../../AssembliesCustom/MultiplayerCommon.dll</HintPath><Private>true</Private></Reference>
-    <Reference Include="MultiplayerQuestFactionFix"><HintPath>../../../QuestFactionFix/Assemblies/MultiplayerQuestFactionFix.dll</HintPath><Private>true</Private></Reference>
+    <Reference Include="MultifactionCompat"><HintPath>../../../MultifactionCompat/Assemblies/MultifactionCompat.dll</HintPath><Private>true</Private></Reference>
   </ItemGroup>
 </Project>

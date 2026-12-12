@@ -18,7 +18,7 @@ namespace UpstreamCompatBridge.RotR
 
         internal static void Install(Harmony harmony)
         {
-            var memory = AccessTools.TypeByName("MultiplayerQuestFactionFix.QuestOwnerMemory");
+            var memory = AccessTools.TypeByName("MultifactionCompat.QuestOwnerMemory");
             if (memory == null) return;
             claim = AccessTools.DeclaredMethod(memory, "Claim", new[] { typeof(Quest), typeof(Faction) });
             if (claim == null)

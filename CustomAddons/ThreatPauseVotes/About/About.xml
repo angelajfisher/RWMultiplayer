@@ -8,5 +8,5 @@
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
     <li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName></li>
   </modDependencies>
-  <loadAfter><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li><li>angelajfisher.multiplayerquestfactionfix</li></loadAfter>
+  <loadAfter><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li><li>angelajfisher.multifactioncompat</li></loadAfter>
 </ModMetaData>

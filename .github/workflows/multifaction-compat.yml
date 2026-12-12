@@ -1,0 +1,40 @@
+name: Build Multifaction Compatibility addon
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'CustomAddons/MultifactionCompat/**'
+      - 'CustomAddons/DryadHealingFix/**'
+      - '.github/workflows/multifaction-compat.yml'
+  pull_request:
+    paths:
+      - 'CustomAddons/MultifactionCompat/**'
+      - 'CustomAddons/DryadHealingFix/**'
+      - '.github/workflows/multifaction-compat.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.x
+      - name: Build Multiplayer reference assemblies
+        run: dotnet build Source/Client/Multiplayer.csproj --configuration Release
+      - name: Build standalone addon and test harness
+        run: dotnet build CustomAddons/MultifactionCompat/Tests/MultifactionCompatSmoke.csproj --configuration Release
+      - name: Package addon only
+        run: |
+          mkdir -p output/MultifactionCompat
+          cp -r CustomAddons/MultifactionCompat/About CustomAddons/MultifactionCompat/Assemblies CustomAddons/MultifactionCompat/README.md output/MultifactionCompat/
+      - name: Package dryad addon
+        run: |
+          mkdir -p output/DryadHealingDefaults
+          cp -r CustomAddons/DryadHealingFix/About CustomAddons/DryadHealingFix/Assemblies CustomAddons/DryadHealingFix/README.md output/DryadHealingDefaults/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Multifaction-Compat-and-Dryad-Fixes
+          path: output/
+          if-no-files-found: error

@@ -13,7 +13,7 @@ addon a new fix belongs in.
 
 | Addon | Covers |
 | --- | --- |
-| [`QuestFactionFix/`](QuestFactionFix/README.md) | Per-faction quest ownership, letters, alerts, recruitment |
+| [`MultifactionCompat/`](MultifactionCompat/README.md) | Per-faction quest ownership, letters, alerts, recruitment; multiplayer sync for the whole [LFS] UI Rethemed series (per-task work priorities, timed schedules, roles, shared priority settings, schedule undo) |
 | [`IdeologyFactionFix/`](IdeologyFactionFix/README.md) | Per-faction ideology followers, roles, rituals, tree memories |
 | [`PerformanceOptimizerMultiplayerFix/`](PerformanceOptimizerMultiplayerFix/README.md) | Structural third-party-compatibility fixes and opt-in performance settings |
 | [`UpstreamCompatBridge/`](UpstreamCompatBridge/README.md) | Fixes for breakage expected to resolve once some other mod updates |
@@ -23,7 +23,6 @@ addon a new fix belongs in.
 | [`DryadHealingFix/`](DryadHealingFix/README.md) | Dryad healing-pod default |
 | [`DesyncDiagnostics/`](DesyncDiagnostics/README.md) | Desync tracing and comparison tools |
 | [`Desynctegrator/`](Desynctegrator/README.md) | Multiplayer compatibility fixes for campaign mods |
-| [`UIRethemedCompat/`](UIRethemedCompat/README.md) | Multiplayer sync for the whole [LFS] UI Rethemed series (per-task work priorities, timed schedules, roles, shared priority settings, schedule undo) |
 | [`PonpecoMegaMod/`](PonpecoMegaMod/README.md) | A curated local mod collection, not a Workshop copy |
 
 If you're deciding where a new fix belongs: is it expected to resolve on its

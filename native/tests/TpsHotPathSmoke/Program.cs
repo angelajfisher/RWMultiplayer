@@ -6,7 +6,7 @@ using System.Runtime.Serialization;
 using HarmonyLib;
 using Multiplayer.Client;
 using Multiplayer.Common;
-using MultiplayerQuestFactionFix;
+using MultifactionCompat;
 using RimWorld;
 using RimWorld.Planet;
 using Verse;

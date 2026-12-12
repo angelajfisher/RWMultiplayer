@@ -29,7 +29,7 @@ public static class PauseVotes
     {
         if (viewer?.def?.isPlayer != true || viewer == MP.game?.worldComp?.spectatorFaction) return false;
         // The quest addon also knows about accepted allies and public quests.
-        var routing = AccessTools.TypeByName("MultiplayerQuestFactionFix.QuestLetterRouting");
+        var routing = AccessTools.TypeByName("MultifactionCompat.QuestLetterRouting");
         if (letter != null && routing != null)
         {
             var recipients = AccessTools.Method(routing, "Recipients")?.Invoke(null, new object[] { letter }) as IEnumerable<Faction>;

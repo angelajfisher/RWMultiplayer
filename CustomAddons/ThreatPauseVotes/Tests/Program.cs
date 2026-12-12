@@ -95,7 +95,7 @@ static class Program
         Check(connection.packets.Count == 0, "desynced clients never emit pause requests");
         Check(PauseVotes.Receives(null, owner, spectator) && PauseVotes.Receives(null, other, spectator), "untargeted world events pause all receiving colonies");
         // Optional quest routing uses the real installed addon without patching it.
-        Assembly.LoadFrom(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MultiplayerQuestFactionFix.dll"));
+        Assembly.LoadFrom(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "MultifactionCompat.dll"));
         var quest = new Quest(); var letter = new StandardLetter { quest = quest };
         Check(PauseVotes.Receives(letter, owner, owner) && PauseVotes.Receives(letter, other, owner), "public quest routing overrides a single ambient faction");
         var pawn = Empty<Pawn>(); Set(pawn, "factionInt", owner); Set(quest, "accepterPawn", pawn);
