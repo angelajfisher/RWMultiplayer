@@ -46,6 +46,12 @@ internal abstract class StateChannel
     /// </summary>
     public virtual Dictionary<string, string> LoadBaseline() => null;
 
+    /// <summary>
+    /// False while the channel has no agreed state yet (the settings channel before a host has seeded
+    /// it). Checked every frame; a channel may use this to retry becoming ready.
+    /// </summary>
+    public virtual bool EnsureReady() => true;
+
     /// <summary>Called when a different game object was loaded (join point, reload, new game).</summary>
     public virtual void GameChanged() { }
 }

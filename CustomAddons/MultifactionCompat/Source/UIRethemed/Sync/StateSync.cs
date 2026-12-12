@@ -119,7 +119,7 @@ internal static class StateSync
 
         foreach (var channel in channels)
         {
-            if (!channel.Active) continue;
+            if (!channel.Active || !channel.EnsureReady()) continue;
             var baseline = Baseline(channel);
             scratch.Clear();
             channel.Snapshot(scratch);

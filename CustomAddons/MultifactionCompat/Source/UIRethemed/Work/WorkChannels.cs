@@ -185,7 +185,12 @@ internal sealed class SettingsChannel : StateChannel
 
     public override string Id => "work.settings";
 
-    public override bool TryInit(out string problem) => Available = WorkBindings.TryBind(out problem);
+    public override bool TryInit(out string problem)
+    {
+        Available = WorkBindings.TryBind(out problem);
+        if (Available) CaptureOwnConfig();
+        return Available;
+    }
 
     public override bool Active => SharedSettings.Instance != null && WorkBindings.ModSettings.GetValue(null) != null;
 
@@ -220,15 +225,37 @@ internal sealed class SettingsChannel : StateChannel
 
     public override void GameChanged() => AdoptSharedValues(inSession: true);
 
+    public override bool EnsureReady()
+    {
+        AdoptSharedValues(inSession: true);
+        return FromHost(SharedSettings.Instance);
+    }
+
     private const string SourceKey = Prefix + "#source";
 
+    // The host's config as read at startup, before anything in this addon can touch the live settings.
+    // Seeding uses this, never the live values, so a stray earlier write cannot become "the host's".
+    private static Dictionary<string, string> ownConfig;
+
+    private static bool FromHost(SharedSettings shared) =>
+        shared is { seeded: true } && shared.values.TryGetValue(SourceKey, out var source) && source == "host";
+
+    private static void CaptureOwnConfig()
+    {
+        if (ownConfig != null) return;
+        var local = WorkBindings.ModSettings.GetValue(null);
+        if (local == null) return;
+        ownConfig = new Dictionary<string, string>();
+        foreach (var name in WorkBindings.SettingNames)
+            ownConfig[name] = ((int)WorkBindings.SettingFields[name].GetValue(local)).ToString();
+    }
+
     /// <summary>
-    /// The host seeds the saved values from its own config; everybody else (and every later load) takes
-    /// what the save says. Seeding only happens once a session frame is running (<paramref name="inSession"/>),
-    /// because while a save is still loading Multiplayer does not yet report the host as hosting, and
-    /// seeding then would save the mod's defaults instead of the host's config. Values seeded without
-    /// host knowledge (marked "default", or unmarked by an earlier build) are replaced by the host's.
-    /// A non-host that finds nothing saved uses the mod's built-in defaults, never its own config.
+    /// Only a host seeds the saved values, from its own startup config, and only once a session frame is
+    /// running (<paramref name="inSession"/>): while a save is still loading Multiplayer does not yet report
+    /// the host as hosting. Everybody else takes the saved values. Values that were not seeded by a host
+    /// (unmarked by an earlier build) are replaced by the host's. A non-host never seeds and never writes
+    /// anything it did not get from a host's seed, so its own config is never overwritten by a guess.
     /// </summary>
     public static void AdoptSharedValues(bool inSession)
     {
@@ -236,27 +263,24 @@ internal sealed class SettingsChannel : StateChannel
         if (shared == null || WorkBindings.ModSettings == null) return;
         var local = WorkBindings.ModSettings.GetValue(null);
         if (local == null) return;
+        CaptureOwnConfig();
 
-        var fromHost = shared.values.TryGetValue(SourceKey, out var source) && source == "host";
-        if (inSession && (!shared.seeded || !fromHost))
-        {
-            if (MP.IsHosting) Seed(shared, local, "host");
-            else if (!shared.seeded) Seed(shared, Activator.CreateInstance(WorkBindings.ModSettings.FieldType), "default");
-        }
-        if (!shared.seeded) return; // load-time call before the session started: nothing agreed yet
+        if (inSession && !FromHost(shared) && MP.IsHosting && ownConfig != null)
+            Seed(shared, ownConfig);
+        if (!FromHost(shared)) return;
 
         foreach (var name in WorkBindings.SettingNames)
             if (shared.values.TryGetValue(Prefix + name, out var value) && int.TryParse(value, out var number))
                 WorkBindings.SettingFields[name].SetValue(local, number);
     }
 
-    private static void Seed(SharedSettings shared, object from, string source)
+    private static void Seed(SharedSettings shared, Dictionary<string, string> from)
     {
         foreach (var name in WorkBindings.SettingNames)
-            shared.values[Prefix + name] = ((int)WorkBindings.SettingFields[name].GetValue(from)).ToString();
-        shared.values[SourceKey] = source;
+            shared.values[Prefix + name] = from[name];
+        shared.values[SourceKey] = "host";
         shared.seeded = true;
-        Log.Message($"{StateSync.Tag} saved the {source} Work priority settings into the game so all players share them: " +
+        Log.Message($"{StateSync.Tag} saved the host's Work priority settings into the game so all players share them: " +
                     string.Join(", ", WorkBindings.SettingNames.Select(n => n + "=" + shared.values[Prefix + n])) + ".");
     }
 }
