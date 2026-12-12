@@ -34,6 +34,10 @@ namespace Desynctegrator
                 try { DiplomaticMarriagePatch.Install(diplomaticHarmony); }
                 catch (Exception e)
                 { diplomaticHarmony.UnpatchAll(diplomaticHarmony.Id); Log.Error("[Desynctegrator] DIPLOMATIC MARRIAGE PATCH FAILED (rolled back): " + e); }
+                var optionsLetterHarmony = new Harmony("simone.desynctegrator.optionsletters");
+                try { OptionsLetterSyncPatch.Install(optionsLetterHarmony); }
+                catch (Exception e)
+                { optionsLetterHarmony.UnpatchAll(optionsLetterHarmony.Id); Log.Error("[Desynctegrator] OPTIONS LETTER PATCH FAILED (rolled back): " + e); }
                 var researchHarmony = new Harmony("simone.desynctegrator.techadvancing");
                 try { TechAdvancingNotificationPatch.Install(researchHarmony); }
                 catch (Exception e)
