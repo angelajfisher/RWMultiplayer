@@ -20,6 +20,10 @@ internal static class RomanceOnTheRimCompatibility
         try
         {
             if (AccessTools.TypeByName("RomanceOnTheRim.QuestUtils") == null) return;
+            // The patches below use Multiplayer's client types, which are only loadable when the
+            // Multiplayer mod is active. Without it (single-player) the bridge's other fixes still
+            // work, so this is an optional integration rather than a declared hard dependency.
+            if (AccessTools.TypeByName("Multiplayer.Client.Multiplayer") == null) return;
             RequiresUpstreamFix = !UpstreamSupportsRomanceOnTheRim();
             if (!RequiresUpstreamFix)
             {

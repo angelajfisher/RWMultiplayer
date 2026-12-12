@@ -35,12 +35,19 @@ namespace UpstreamCompatBridge.RotR
             Log.Message("[Upstream Compat Bridge] Kidney trade dialog synchronized and limited to the talking colony.");
         }
 
-        internal static bool Prefix() => RotRVisibility.IsLocalColonyContext();
+        internal static bool Prefix(out List<Window> __state)
+        {
+            // Harmony still runs the postfix when this returns false, and another conversation may
+            // already be open on this client: remember what was open so only a dialog created by
+            // this call is ever rewritten.
+            __state = Find.WindowStack.Windows.ToList();
+            return RotRVisibility.IsLocalColonyContext();
+        }
 
-        internal static void Postfix(QuestPart __instance)
+        internal static void Postfix(QuestPart __instance, List<Window> __state)
         {
             if (!MP.IsInMultiplayer || __instance.quest == null) return;
-            var window = Find.WindowStack.Windows.OfType<Dialog_NodeTree>().LastOrDefault();
+            var window = Find.WindowStack.Windows.OfType<Dialog_NodeTree>().LastOrDefault(w => !__state.Contains(w));
             if (window == null) return;
             // The only option in the conversation that has an action is the final refusal.
             int questId = __instance.quest.id;
