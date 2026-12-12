@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Multiplayer.API;
 using RimWorld;
 using Verse;
@@ -217,31 +218,45 @@ internal sealed class SettingsChannel : StateChannel
 
     public override void Applied(string key, string before, string after) => WorkBindings.MarkUiDirty();
 
-    public override void GameChanged() => AdoptSharedValues();
+    public override void GameChanged() => AdoptSharedValues(inSession: true);
+
+    private const string SourceKey = Prefix + "#source";
 
     /// <summary>
-    /// The host seeds the saved values from its own config the first time; everybody else (and every
-    /// later load) takes what the save says. A non-host that somehow finds nothing saved uses the mod's
-    /// built-in defaults, never its own config, so all peers still agree.
+    /// The host seeds the saved values from its own config; everybody else (and every later load) takes
+    /// what the save says. Seeding only happens once a session frame is running (<paramref name="inSession"/>),
+    /// because while a save is still loading Multiplayer does not yet report the host as hosting, and
+    /// seeding then would save the mod's defaults instead of the host's config. Values seeded without
+    /// host knowledge (marked "default", or unmarked by an earlier build) are replaced by the host's.
+    /// A non-host that finds nothing saved uses the mod's built-in defaults, never its own config.
     /// </summary>
-    public static void AdoptSharedValues()
+    public static void AdoptSharedValues(bool inSession)
     {
         var shared = SharedSettings.Instance;
         if (shared == null || WorkBindings.ModSettings == null) return;
         var local = WorkBindings.ModSettings.GetValue(null);
         if (local == null) return;
 
-        if (!shared.seeded)
+        var fromHost = shared.values.TryGetValue(SourceKey, out var source) && source == "host";
+        if (inSession && (!shared.seeded || !fromHost))
         {
-            var source = MP.IsHosting ? local : Activator.CreateInstance(WorkBindings.ModSettings.FieldType);
-            foreach (var name in WorkBindings.SettingNames)
-                shared.values[Prefix + name] = ((int)WorkBindings.SettingFields[name].GetValue(source)).ToString();
-            shared.seeded = true;
-            Log.Message($"{StateSync.Tag} saved the {(MP.IsHosting ? "host's" : "default")} Work priority settings into the game so all players share them.");
+            if (MP.IsHosting) Seed(shared, local, "host");
+            else if (!shared.seeded) Seed(shared, Activator.CreateInstance(WorkBindings.ModSettings.FieldType), "default");
         }
+        if (!shared.seeded) return; // load-time call before the session started: nothing agreed yet
 
         foreach (var name in WorkBindings.SettingNames)
             if (shared.values.TryGetValue(Prefix + name, out var value) && int.TryParse(value, out var number))
                 WorkBindings.SettingFields[name].SetValue(local, number);
+    }
+
+    private static void Seed(SharedSettings shared, object from, string source)
+    {
+        foreach (var name in WorkBindings.SettingNames)
+            shared.values[Prefix + name] = ((int)WorkBindings.SettingFields[name].GetValue(from)).ToString();
+        shared.values[SourceKey] = source;
+        shared.seeded = true;
+        Log.Message($"{StateSync.Tag} saved the {source} Work priority settings into the game so all players share them: " +
+                    string.Join(", ", WorkBindings.SettingNames.Select(n => n + "=" + shared.values[Prefix + n])) + ".");
     }
 }

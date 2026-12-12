@@ -45,9 +45,9 @@ internal static class SchedulePatches
     private static void SetPrefix() => queued = false;
 
     // Runs after Multiplayer has queued (and cancelled) the call: the hour still has its old value.
-    private static void SetAssignmentPostfix(Pawn_TimetableTracker __instance, int hour, TimeAssignmentDef assignment)
+    private static void SetAssignmentPostfix(Pawn_TimetableTracker __instance, int hour, TimeAssignmentDef ta)
     {
-        if (MP.IsInMultiplayer && MP.InInterface && __instance.GetAssignment(hour) != assignment)
+        if (MP.IsInMultiplayer && MP.InInterface && __instance.GetAssignment(hour) != ta)
             queued = true;
     }
 

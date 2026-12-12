@@ -37,7 +37,7 @@ internal static class WorkPatches
     {
         try
         {
-            if (MP.IsInMultiplayer) SettingsChannel.AdoptSharedValues();
+            if (MP.IsInMultiplayer) SettingsChannel.AdoptSharedValues(inSession: false);
         }
         catch (Exception e)
         {

@@ -17,18 +17,19 @@ internal static class UIRethemedModule
     public static void Initialize()
     {
         var harmony = new Harmony(HarmonyId);
-        try
-        {
-            // Registered even when no UI Rethemed mod is loaded so every player's sync handler list matches.
-            StateSync.Install(harmony);
-            InstallWork(harmony);
-            InstallSchedule(harmony);
-            ComponentAudit.Run();
-        }
-        catch (Exception e)
-        {
-            Log.Error($"{StateSync.Tag} startup failed: {e}");
-        }
+        // Registered even when no UI Rethemed mod is loaded so every player's sync handler list matches.
+        Step("state sync", () => StateSync.Install(harmony));
+        // Independent steps: one failing must not skip the others (a failed Schedule patch once also
+        // skipped the component audit).
+        Step("Work", () => InstallWork(harmony));
+        Step("Schedule", () => InstallSchedule(harmony));
+        Step("component audit", ComponentAudit.Run);
+    }
+
+    private static void Step(string name, Action action)
+    {
+        try { action(); }
+        catch (Exception e) { Log.Error($"{StateSync.Tag} {name} startup failed: {e}"); }
     }
 
     private static void InstallWork(Harmony harmony)
