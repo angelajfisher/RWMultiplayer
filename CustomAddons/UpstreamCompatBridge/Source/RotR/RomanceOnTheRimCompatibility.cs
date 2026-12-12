@@ -59,14 +59,19 @@ internal static class RomanceOnTheRimCompatibility
         }
     }
 
-    // Conservative: only a type in Multiplayer Compatibility's own namespace that names the mod counts.
+    // Multiplayer Compatibility names each mod's class after its package ID with '.' replaced by '_'
+    // (e.g. seekiworks_RandomRelationsBlockerandRomanceWhitelist), so match this mod's exact ID.
+    // A loose "contains Romance" match would hit unrelated mods' classes and wrongly skip every patch.
+    const string UpstreamTypeName = "telardo_RomanceOnTheRim";
+
     static bool UpstreamSupportsRomanceOnTheRim()
     {
         try
         {
             return AppDomain.CurrentDomain.GetAssemblies()
                 .SelectMany(a => { try { return a.GetTypes(); } catch { return Type.EmptyTypes; } })
-                .Any(t => t.Namespace == "Multiplayer.Compat" && t.Name.IndexOf("Romance", StringComparison.OrdinalIgnoreCase) >= 0);
+                .Any(t => t.Namespace == "Multiplayer.Compat"
+                    && string.Equals(t.Name, UpstreamTypeName, StringComparison.OrdinalIgnoreCase));
         }
         catch { return false; }
     }
