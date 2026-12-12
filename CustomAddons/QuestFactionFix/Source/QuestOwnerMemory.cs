@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -23,7 +24,7 @@ public static class QuestOwnerMemory
     // Quests with no colony map or look target of their own: the colony whose
     // context generated them owns them (their only world object is a foreign settlement).
     private static bool OwnedByGeneratingColony(Quest quest) =>
-        quest.root?.defName == "RotR_Quest_DiplomaticMarriageAway";
+        quest.root?.defName?.StartsWith("RotR_Quest_", StringComparison.Ordinal) == true;
 
     public static void Remember(Quest quest, bool creation = false)
     {

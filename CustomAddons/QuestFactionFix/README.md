@@ -1,14 +1,15 @@
-# Version 0.3.14: outbound diplomatic marriages are private
+# Version 0.3.14: Romance on the Rim quests are private to their colony
 
-Romance on the Rim's outbound ("away") diplomatic marriage quest names no colony
-map or target (its only world object is the other faction's settlement), so it
-resolved to no owner and both players saw and could act on each other's offers.
-At creation, the colony whose context generated the quest is now recorded as its
-owner (`RotR_Quest_DiplomaticMarriageAway` only; remembered through the normal
-owner memory, so it survives cleanup and saving). Other ownerless quests are unchanged.
+Romance on the Rim quests keep their map in fields named `map`, or name no colony
+target at all (outbound diplomatic marriages only reference the other faction's
+settlement), so ownership found no colony and every offer was public: both players
+saw and could act on each other's orphan lovers, outbound marriages, etc. At
+creation, the colony whose context generated any `RotR_Quest_*` quest is now
+recorded as its owner, but only when the normal target rules found none. It uses
+the existing owner memory, so it survives cleanup and saving. Other quests are unchanged.
 
-Limitation: quests already created before this version have no recorded owner and
-stay public; they cannot be repaired automatically. Both players must update and
+Limitation: quests created before this version have no recorded owner and stay
+public; they cannot be repaired automatically. Both players must update and
 restart. Not yet confirmed in live play.
 
 # Version 0.3.13: UI Rethemed - Quests
