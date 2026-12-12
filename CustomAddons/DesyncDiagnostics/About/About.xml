@@ -10,5 +10,5 @@
     <li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2606448745</steamWorkshopUrl></li>
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li><li>rwmt.Multiplayer</li><li>simone.desynctegrator</li></loadAfter>
-  <description>Version 0.16.13 for RimWorld 1.7. Captures projectile launch, flight, collision, impact, all-map RNG attribution, gas state, and RealDining food decisions. Bounded journals write on desync; the host also writes its full event and projectile journals at each join point. Both peers must install and restart.</description>
+  <description>Desync tracing for RimWorld 1.7. Captures projectile launch, flight, collision and impact, all-map RNG attribution, gas state and RealDining food decisions. Bounded journals are written on a desync, and the host also writes its full event and projectile journals at each join point. Both peers must install and restart.</description>
 </ModMetaData>
