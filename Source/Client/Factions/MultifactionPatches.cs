@@ -498,6 +498,41 @@ static class PawnsFinderLocalSlavesAndPrisonersPatch
     }
 }
 
+// Slaves for sale on traders get a random "origin" faction chosen from the visible
+// humanlike factions, excluding only Faction.OfPlayer. In multifaction that is just
+// the faction owning the map being simulated, so the other player's faction could be
+// picked and the slave was created as that player's pawn (shown in their colonist
+// bar, Assign tab, etc.) before anyone bought him. Exclude every player faction, as
+// vanilla effectively does with a single one. This changes which faction is picked
+// during simulation, but identically on every peer running the same build.
+[HarmonyPatch]
+static class SlaveStockOriginFactionPatch
+{
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        var candidates = typeof(StockGenerator_Slaves)
+            .GetNestedTypes(BindingFlags.NonPublic | BindingFlags.Public)
+            .SelectMany(t => t.GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly))
+            .Where(m => m.Name.Contains("GenerateThings") && m.ReturnType == typeof(bool))
+            .Where(m => m.GetParameters() is { Length: 1 } ps && ps[0].ParameterType == typeof(Faction))
+            .ToList();
+
+        if (candidates.Count != 1)
+        {
+            Log.Error($"[Multiplayer] StockGenerator_Slaves origin faction filter not found (matches: {candidates.Count}); " +
+                "slaves for sale may be generated as another player's pawns.");
+            yield break;
+        }
+
+        yield return candidates[0];
+    }
+
+    static void Postfix(Faction __0, ref bool __result)
+    {
+        if (__result && __0.IsPlayer) __result = false;
+    }
+}
+
 [HarmonyPatch(typeof(Ideo), nameof(Ideo.RecacheColonistBelieverCount))]
 static class RecacheColonistBelieverCountPatch
 {
