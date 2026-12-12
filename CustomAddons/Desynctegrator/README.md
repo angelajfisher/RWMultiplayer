@@ -8,7 +8,6 @@ Install the same version on every player’s computer and restart RimWorld. Harm
 
 Version 1.5.17 has no 1.7 wall TV extension: Gameplay Niceties provides that fix. When updating from an older copy, delete `1.7/Assemblies/Desynctegrator.TV.dll`; copying new files over the old folder leaves it behind.
 
-All Romance on the Rim fixes (weddings, diplomatic marriages, lover portraits, option letters) moved to the Temporary 1.7 Compatibility Bridge in 1.5.20; install that mod alongside this one. Version 1.5.15 fixes Vanilla Events Expanded deep snow destruction on RimWorld 1.7. The 1.6 assembly is retained from 1.5.14. Both players must replace the old package folder and restart.
 
 ## Fixes
 
