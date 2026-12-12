@@ -38,7 +38,9 @@ internal static class RomanceOnTheRimCompatibility
             Install("longingring", LongingRingSyncPatch.Install);
             Install("commsmarriage", CommsMarriageSyncPatch.Install);
             Install("sendaway", MarriageSendAwayPatch.Install);
+            Install("dialogvisibility", RotRDialogVisibility.Install);
             Install("kidneytrade", KidneyTradeDialogPatch.Install);
+            Install("notifications", QuestNotificationPatch.Install);
             Install("questowner", QuestOwnerClaimPatch.Install);
         }
         catch (Exception e)

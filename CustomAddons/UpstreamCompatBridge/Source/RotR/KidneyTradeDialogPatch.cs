@@ -13,10 +13,11 @@ namespace UpstreamCompatBridge.RotR
     // The kidney trader's conversation is opened from a job toil on every peer, and its last
     // "refuse" option sent the quest signal on the clicking client only. When the toil runs in a
     // map context, Multiplayer already turns the dialog into a shared persistent dialog whose
-    // clicks are synchronized, and nothing here touches it. Otherwise the dialog lands in the local
-    // window stack, and its refusal goes through a synchronized command that sends the quest's own
-    // saved signal. Dialog creation is never skipped on any peer: skipping it would change shared
-    // ID allocation (persistent dialogs take a thing ID) and desync.
+    // clicks are synchronized. Otherwise the dialog lands in the local window stack, and its
+    // refusal goes through a synchronized command that sends the quest's own saved signal. The
+    // dialog is always created on every peer (persistent dialogs take a shared thing ID, so
+    // skipping creation would desync); RotRDialogVisibility only hides it on machines whose
+    // player does not own the colony the conversation happened to.
     internal static class KidneyTradeDialogPatch
     {
         static Type chatType;
@@ -38,17 +39,24 @@ namespace UpstreamCompatBridge.RotR
             Log.Message("[Upstream Compat Bridge] Kidney trade dialog refusal synchronized.");
         }
 
-        internal static void Prefix(out List<Window> __state)
+        internal static void Prefix(out RotRDialogVisibility.Snapshot __state)
         {
-            // Another conversation may already be open on this client: remember what was open so
-            // only a dialog created by this call is ever rewritten.
-            __state = Find.WindowStack.Windows.ToList();
+            // Another conversation may already be open on this client: remember what existed so
+            // only a dialog created by this call is ever rewritten or hidden.
+            __state = MP.IsInMultiplayer ? RotRDialogVisibility.Capture() : null;
         }
 
-        internal static void Postfix(QuestPart __instance, List<Window> __state)
+        internal static void Postfix(QuestPart __instance, RotRDialogVisibility.Snapshot __state)
         {
-            if (!MP.IsInMultiplayer || __instance.quest == null) return;
-            var window = Find.WindowStack.Windows.OfType<Dialog_NodeTree>().LastOrDefault(w => !__state.Contains(w));
+            if (__state == null || __instance.quest == null) return;
+            // The conversation exists on every peer (shared IDs); only the owning colony's player sees it.
+            try { RewriteRefusal(__instance, __state); }
+            finally { RotRDialogVisibility.HideNewIfNotMine(__state); }
+        }
+
+        static void RewriteRefusal(QuestPart __instance, RotRDialogVisibility.Snapshot __state)
+        {
+            var window = Find.WindowStack.Windows.OfType<Dialog_NodeTree>().LastOrDefault(w => !__state.windows.Contains(w));
             if (window == null) return;
             // The only option in the conversation that has an action is the final refusal.
             int questId = __instance.quest.id;
