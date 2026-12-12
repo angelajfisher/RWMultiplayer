@@ -20,10 +20,19 @@ public static class QuestOwnerMemory
             if (faction.loadID == record.factionId) return faction;
         return null;
     }
-    public static void Remember(Quest quest)
+    // Quests with no colony map or look target of their own: the colony whose
+    // context generated them owns them (their only world object is a foreign settlement).
+    private static bool OwnedByGeneratingColony(Quest quest) =>
+        quest.root?.defName == "RotR_Quest_DiplomaticMarriageAway";
+
+    public static void Remember(Quest quest, bool creation = false)
     {
         if (!QuestOwnership.Enabled || quest == null) return;
         var owner = QuestOwnership.Owner(quest);
+        // Only at creation: the active faction context is meaningful there, not at
+        // End/Cleanup. Later calls find this record through Owner(quest).
+        if (creation && !QuestOwnership.IsColonyFaction(owner) && OwnedByGeneratingColony(quest))
+            owner = Faction.OfPlayer;
         records.GetOrCreateValue(quest).factionId = QuestOwnership.IsColonyFaction(owner) ? owner.loadID : -1;
     }
     public static void Expose(Quest quest)
@@ -48,7 +57,7 @@ internal static class RememberQuestOwnerBeforeCleanup
 [HarmonyPatch(typeof(QuestManager), nameof(QuestManager.Add))]
 internal static class RememberNewQuestOwner
 {
-    private static void Prefix(Quest quest) => QuestOwnerMemory.Remember(quest);
+    private static void Prefix(Quest quest) => QuestOwnerMemory.Remember(quest, creation: true);
 }
 
 [HarmonyPatch(typeof(Quest), nameof(Quest.ExposeData))]
