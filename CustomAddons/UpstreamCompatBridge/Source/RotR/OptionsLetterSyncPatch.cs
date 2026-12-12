@@ -108,8 +108,12 @@ namespace UpstreamCompatBridge.RotR
             // expired/answered offer finds nothing and cannot replay the signal.
             if (letter == null)
             { Log.Message("[Upstream Compat Bridge] Option letter " + letterId + " was no longer pending when the command executed."); return; }
+            // Validate before consuming anything: a malformed command must leave the offer
+            // pending so a later valid click is not rejected by the ledger.
             var list = signals(letter);
-            string signal = list != null && button >= 0 && button < list.Count ? list[button] : null;
+            if (list == null || button < 0 || button >= list.Count || list[button] == null)
+            { Log.Message("[Upstream Compat Bridge] Option letter " + letterId + " has no signal for button " + button + "; offer left pending."); return; }
+            string signal = list[button];
             ledger.Consume(letter.ID);
             // Another colony may hold its own copy of the same offer (same quest, same signals):
             // answering one answers them all, so the quest's signal can only fire once.
@@ -121,7 +125,7 @@ namespace UpstreamCompatBridge.RotR
                         ledger.Consume(copy.ID);
                         Find.LetterStack.RemoveLetter(copy);
                     }
-            if (signal != null) Find.SignalManager.SendSignal(new Signal(signal));
+            Find.SignalManager.SendSignal(new Signal(signal));
             // Present only on the owning colony's peers; removing an absent letter is harmless.
             Find.LetterStack.RemoveLetter(letter);
         }
