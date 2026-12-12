@@ -1,3 +1,14 @@
+# Version 0.3.14: owner claim API
+
+`QuestOwnerMemory.Claim(quest, faction)` lets another mod assign a colony as the owner of a quest
+whose parts name no colony map or target, which ownership cannot infer (such quests are otherwise
+public). It only fills a missing owner, so a quest that resolves normally is never overridden, and
+the owner is saved and survives cleanup like any other. Call it when the quest is created, while the
+generating colony's faction context is active.
+
+The optional diplomatic marriage offer hook and its regression test were removed; no other behavior
+changed. Both players must update and restart.
+
 # Version 0.3.13: UI Rethemed - Quests
 
 [LFS] UI Rethemed - Quests (checked against 1.3.1) lists quests without calling
@@ -13,16 +24,6 @@ pawn receiving the title.
 
 Quest hiding was confirmed working in game on 2026-12-07. Synced dismiss and
 resume have not been separately confirmed.
-
-# Version 0.3.12: Desynctegrator diplomatic marriage integration (RimWorld 1.7)
-
-The optional diplomatic-marriage shared-offer hook now targets
-`Desynctegrator.DiplomaticMarriagePatch.Decide`, matching the handler shipped
-with the imported 1.7 addon. The legacy 1.6 handler remains a fallback. It
-still restores the canonical archived offer
-before execution and records consumed decisions afterward. The marriage
-regression fixture points at that handler; its older net48 harness has not
-been run against the 1.7 assembly. Live multiplayer validation remains needed.
 
 # Version 0.3.11: reimplantation alert
 
@@ -203,38 +204,6 @@ Invited allies and accepted participants can still view shared quests through li
 Confirmed saved example: quest 360, Borcamgoto's EMI Field, targets Nagi's map parent 265 for both the EMI condition and item rewards. This release prevents future unauthorized acceptance; it does not undo an already accepted event or move existing rewards.
 
 Validation: 86 game-Mono checks with controlled engine queries, including actual patched selection/opening/acceptance methods, command-faction versus local-viewer decisions, existing marriage/recruitment handling, and the installed ally-sharing implementation. Live multiplayer validation remains required. All players must install this version and fully restart before rehosting/rejoining.
-
-# Version 0.3.2: diplomatic marriage offers
-
-Recognizes custom quest letters such as Romance on the Rim's DialogLetter,
-not only vanilla ChoiceLetter. Actionable offers remain in the shared active list
-on every peer; drawing, bundles, tooltips and automatic opening remain private
-to the owning colony. The original offer and ID are retained without cloning.
-
-The historical 1.6 integration with MenuMultiplayerFix resolves diplomatic marriage
-commands from the saved offer in shared faction archives, ordered by letter ID,
-rather than trusting each client's active UI list. The original handler retains
-its partner checks, relations and quest signals. Consumed decisions are recorded
-in a saved GameComponent so duplicate commands cannot replay an archived offer.
-Invalid partner choices remain retryable; expired/historical offers are excluded.
-No extra mod/API DLLs or Multiplayer core replacement are bundled.
-
-Install the same version on both peers and fully restart. Rejoin the host's
-consistent save. This prevents new divergence; it does not rewind an offer that
-the host already completed or rejected, or repair a client that already diverged.
-
-Validation: 70 checks in an isolated process using the installed game Mono and
-actual RomanceOnTheRim/MenuMultiplayerFix DLLs on 1.6. The real rejection handler is
-exercised for owner/other colony/spectator, with a missing active UI letter;
-quest ending is instrumented in the headless fixture. Also covers UI privacy,
-no extra offer IDs, duplicate rejection, invalid acceptance, timeout/history,
-existing quest routing and ally sharing. A live network test remains required.
-The early startup scan checks addon type and field loading with Workshop MP.
-
-Source was recovered from the installed v0.3.1 assembly because the earlier
-repository source directory had been removed. Existing v0.3.1 creep-joiner and
-startup compatibility behavior is retained. The regression source and build
-project are now in this repository again. Historical release notes follow.
 
 # Version 0.3.1: startup compatibility correction
 

@@ -26,6 +26,17 @@ public static class QuestOwnerMemory
         var owner = QuestOwnership.Owner(quest);
         records.GetOrCreateValue(quest).factionId = QuestOwnership.IsColonyFaction(owner) ? owner.loadID : -1;
     }
+
+    // For a mod whose quests name no colony map or target of their own (so ownership can't be
+    // inferred) to assign the colony that generated the quest. Only fills a missing owner, so a
+    // quest that resolves normally is never overridden; later cleanup finds it through Owner().
+    // Call it when the quest is created, while the generating colony's faction context is active.
+    public static void Claim(Quest quest, Faction faction)
+    {
+        if (!QuestOwnership.Enabled || quest == null || !QuestOwnership.IsColonyFaction(faction)) return;
+        if (QuestOwnership.IsColonyFaction(QuestOwnership.Owner(quest))) return;
+        records.GetOrCreateValue(quest).factionId = faction.loadID;
+    }
     public static void Expose(Quest quest)
     {
         var record = records.GetOrCreateValue(quest);

@@ -4,7 +4,7 @@ using Multiplayer.API;
 using UnityEngine;
 using Verse;
 
-namespace Desynctegrator
+namespace UpstreamCompatBridge.RotR
 {
     internal static class RomancePortraitPatch
     {
@@ -13,7 +13,7 @@ namespace Desynctegrator
             var type = AccessTools.TypeByName("RomanceOnTheRim.MoteLover");
             if (type == null)
             {
-                Log.Message("[Desynctegrator] Romance on the Rim absent; portrait patch inactive.");
+                Log.Message("[Upstream Compat Bridge] Romance on the Rim absent; portrait patch inactive.");
                 return;
             }
             var method = AccessTools.DeclaredMethod(type, "SetupMote", new[] { typeof(Pawn), typeof(Color?) });
@@ -22,7 +22,7 @@ namespace Desynctegrator
             harmony.Patch(method,
                 prefix: new HarmonyMethod(typeof(RomancePortraitPatch), nameof(Prefix)) { priority = Priority.First },
                 finalizer: new HarmonyMethod(typeof(RomancePortraitPatch), nameof(Finalizer)) { priority = Priority.Last });
-            Log.Message("[Desynctegrator] Lover portrait rendering isolated from multiplayer simulation RNG.");
+            Log.Message("[Upstream Compat Bridge] Lover portrait rendering isolated from multiplayer simulation RNG.");
         }
 
         // SetupMote only prepares cosmetic portrait/material state. Keep mote

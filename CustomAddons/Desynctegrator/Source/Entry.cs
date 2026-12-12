@@ -21,19 +21,6 @@ namespace Desynctegrator
                 try { ConduitTerraformPatch.Install(conduitHarmony); }
                 catch (Exception e)
                 { conduitHarmony.UnpatchAll(conduitHarmony.Id); Log.Error("[Desynctegrator] CONDUIT PATCH FAILED (rolled back): " + e); }
-                var weddingHarmony = new Harmony("simone.desynctegrator.weddings");
-                try { WeddingSyncPatch.Install(weddingHarmony); }
-                catch (Exception e)
-                { Log.Error("[Desynctegrator] WEDDING PATCH FAILED: " + e); }
-
-                var portraitHarmony = new Harmony("simone.desynctegrator.romanceportraits");
-                try { RomancePortraitPatch.Install(portraitHarmony); }
-                catch (Exception e)
-                { portraitHarmony.UnpatchAll(portraitHarmony.Id); Log.Error("[Desynctegrator] ROMANCE PORTRAIT PATCH FAILED (rolled back): " + e); }
-                var diplomaticHarmony = new Harmony("simone.desynctegrator.diplomaticmarriage");
-                try { DiplomaticMarriagePatch.Install(diplomaticHarmony); }
-                catch (Exception e)
-                { diplomaticHarmony.UnpatchAll(diplomaticHarmony.Id); Log.Error("[Desynctegrator] DIPLOMATIC MARRIAGE PATCH FAILED (rolled back): " + e); }
                 var researchHarmony = new Harmony("simone.desynctegrator.techadvancing");
                 try { TechAdvancingNotificationPatch.Install(researchHarmony); }
                 catch (Exception e)

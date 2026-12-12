@@ -8,7 +8,7 @@ using RimWorld;
 using Verse;
 using Verse.AI.Group;
 
-namespace Desynctegrator
+namespace UpstreamCompatBridge.RotR
 {
     internal static class WeddingSyncPatch
     {
@@ -20,7 +20,7 @@ namespace Desynctegrator
             starterType = AccessTools.TypeByName("RomanceOnTheRim.Comp_MarriageStarter");
             if (starterType == null)
             {
-                Log.Message("[Desynctegrator] Romance on the Rim absent; manual wedding patch inactive.");
+                Log.Message("[Upstream Compat Bridge] Romance on the Rim absent; manual wedding patch inactive.");
                 return;
             }
             AssignedCouple = AccessTools.Field(starterType, "AssignedMarryingCouple");
@@ -32,7 +32,7 @@ namespace Desynctegrator
             MP.RegisterSyncMethod(typeof(WeddingSyncPatch), nameof(StartWedding))
                 .SetContext(SyncContext.CurrentMap).CancelIfAnyArgNull();
             harmony.Patch(original, prefix: new HarmonyMethod(typeof(WeddingSyncPatch), nameof(Prefix)) { priority = Priority.First });
-            Log.Message("[Desynctegrator] Manual wedding command synchronized with explicit spot and couple.");
+            Log.Message("[Upstream Compat Bridge] Manual wedding command synchronized with explicit spot and couple.");
         }
 
         internal static bool TryGetRequest(ThingComp starter, out Thing spot, out Pawn first, out Pawn second)
