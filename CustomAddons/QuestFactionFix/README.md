@@ -9,7 +9,9 @@ Bridge uses it for Romance on the Rim quests; nothing in this mod is Romance on 
 The diplomatic marriage offer resolver and its decision patch (0.3.2/0.3.12) moved to the bridge
 with the rest of the Romance on the Rim fixes, and the marriage regression test went with them
 (it exercised the 1.6 Desynctegrator build and the removed code). Install the bridge alongside this
-mod for marriage offers to keep working. Both players must update and restart.
+mod for marriage offers to keep working. This applies to 1.7 only: the bridge is 1.7-only, so a
+fresh 1.6 build of this mod no longer ships the marriage resolver (the 1.6 assemblies already in the
+repo are prebuilt and unchanged, and 1.6 is no longer a tested target). Both players must update and restart.
 
 # Version 0.3.13: UI Rethemed - Quests
 

@@ -10,10 +10,13 @@ using Verse;
 
 namespace UpstreamCompatBridge.RotR
 {
-    // The kidney trader's conversation is opened from a job toil, which runs on every peer, so
-    // every player got the dialog; its last "refuse" option then sent the quest signal on the
-    // clicking client only. Now only the colony whose pawn is talking sees the dialog, and the
-    // refusal goes through a synchronized command that sends the quest's own saved signal.
+    // The kidney trader's conversation is opened from a job toil on every peer, and its last
+    // "refuse" option sent the quest signal on the clicking client only. When the toil runs in a
+    // map context, Multiplayer already turns the dialog into a shared persistent dialog whose
+    // clicks are synchronized, and nothing here touches it. Otherwise the dialog lands in the local
+    // window stack, and its refusal goes through a synchronized command that sends the quest's own
+    // saved signal. Dialog creation is never skipped on any peer: skipping it would change shared
+    // ID allocation (persistent dialogs take a thing ID) and desync.
     internal static class KidneyTradeDialogPatch
     {
         static Type chatType;
@@ -32,16 +35,14 @@ namespace UpstreamCompatBridge.RotR
             harmony.Patch(show,
                 prefix: new HarmonyMethod(typeof(KidneyTradeDialogPatch), nameof(Prefix)) { priority = Priority.First },
                 postfix: new HarmonyMethod(typeof(KidneyTradeDialogPatch), nameof(Postfix)));
-            Log.Message("[Upstream Compat Bridge] Kidney trade dialog synchronized and limited to the talking colony.");
+            Log.Message("[Upstream Compat Bridge] Kidney trade dialog refusal synchronized.");
         }
 
-        internal static bool Prefix(out List<Window> __state)
+        internal static void Prefix(out List<Window> __state)
         {
-            // Harmony still runs the postfix when this returns false, and another conversation may
-            // already be open on this client: remember what was open so only a dialog created by
-            // this call is ever rewritten.
+            // Another conversation may already be open on this client: remember what was open so
+            // only a dialog created by this call is ever rewritten.
             __state = Find.WindowStack.Windows.ToList();
-            return RotRVisibility.IsLocalColonyContext();
         }
 
         internal static void Postfix(QuestPart __instance, List<Window> __state)
@@ -79,22 +80,6 @@ namespace UpstreamCompatBridge.RotR
                 if (list != null && list.Count > 1) Find.SignalManager.SendSignal(new Signal(list[1]));
                 return;
             }
-        }
-    }
-
-    internal static class RotRVisibility
-    {
-        // True when popups/dialogs raised from simulation code should show on this machine.
-        // In multifaction games simulation runs in the acting colony's faction context; only
-        // that colony's player should get the popup. Outside a colony context (world ticks,
-        // quests with no recorded owner) nothing is suppressed.
-        internal static bool IsLocalColonyContext()
-        {
-            var mp = Multiplayer.Client.Multiplayer.game;
-            if (Multiplayer.Client.Multiplayer.Client == null || mp?.gameComp?.multifaction != true) return true;
-            var acting = Faction.OfPlayer;
-            if (acting == null || acting.def?.isPlayer != true || acting == mp.worldComp?.spectatorFaction) return true;
-            return acting == Multiplayer.Client.Multiplayer.RealPlayerFaction;
         }
     }
 }
