@@ -398,16 +398,28 @@ write, optional side effects). Nothing else changes.
 
 None of the seven mods uses `Rand` outside the UI.
 
-### Shared settings
+### Priority settings: shared max, per-faction starting priorities
 
-`max/default/burning/interested priority` are per-machine config but the
-simulation reads them (new colonists' starting priorities, schedule clamping,
-the rescale on load). The host's values are saved into the game (`SharedSettings`
-game component) and every player is forced onto them, including on rejoin. A
-joiner's own config file is overwritten in memory with the shared values; a
-change made in the settings window goes through the same sync (the slider
-snaps back until the command arrives). A non-host that finds nothing saved
-uses the mod's built-in defaults, never its own config.
+The Work mod's priority settings are per-machine config, but the simulation reads them.
+
+- **`maxPriority` is shared.** The host's value is saved into the game (`SharedSettings` game
+  component) and every player is forced onto it, including on rejoin. The scale itself (how stored
+  priorities are read, the rescale on load, schedule clamping) has to be one number for the whole game.
+  A change made in the settings window goes through the same sync (the slider snaps back until the
+  command arrives).
+- **`defaultPriority`, `burningPriority`, `interestedPriority` are per faction.** They only decide the
+  starting priorities of a new colonist, and the simulation reads them in one place
+  (`Priorities.StartFor`, from the mod's `EnableAndInitialize` postfix). Each player's own config is
+  published for their own faction through the sync engine (first session frame, and on every edit), so
+  every peer holds the same per-faction table. While `StartFor` runs, the live settings are switched to
+  the new colonist's faction's values and restored afterward. A faction that has not published yet uses
+  the host's values; everything else is untouched, so a player's own config is never overwritten.
+- A non-host never seeds anything and never applies values it did not get from a host's seed.
+- Saved keys: `work.settings.maxPriority`, `work.settings.{default,burning,interested}Priority` (the host's,
+  the fallback), `work.settings.f{factionId}.{default,burning,interested}Priority`.
+- Not verified in a live session: which faction a freshly recruited colonist has when `EnableAndInitialize`
+  runs. If it is wrong, new colonists get the fallback values (still identical on every peer) instead of
+  their colony's.
 
 Removing this addon from a save that already holds `SharedSettings` logs a
 "could not find class" error on load (harmless, same as other addons' saved

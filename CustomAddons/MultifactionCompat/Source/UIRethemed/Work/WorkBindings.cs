@@ -17,13 +17,13 @@ internal static class WorkBindings
 {
     public const string Namespace = "UIRethemed.Work.";
 
-    public static Type TaskPriorities, PawnTasks, WorkSchedules, PawnHours, WorkRoles, Tasks, WorkData, Templates, Mod;
+    public static Type TaskPriorities, PawnTasks, WorkSchedules, PawnHours, WorkRoles, Tasks, WorkData, Templates, Mod, Priorities;
     public static FieldInfo TaskPrioritiesMap, TaskPrioritiesByPawn, PawnTasksDict;
     public static FieldInfo SchedulesMap, SchedulesByPawn, PawnHoursDict;
     public static FieldInfo RolesMap, RolesScale;
     public static FieldInfo ModSettings;
     public static PropertyInfo TaskPrioritiesOf, SchedulesOf, RolesOf;
-    public static MethodInfo SchedulesFor, SchedulesApplyNow, TasksOf, TasksReorder, WorkDataSetDirty, TemplatesSetDirty;
+    public static MethodInfo StartFor, SchedulesFor, SchedulesApplyNow, TasksOf, TasksReorder, WorkDataSetDirty, TemplatesSetDirty;
 
     public static readonly string[] SettingNames = { "maxPriority", "defaultPriority", "burningPriority", "interestedPriority" };
     public static readonly Dictionary<string, FieldInfo> SettingFields = new();
@@ -59,6 +59,7 @@ internal static class WorkBindings
         WorkData = Need(AccessTools.TypeByName(Namespace + "WorkData"), "type WorkData");
         Templates = Need(AccessTools.TypeByName(Namespace + "Templates"), "type Templates");
         Mod = Need(AccessTools.TypeByName(Namespace + "UIRethemedWorkMod"), "type UIRethemedWorkMod");
+        Priorities = Need(AccessTools.TypeByName(Namespace + "Priorities"), "type Priorities");
         if (missing != null) return missing;
 
         TaskPrioritiesMap = Need(AccessTools.Field(TaskPriorities, "priorities"), "TaskPriorities.priorities");
@@ -79,6 +80,7 @@ internal static class WorkBindings
         WorkDataSetDirty = Need(AccessTools.Method(WorkData, "SetDirty"), "WorkData.SetDirty");
         TemplatesSetDirty = Need(AccessTools.Method(Templates, "SetDirty"), "Templates.SetDirty");
         ModSettings = Need(AccessTools.Field(Mod, "Settings"), "UIRethemedWorkMod.Settings");
+        StartFor = Need(AccessTools.Method(Priorities, "StartFor", new[] { typeof(Pawn), typeof(WorkTypeDef) }), "Priorities.StartFor(Pawn, WorkTypeDef)");
         if (missing != null) return missing;
 
         var settingsType = ModSettings.FieldType;

@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using HarmonyLib;
+using RimWorld;
 using Multiplayer.API;
 using Verse;
 
@@ -16,6 +18,12 @@ internal static class WorkPatches
         harmony.Patch(WorkBindings.TasksReorder,
             prefix: new HarmonyMethod(typeof(WorkPatches), nameof(SkipUiTimeReorder)) { priority = Priority.First });
 
+        // The starting priorities (default / burning / interested) are per faction. StartFor is the only
+        // place the simulation reads them, when a colonist's work settings are first created.
+        harmony.Patch(WorkBindings.StartFor,
+            prefix: new HarmonyMethod(typeof(WorkPatches), nameof(StartForPrefix)) { priority = Priority.First },
+            finalizer: new HarmonyMethod(typeof(WorkPatches), nameof(StartForFinalizer)) { priority = Priority.Last });
+
         // WorkRoles rescales every colonist's priorities on load when the saved scale differs from the
         // configured max. That has to use the shared max, so adopt the shared settings before it runs.
         foreach (var name in new[] { "LoadedGame", "StartedNewGame" })
@@ -29,6 +37,32 @@ internal static class WorkPatches
             harmony.Patch(method,
                 prefix: new HarmonyMethod(typeof(WorkPatches), nameof(AdoptSettingsFirst)) { priority = Priority.First });
         }
+    }
+
+    // Swap the live settings to the pawn's faction's values for the duration of the call and put them back.
+    private static void StartForPrefix(Verse.Pawn pawn, out int[] __state)
+    {
+        __state = null;
+        if (!MP.IsInMultiplayer) return;
+        var values = SettingsChannel.FactionNames.Select(name => SettingsChannel.StoredFor(pawn?.Faction, name)).ToArray();
+        if (values.Any(v => v == null)) return;
+
+        var local = WorkBindings.ModSettings.GetValue(null);
+        __state = new int[values.Length];
+        for (int i = 0; i < values.Length; i++)
+        {
+            var field = WorkBindings.SettingFields[SettingsChannel.FactionNames[i]];
+            __state[i] = (int)field.GetValue(local);
+            field.SetValue(local, values[i].Value);
+        }
+    }
+
+    private static void StartForFinalizer(int[] __state)
+    {
+        if (__state == null) return;
+        var local = WorkBindings.ModSettings.GetValue(null);
+        for (int i = 0; i < __state.Length; i++)
+            WorkBindings.SettingFields[SettingsChannel.FactionNames[i]].SetValue(local, __state[i]);
     }
 
     private static bool SkipUiTimeReorder() => !(MP.IsInMultiplayer && MP.InInterface);
