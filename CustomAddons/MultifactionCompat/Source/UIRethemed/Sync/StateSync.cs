@@ -43,6 +43,7 @@ internal static class StateSync
     private static Game lastGame;
     private static int frame;
     private static int sendsLogged;
+    private static int appliesLogged;
     private static bool failureLogged;
     private static bool unsyncedLogged;
 
@@ -208,6 +209,12 @@ internal static class StateSync
 
         pending.Remove(channelId + "|" + key);
         channel.Applied(key, before, payload);
+
+        // Logged on every peer (the sender's "syncing" line only says an edit was sent), so each player's
+        // own log shows the value really landed in their copy of the game.
+        if (appliesLogged++ < SendLogLimit)
+            Log.Message($"{Tag} applied {channelId} {(payload == null ? "removal" : "edit")} for {key}" +
+                        $"{(MP.IsExecutingSyncCommandIssuedBySelf ? "" : " from another player")}.");
     }
 
     private static void LogFailure(Exception e)
