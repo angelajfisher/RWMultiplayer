@@ -11,7 +11,7 @@ command scheduling. The original immediate automatic pause remains in place.
 An online recipient may acquire a paused vote even if their previous vote was
 null; offline records and spectators never acquire blocking votes.
 
-Uses Quest Faction Fix's recipient routing when installed, including accepted
+Uses Multifaction Compatibility's recipient routing when installed, including accepted
 allies and public quests. Otherwise uses colony map targets or current event
 faction context. Untargeted world/public events can pause multiple receiving
 colonies. Keeps the configured pause threshold: broader automatic-pause settings
@@ -24,7 +24,7 @@ normal behavior. Replays, catch-up simulation and desynced clients do not emit
 new pause requests. No per-tick work, save schema or core replacement is added.
 
 Replace the old ThreatPauseVotes folder, enable Threat Pause Votes after
-Multiplayer and Quest Faction Fix, and restart on all clients. Use Lowest Wins
+Multiplayer and Multifaction Compatibility, and restart on all clients. Use Lowest Wins
 for per-player pause votes to govern time. A synchronized clock still pauses
 for everyone while any recipient holds a pause; independent colony clocks
 require Multiplayer's async-time setting.
