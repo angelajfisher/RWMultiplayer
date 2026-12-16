@@ -17,6 +17,8 @@ public sealed class BridgeMod : Mod
         BiocodeCompatibility.Install();
         LongEventHandler.ExecuteWhenFinished(() =>
         {
+            // First: this must register texture aliases before any def's graphics load.
+            DoormatsTextureCaseFix.InstallIfNeeded();
             AnimalBehaviourGizmoSyncFix.InstallIfNeeded();
             AnimalPlayNullPatch.InstallIfNeeded();
             RealDiningMoodlessPatch.InstallIfNeeded();
@@ -29,6 +31,7 @@ public sealed class BridgeMod : Mod
             if (AnimalPlayNullPatch.RequiresUpstreamFix) return;
             if (RealDiningMoodlessPatch.RequiresUpstreamFix) return;
             if (OpenTheWindowsGhostPatch.RequiresUpstreamFix) return;
+            if (DoormatsTextureCaseFix.RequiresUpstreamFix) return;
             if (BiocodeCompatibility.HasDuplicateWeaponComponents()) return;
             foreach (string marker in RequiredUpstreamMarkers)
                 if (DefDatabase<OfficialRestoreMarker>.GetNamedSilentFail(marker) == null)
