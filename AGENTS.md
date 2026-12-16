@@ -156,6 +156,25 @@ which editing a throwaway copy instead avoids entirely. Keep both files in
 sync: if you fix something in one, apply the same fix to the other's
 embedded wrapper script before resending it.
 
+**After every Steam RimWorld update, rebuild the copy**:
+`RimWorld Multiplayer.app` is a one-time clone, so Steam never updates it. A
+stale copy runs an old game binary that can resolve `Data/` and `Mods/`
+differently from the new build. 1.7.5041 moved the data root from beside the
+`.app` (`RimWorld/Data`) to inside it (`RimWorld.app/Data`); the stale copy then
+loaded no Core/DLC defs and black-screened at startup, with thousands of
+`Could not find parent node named BuildingBase`-style errors and an empty
+`RimWorld/Data` in `Player.log`. Quit the game and run
+`./refresh-multiplayer-app.sh` (it refuses to run while
+the game is open). It re-clones `RimWorld.app`, re-applies the plist/UUID/
+ad-hoc-signing steps, adds a `Mods -> ../Mods` symlink inside the copy (the new
+build looks for `Mods/` next to `Data/`), and moves the old copy to
+`~/Library/Application Support/RimWorld-Multiplayer-app-backups/`. The joiner
+needs the same rebuild, and both peers must run the same game build.
+`artifacts/RimWorld-Multiplayer-setup.zip`'s installer predates the `Mods`
+symlink and refuses to run over an existing copy, so it does not cover this.
+If `Player.log`'s `Version:` line is older than `RimWorld.app/Version.txt`, this
+is the first thing to check.
+
 **For any future installer/wrapper of this kind** (not just this specific
 fix): follow both patterns above rather than rediscovering them - make a
 separate re-signed copy instead of touching a signed app bundle in place,
