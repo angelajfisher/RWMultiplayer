@@ -1028,3 +1028,25 @@ static class TradeUtility_AllLaunchableThingsForTrade_Patch
         }
     }
 }
+
+// Vanilla treats a turret as "manned by a colonist" only when the manning pawn's faction is Faction.OfPlayer.
+// During a map tick Faction.OfPlayer is the map owner's faction, so a pawn sent by another player faction counts as a
+// non-colonist: Building_TurretGun.PlayerControlled becomes false and Tick() wipes the forced target every tick, which
+// leaves a manned mortar with nothing to shoot at. Any player faction's pawn should count as a colonist here.
+[HarmonyPatch]
+static class TurretMannedByPlayerFactionPatch
+{
+    static IEnumerable<MethodBase> TargetMethods()
+    {
+        yield return PropertyGetter(typeof(Building_TurretGun), "MannedByColonist");
+        yield return PropertyGetter(typeof(Building_TurretGun), "MannedByNonColonist");
+    }
+
+    static void Postfix(Building_TurretGun __instance, MethodBase __originalMethod, ref bool __result)
+    {
+        var manner = __instance.GetComp<CompMannable>()?.ManningPawn;
+        if (manner?.Faction is not { IsPlayer: true }) return;
+
+        __result = __originalMethod.Name == "get_MannedByColonist";
+    }
+}
