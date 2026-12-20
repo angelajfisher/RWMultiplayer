@@ -352,9 +352,15 @@ verifying UI/input and multiplayer behavior afterward.
      RNG/shared-state divergence risk?** (a vanilla job-giver that doesn't
      path to wall-mounted furniture) → `GameplayNiceties/`. Being display-only
      does not make a fix a nicety.
-  6. Otherwise a new addon is warranted; don't force it into the
-     nearest-sounding name. Don't stretch an addon's scope to fit a fix just
-     because it is "also structural" or "also small".
+  6. Otherwise a new addon *may* be warranted, but **never create one without
+     the user's explicit sign-off**. Every addon is another mod each player
+     must install, order and keep in sync, so avoid new ones wherever
+     possible: first re-check steps 1-5 for the closest honest fit, and only
+     when none fits, propose the new addon to the user (what it would hold,
+     why no existing addon can, and the nearest candidate you rejected) and
+     wait for approval. Don't force a fix into the nearest-sounding name, and
+     don't stretch an addon's scope to fit it just because it is "also
+     structural" or "also small".
 
   An optimization of an addon's *own* new code (e.g. `IdeologyFactionFix`'s
   `RoleTickOptimization` and `RenderFollowerCounts`, which only speed up the

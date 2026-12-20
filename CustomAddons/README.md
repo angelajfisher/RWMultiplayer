@@ -46,4 +46,7 @@ Ask in this order and stop at the first yes:
    the above applying?** → `Desynctegrator/`.
 5. **Would it also exist with a single player faction, and carry no RNG/shared-state risk?** →
    `GameplayNiceties/`.
-6. Otherwise, a new addon is warranted. Don't force it into the nearest-sounding name.
+6. Otherwise a new addon *may* be warranted, but only with the user's explicit sign-off. New addons
+   are a last resort (each is another mod every player must install and keep in sync): re-check steps
+   1-5 first, then propose it and wait for approval. Don't force the fix into the nearest-sounding
+   name either.
