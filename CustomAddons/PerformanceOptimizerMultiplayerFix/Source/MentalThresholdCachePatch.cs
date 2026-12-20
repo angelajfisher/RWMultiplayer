@@ -3,7 +3,7 @@ using HarmonyLib;
 using Multiplayer.API;
 using Verse.AI;
 using Verse;
-namespace Desynctegrator
+namespace PerformanceOptimizerMultiplayerFix
 {
     internal static class MentalThresholdCachePatch
     {
@@ -21,7 +21,7 @@ namespace Desynctegrator
             h.Patch(post,prefix:new HarmonyMethod(typeof(MentalThresholdCachePatch),nameof(BeforePostfix)){priority=Priority.First});
             // Rebuild after hooking PO so Mono-inlined helpers cannot retain the old cache path.
             h.Patch(AccessTools.PropertyGetter(typeof(MentalBreaker),"BreakThresholdExtreme"),postfix:new HarmonyMethod(typeof(MentalThresholdCachePatch),nameof(PipelineMarker)));
-            Log.Message("[Desynctegrator] Multiplayer extreme mental-break threshold bypasses PO cache; vanilla stat calculation and single-player caching retained.");
+            Log.Message("[PO Multiplayer Compatibility] Multiplayer extreme mental-break threshold bypasses PO cache; vanilla stat calculation and single-player caching retained.");
         }
         internal static bool BeforePrefix(ref bool __result)
         {if(!MP.IsInMultiplayer)return true;__result=true;return false;}

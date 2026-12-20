@@ -1,3 +1,53 @@
+# Multifaction Compatibility 0.4.1
+
+Home for fixes that exist **only because a campaign has more than one player faction**: something
+(vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
+whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
+that would also be needed with a single player faction go to `GameplayNiceties/`, and see
+`AGENTS.md` for the full placement rules.
+
+Currently covers:
+
+- **Quests, letters and recruitment**: per-faction quest ownership, quest letters and sidebar alerts,
+  pending offers, join offers, archive retention, owner claim API (`QuestOwnerMemory.Claim`).
+- **Vanilla alerts scoped to the viewer's colonies** (`ViewerAlerts.cs`): the cultist psychic ritual
+  and reimplantation alerts, plus the quest-expiry alerts in `QuestSidebarAlerts.cs`. Vanilla alerts
+  that are not tied to quests or these helpers live in the core fork (`Source/Client/Alerts/`,
+  `Source/Client/Patches/Alerts.cs`).
+- **Third-party notifications scoped to the viewer's colonies**: `OrbitalTraderAlertPatch.cs` and
+  `ResearchPopupPatch.cs` (below).
+- **The whole [LFS] UI Rethemed series** (`Source/UIRethemed/`), synchronized through the generic
+  `StateSync` engine (section further down).
+- **Optional integrations** (Events Expanded's scandalous insult, the RaidAnimalFix shared-quest hook).
+
+Saved types keep the legacy `MultiplayerQuestFactionFix` namespace and must never be renamed (see
+0.4.0). Every patch is a no-op when its mod is not installed. Needs live multiplayer validation unless
+an entry says otherwise. All players must install the same version.
+
+# Version 0.4.1: third-party notification scoping
+
+Two third-party notifications that fired for every player, whichever colony they concerned, now only
+reach the colony they concern. Both are installed explicitly after load (not through `PatchAll`), each
+in its own Harmony instance, so a signature change in the other mod rolls back only that patch, and
+both no-op when the mod is absent.
+
+- `OrbitalTraderAlertPatch.cs`: the `We Had a Trader?` Workshop mod's `Alert_OrbitalTrader` scans every
+  map for passing ships and comms consoles, so a player saw "Orbital trader available" for a trader at
+  another faction's colony. Its report, label and tooltip now only consider maps whose `ParentFaction`
+  is the local faction. Display only; outside multiplayer the original code runs unchanged. Should be
+  checked live: the joiner must no longer see the alert for a trader at the host's colony.
+- `ResearchPopupPatch.cs` (moved here from `GameplayNiceties` 0.3.0, behavior unchanged): the
+  `Triumphant Research` Workshop mod opened its completion popup for every player. The popup and its
+  sound now appear only for the researching faction. Only those two local calls are replaced; the
+  mod's changes to `doCompletionDialog`/`doCompletionLetter` affect shared letters and dialogs, so
+  they still run identically on every client. Not covered: vanilla's own dialog for projects that
+  unlock nothing, and two issues in Triumphant Research itself (a blank, erroring popup when it has no
+  unlocks to show; a snooze button that is not synchronized).
+
+`GameplayNiceties` 0.3.1 no longer contains the popup patch, so keep both addons updated together.
+`ViewerAlerts.cs` was split out of `QuestSidebarAlerts.cs` (the cultist ritual and reimplantation
+alerts are not quest alerts); no behavior change.
+
 # Version 0.4.0: Multifaction Compatibility (renamed) and UI Rethemed series
 
 This mod was "Multiplayer Quest Faction Fix"; it is now **Multifaction Compatibility**, the home for
@@ -243,13 +293,12 @@ Validation: 56 checks pass against the game's Mono runtime and a headless game-a
 
 Build with `python3 build.py`. The existing publicized reference assembly is used for compilation; it is not packaged. Only the addon's DLL is distributed. A backup of v0.2.0 is in dist.
 
-Previous documentation follows (its original repository build commands are historical).
+# Quest behavior reference (formerly Multiplayer Quest Faction Fix)
 
-# Multifaction Compatibility (formerly Multiplayer Quest Faction Fix)
-
-A standalone RimWorld 1.6 addon for the Multiplayer mod. It does not replace
-Multiplayer or change its tracing implementation. All players must enable the
-same addon version. Load it after Multiplayer and Multiplayer Compatibility.
+Reference for the quest, letter and recruitment behavior this addon started with (RimWorld 1.6 era;
+it still applies on 1.7). The addon does not replace Multiplayer or change its tracing
+implementation. All players must enable the same addon version. Load it after Multiplayer and
+Multiplayer Compatibility.
 
 ## Behavior
 
@@ -293,59 +342,27 @@ Version 0.3.0 also restores still-pending creep-joiner offers as described above
 New offers/recruitment that require a context correction write a diagnostic line
 with the quest/signal and destination faction to `Player.log`.
 
-## Install
+## Install and build
 
-Extract the release zip into the local RimWorld `Mods` directory, enable
-**Multifaction Compatibility**, and restart the game on every player's machine.
-For this Mac installation the local directory is inside `RimWorldMac.app/Mods`.
-The addon works with the existing Multiplayer build rather than shipping another
-copy of Multiplayer, its API or Harmony.
+Build and install it like any other addon: the build command in `AGENTS.md` ("Build and validate")
+with `-p:RimWorldVersion=1.7`, then copy `1.7/Assemblies/MultifactionCompat.dll`, `About/About.xml`
+and this README into `RimWorld/Mods/MultifactionCompat`, and restart the game on every player's
+machine. The addon works with the existing Multiplayer build rather than shipping another copy of
+Multiplayer, its API or Harmony.
 
-## Build and verify
+## Tests (1.6-era Mono harness)
 
-Build the main repository's Multiplayer client first, then:
+`Tests/` holds the headless smoke tests (`MultifactionCompatSmoke.csproj`, `PrepareFixture/`). They
+were written for 1.6's Mono runtime and run through the repository's `native/tests/mono-host.c`
+runner; they have not been ported to 1.7's CoreCLR, so treat their pass counts below as historical.
+CI (`.github/workflows/multifaction-compat.yml`) only compiles them.
 
-```sh
-dotnet build MultifactionCompat/Source/MultifactionCompat.csproj -c Release
-dotnet build MultifactionCompat/Tests/MultifactionCompatSmoke.csproj -c Release
-dotnet build MultifactionCompat/Tests/PrepareFixture/PrepareFixture.csproj -c Release
-```
-
-The addon build copies only its own DLL to `MultifactionCompat/Assemblies`.
-Package `About`, `Assemblies` and this README, not the source or test dependencies.
-
-The smoke tests use the installed game's Mono and game assembly. A headless
-fixture copy disables only the graphics-loading initializers for WorldObject,
-MapParent, Settlement and the quest tab; the installed game assembly is untouched.
-Quest ownership, home-map checks, filtering and recruitment-signal code remain
-the actual game methods. This avoids the misleading "library out of sync" warning
-that results when standalone Mono invokes Unity renderer internal calls.
-
-Prepare the fixture into the test output directory, then use the repository's
-`native/tests/mono-host.c` runner:
-
-```sh
-game_managed="$HOME/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Contents/Resources/Data/Managed"
-dotnet MultifactionCompat/Tests/PrepareFixture/bin/Release/net9.0/PrepareFixture.dll \
-  "$game_managed/Assembly-CSharp.dll" \
-  "$PWD/MultifactionCompat/Tests/bin/Release/net48/Assembly-CSharp.dll"
-clang -arch x86_64 native/tests/mono-host.c -o /tmp/quest-faction-host
-game_frameworks="$HOME/Library/Application Support/Steam/steamapps/common/RimWorld/RimWorldMac.app/Contents/Frameworks"
-DYLD_LIBRARY_PATH="$game_frameworks" /tmp/quest-faction-host \
-  "$game_frameworks/libmonobdwgc-2.0.dylib" "$game_managed" \
-  "$PWD/MultifactionCompat/Tests/bin/Release/net48/MultifactionCompatSmoke.exe" unused
-```
-
-The 21 core checks cover real patched map lookup and quest-list methods, spectator-versus-
-colony ownership, public quests, recruitment context, and restoration after normal
-and exceptional exits. Actual pawn recruitment and UI clicks still need an
-in-game test with a new guest offer and both a colony player and spectator online.
-
-Pass the installed `RaidAnimalFix_Filters.dll` path as the runner's last argument
-instead of `unused` to run four additional integration checks: pending invitation,
-accepted participation, hidden-quest rules and uninvited nonparticipant filtering.
-The headless fixture supplies the current MP viewer/connection through two helper
-overrides; the sharing registry and its actual late UI postfix run unchanged.
+The 21 core checks covered real patched map lookup and quest-list methods, spectator-versus-colony
+ownership, public quests, recruitment context, and restoration after normal and exceptional exits.
+Actual pawn recruitment and UI clicks still need an in-game test with a new guest offer and both a
+colony player and spectator online. Passing the installed `RaidAnimalFix_Filters.dll` path as the
+runner's last argument ran four more integration checks (pending invitation, accepted participation,
+hidden-quest rules, uninvited nonparticipant filtering) against the actual sharing registry.
 
 ## UI Rethemed series
 

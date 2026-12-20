@@ -4,7 +4,7 @@ using Multiplayer.API;
 using RimWorld;
 using Verse;
 
-namespace Desynctegrator
+namespace PerformanceOptimizerMultiplayerFix
 {
     internal static class PlantSocialCachePatch
     {
@@ -24,7 +24,7 @@ namespace Desynctegrator
             h.Patch(rateFloat, prefix: new HarmonyMethod(typeof(PlantSocialCachePatch), nameof(PlantRateFloat)) { priority = Priority.First });
             // Rebuild the live caller so previously inlined PO helpers cannot survive.
             h.Patch(AccessTools.Method(typeof(Plant), "TickLong"), postfix: new HarmonyMethod(typeof(PlantSocialCachePatch), nameof(PipelineMarker)));
-            Log.Message("[Desynctegrator] Multiplayer plants use every vanilla long tick and 2000-tick increments; PO plant throttling retained in single-player.");
+            Log.Message("[PO Multiplayer Compatibility] Multiplayer plants use every vanilla long tick and 2000-tick increments; PO plant throttling retained in single-player.");
         }
         internal static void InstallSocial(Harmony h)
         {
@@ -41,7 +41,7 @@ namespace Desynctegrator
             h.Patch(prefix, prefix: new HarmonyMethod(typeof(PlantSocialCachePatch), nameof(AllowOriginal)) { priority = Priority.First });
             h.Patch(postfix, prefix: new HarmonyMethod(typeof(PlantSocialCachePatch), nameof(SkipCacheWrite)) { priority = Priority.First });
             h.Patch(AccessTools.PropertyGetter(typeof(Pawn_InteractionsTracker), "CurrentSocialMode"), postfix: new HarmonyMethod(typeof(PlantSocialCachePatch), nameof(PipelineMarker)));
-            Log.Message("[Desynctegrator] Multiplayer social mode calculated fresh; PO social-mode caching retained in single-player.");
+            Log.Message("[PO Multiplayer Compatibility] Multiplayer social mode calculated fresh; PO social-mode caching retained in single-player.");
         }
         internal static bool AllowOriginal(ref bool __result)
         { if(!MP.IsInMultiplayer) return true; __result=true; return false; }

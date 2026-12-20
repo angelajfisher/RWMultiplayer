@@ -18,7 +18,7 @@ jobs:
       - name: Package addon only
         run: |
           mkdir -p output/ColonyStorytellers
-          cp -r CustomAddons/ColonyStorytellers/About CustomAddons/ColonyStorytellers/Assemblies CustomAddons/ColonyStorytellers/README.md output/ColonyStorytellers/
+          cp -r CustomAddons/ColonyStorytellers/About CustomAddons/ColonyStorytellers/1.7 CustomAddons/ColonyStorytellers/LoadFolders.xml CustomAddons/ColonyStorytellers/README.md output/ColonyStorytellers/
       - uses: actions/upload-artifact@v4
         with:
           name: Colony-Storytellers

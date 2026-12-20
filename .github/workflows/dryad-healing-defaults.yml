@@ -1,0 +1,26 @@
+name: Build Dryad Healing Defaults
+on:
+  workflow_dispatch:
+  push:
+    paths: ['CustomAddons/DryadHealingFix/**', '.github/workflows/dryad-healing-defaults.yml']
+  pull_request:
+    paths: ['CustomAddons/DryadHealingFix/**', '.github/workflows/dryad-healing-defaults.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.x
+      # Standalone addon: it does not reference Multiplayer, so no core build is needed.
+      - run: dotnet build CustomAddons/DryadHealingFix/Source/DryadHealingFix.csproj -c Release -p:RimWorldVersion=1.7
+      - name: Package addon only
+        run: |
+          mkdir -p output/DryadHealingDefaults
+          cp -r CustomAddons/DryadHealingFix/About CustomAddons/DryadHealingFix/1.7 CustomAddons/DryadHealingFix/LoadFolders.xml CustomAddons/DryadHealingFix/README.md output/DryadHealingDefaults/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Dryad-Healing-Defaults
+          path: output/
+          if-no-files-found: error

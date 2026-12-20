@@ -17,7 +17,25 @@ public sealed class CompatibilityMod : Mod
         InvisibleCacheSafety.Register();
         if (Multiplayer.API.MP.enabled)
             Multiplayer.API.MP.RegisterSyncMethod(typeof(OptimizationControls), nameof(OptimizationControls.SetOptions));
-        LongEventHandler.ExecuteWhenFinished(() => { Install(); InvisibleCacheSafety.Install(); RaidOptimization.Install(); MovementOptimization.Install(); EndlessHorizonReloadCache.Install(); });
+        LongEventHandler.ExecuteWhenFinished(() =>
+        {
+            Install(); InvisibleCacheSafety.Install(); RaidOptimization.Install(); MovementOptimization.Install(); EndlessHorizonReloadCache.Install();
+            InstallBypass("sunlight", SunlightCachePatch.Install);
+            InstallBypass("mood", MoodCachePatch.Install);
+            InstallBypass("plants", PlantSocialCachePatch.InstallPlants);
+            InstallBypass("socialmode", PlantSocialCachePatch.InstallSocial);
+            InstallBypass("mentalthreshold", MentalThresholdCachePatch.Install);
+            InstallBypass("hostility", HostilityCachePatch.Install);
+        });
+    }
+
+    // Each cache bypass has its own Harmony instance so one failure rolls back only that bypass.
+    static void InstallBypass(string name, Action<Harmony> install)
+    {
+        var harmony = new Harmony("angelajfisher.performanceoptimizer." + name);
+        try { install(harmony); }
+        catch (Exception e)
+        { harmony.UnpatchAll(harmony.Id); Log.Error("[PO Multiplayer Compatibility] " + name.ToUpperInvariant() + " CACHE BYPASS FAILED (rolled back): " + e); }
     }
     public override string SettingsCategory() => "Multiplayer Performance Compatibility";
     public override void DoSettingsWindowContents(Rect rect)

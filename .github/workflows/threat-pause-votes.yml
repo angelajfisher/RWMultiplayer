@@ -18,7 +18,7 @@ jobs:
       - name: Package addon only
         run: |
           mkdir -p output/ThreatPauseVotes
-          cp -r CustomAddons/ThreatPauseVotes/About CustomAddons/ThreatPauseVotes/Assemblies CustomAddons/ThreatPauseVotes/README.md output/ThreatPauseVotes/
+          cp -r CustomAddons/ThreatPauseVotes/About CustomAddons/ThreatPauseVotes/1.7 CustomAddons/ThreatPauseVotes/LoadFolders.xml CustomAddons/ThreatPauseVotes/README.md output/ThreatPauseVotes/
       - uses: actions/upload-artifact@v4
         with:
           name: Threat-Pause-Votes

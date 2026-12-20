@@ -5,7 +5,7 @@ using Multiplayer.API;
 using RimWorld;
 using Verse;
 
-namespace Desynctegrator
+namespace PerformanceOptimizerMultiplayerFix
 {
     internal static class MoodCachePatch
     {
@@ -40,7 +40,7 @@ namespace Desynctegrator
             // inlined the tiny optimizer postfix into the existing Harmony wrapper.
             h.Patch(AccessTools.Method(typeof(ThoughtHandler), "TotalMoodOffset", Type.EmptyTypes),
                 postfix: new HarmonyMethod(typeof(MoodCachePatch), nameof(PipelineMarker)));
-            Log.Message("[Desynctegrator] Performance Optimizer mood cache bypassed during multiplayer simulation/loading; UI and single-player caching retained.");
+            Log.Message("[PO Multiplayer Compatibility] Performance Optimizer mood cache bypassed during multiplayer simulation/loading; UI and single-player caching retained.");
         }
         internal struct InstantState { internal bool Active; internal int Tick; internal float Value; }
         internal static void BeforeInstantMood(int ___lastInstantMoodCheckTick,float ___lastInstantMood,out InstantState __state)

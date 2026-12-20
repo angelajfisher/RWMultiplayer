@@ -1,6 +1,30 @@
-# Performance Optimizer Multiplayer Compatibility 0.2.0
+# Performance Optimizer Multiplayer Compatibility 0.3.0
 
-This is a narrow standalone compatibility addon. Load it after Multiplayer and before Multiplayer Compatibility on every peer. It repairs the ambiguous autosave lookup in Multiplayer Compatibility before that mod initializes, allowing its existing cache-separation and save/load hooks to install. It does not remove the independent MenuMultiplayerFix safeguards.
+Home for structural fixes between multiplayer and third-party performance mods or caches (no upstream
+update would resolve them), plus opt-in optimizations with synchronized settings. Everything that
+patches Performance Optimizer's hooks lives here, with one exception: the role-recache throttle, the
+raid and floating-movement settings and the reload cache below were written for this addon, and the
+cache bypasses below moved here from Desynctegrator.
+
+## Version 0.3.0: Performance Optimizer cache bypasses moved here from Desynctegrator
+
+Desynctegrator's five Performance Optimizer bypasses now live in this addon, with the same behavior:
+`SunlightCachePatch`, `MoodCachePatch`, `MentalThresholdCachePatch`, `PlantSocialCachePatch` (plant
+long-tick throttle and social-mode cache) and `HostilityCachePatch`. Each patches the optimizer's own
+hook (found with `AccessTools.TypeByName`, a no-op when Performance Optimizer is not installed) so
+that in multiplayer the optimizer's unsaved or per-machine caches cannot give different peers
+different results; single-player keeps every optimization. They are installed after load, each in its
+own Harmony instance (`angelajfisher.performanceoptimizer.<name>`) that rolls back on failure, and
+their log lines are now prefixed `[PO Multiplayer Compatibility]`. Some bypasses cost performance.
+Each one was previously confirmed to prevent the desyncs it targets; since the code is unchanged,
+that still needs only a smoke check, not a new investigation: after updating, confirm the six
+"... bypass" log lines appear.
+
+**Update both addons together.** With Desynctegrator's old 1.7 build and this one both installed, the
+same hooks would be patched twice. Desynctegrator's retained 1.6 binaries still contain the old
+bypasses and this addon is not used on 1.6.
+
+This is a narrow standalone compatibility addon. Load it after Multiplayer and before Multiplayer Compatibility on every peer. It repairs the ambiguous autosave lookup in Multiplayer Compatibility before that mod initializes, allowing its existing cache-separation and save/load hooks to install. It does not touch Desynctegrator's remaining fixes.
 
 The repair and role guards pass 15 isolated checks against the installed optimizer and compatibility assemblies under both ARM64 and Rosetta. A live game test is still required.
 
@@ -51,7 +75,7 @@ The implementation is a candidate for live multiplayer testing. Back up the save
 before a comparison, restart both peers with the same mod and settings, check the
 log for installation failures, and compare one change at a time. If a desync or
 odd combat/movement occurs, disable the relevant shared control and restart from
-the backup. The existing MenuMultiplayerFix safeguards remain enabled.
+the backup. The cache bypasses above remain enabled.
 
 The current regression fixture passes 51 checks on each of ARM64 and Rosetta,
 including the actual game wait action, the installed VEF and doormat method
@@ -106,18 +130,11 @@ serialization and stalls. Pure derived caches with complete deterministic keys
 may avoid networking entirely. Run live correctness tests and profiling before
 re-enabling a specific optimization.
 
-Existing MenuMultiplayerFix 1.5.9 optimizer bypasses remain necessary. This addon
-is not a replacement for those protections and removes none of them. Its role
-throttle guard intentionally does not assert a general solution to multiplayer
-cache determinism.
+The cache bypasses in this addon (see 0.3.0) remain necessary and are not a general solution to
+multiplayer cache determinism; the role throttle guard likewise intentionally does not assert one.
 
-## Existing menu fix review
+## Review notes
 
-The installed main MenuMultiplayerFix 1.5.9 DLL has newer source than the
-workspace's TV-only project. Its optimizer work is event-driven or Harmony-hooked;
-startup reflection and IL rewrites are not per tick. Conduit compatibility uses
-precomputed definition relationships; portrait RNG isolation is per relevant
-portrait call. Some reflection remains in infrequent UI/command paths. No evidence
-from current captures establishes those as TPS bottlenecks; changing binaries or
-removing PO guards without the current original source and interaction tests would
-risk regressions. The TV extension was not changed. No Workshop content was copied.
+The bypasses' optimizer work is event-driven or Harmony-hooked; startup reflection and IL rewrites
+are not per tick. No evidence from current captures establishes them as TPS bottlenecks; removing PO
+guards without interaction tests would risk regressions. No Workshop content was copied or edited.

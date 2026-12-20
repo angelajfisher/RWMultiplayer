@@ -5,7 +5,7 @@ using Multiplayer.API;
 using RimWorld;
 using Verse;
 
-namespace Desynctegrator
+namespace PerformanceOptimizerMultiplayerFix
 {
     internal static class SunlightCachePatch
     {
@@ -34,7 +34,7 @@ namespace Desynctegrator
             // inlined the tiny optimizer postfix into the existing Harmony wrapper.
             h.Patch(AccessTools.Method(typeof(GenCelestial), "CurCelestialSunGlow", new[] { typeof(Map) }),
                 postfix: new HarmonyMethod(typeof(SunlightCachePatch), nameof(PipelineMarker)));
-            Log.Message("[Desynctegrator] Performance Optimizer sunlight cache bypassed during multiplayer simulation/loading; UI and single-player caching retained.");
+            Log.Message("[PO Multiplayer Compatibility] Performance Optimizer sunlight cache bypassed during multiplayer simulation/loading; UI and single-player caching retained.");
         }
         internal static void PipelineMarker() { }
         static bool Bypass => MP.IsInMultiplayer && !inInterface();

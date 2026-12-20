@@ -25,6 +25,17 @@ public sealed class MultifactionCompatMod : Mod
 		ApplyPatches();
 		Log.Message("[MP Multifaction Compat] loaded: per-faction quests, bestowing ceremony ownership, UI Rethemed series compatibility.");
 		LongEventHandler.ExecuteWhenFinished(UIRethemedModule.Initialize);
+		LongEventHandler.ExecuteWhenFinished(() =>
+		{
+			var traderHarmony = new Harmony(HarmonyId + ".orbitaltrader");
+			try { OrbitalTraderAlertPatch.Install(traderHarmony); }
+			catch (Exception e)
+			{ traderHarmony.UnpatchAll(traderHarmony.Id); Log.Error("[MP Multifaction Compat] ORBITAL TRADER ALERT PATCH FAILED (rolled back): " + e); }
+			var popupHarmony = new Harmony(HarmonyId + ".researchpopup");
+			try { ResearchPopupPatch.Install(popupHarmony); }
+			catch (Exception e)
+			{ popupHarmony.UnpatchAll(popupHarmony.Id); Log.Error("[MP Multifaction Compat] RESEARCH POPUP PATCH FAILED (rolled back): " + e); }
+		});
 	}
 
 	public override string SettingsCategory() => "Multifaction Compatibility";

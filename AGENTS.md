@@ -315,35 +315,65 @@ verifying UI/input and multiplayer behavior afterward.
 - It's safe and encouraged to decompile an installed Workshop DLL (e.g. with `ilspycmd`, installed as a
   local `dotnet tool`) to understand its internals before writing a
   compatibility patch.
-- **Choosing where a new third-party-compatibility patch goes** turns on one
-  question: is this expected to go away on its own once some other mod ships
-  an update? That's a **bridge-category fix** — one mod's patch against
-  another mod is broken (a renamed/restructured type, a changed lambda
-  ordinal, a stale API assumption) but the two mods are not fundamentally
-  incompatible, so a routine update from either side would resolve it. These
-  go in `CustomAddons/UpstreamCompatBridge/`, and should add their own
-  `RequiresUpstreamFix` flag (or equivalent readiness check) wired into
-  `BridgeMod`'s removal-notice gate in `BridgeNotice.cs`, matching
-  `GeneAssistantCompatibility` and `AnimalBehaviourGizmoSyncFix` — so the
-  bridge can tell you honestly when every problem it covers has actually been
-  fixed upstream, not just this one.
-  Otherwise, if the fix compensates for a **structural** mismatch that no
-  ordinary update would resolve (e.g. a cache keyed by object identity that
-  can't survive Multiplayer's save-reload-for-a-snapshot approach, or a
-  concurrency assumption that doesn't hold on CoreCLR), there's no upstream
-  fix to wait for. If it's also actually performance-related, default to
-  `CustomAddons/PerformanceOptimizerMultiplayerFix/` — but don't stretch that
-  mod's scope to cover a plain gameplay-behavior or notification quirk with
-  no RNG/shared-state divergence risk just because it's also "structural";
-  that goes in `CustomAddons/GameplayNiceties/` instead (e.g. a vanilla
-  job-giver that doesn't path to wall-mounted furniture). If a fix doesn't
-  fit any existing addon, that's a legitimate sign a new one is warranted —
-  don't force it into the nearest-sounding name.
+- **Choosing where a fix goes.** Ask these in order and stop at the first
+  yes (the same list is in `CustomAddons/README.md`). Look at *why* the bug
+  happens, not at what the fix looks like: a display-only patch, a tiny patch
+  and a patch against a Workshop mod can each belong in any of these.
+  1. **Does it only break because there is more than one player faction?**
+     That is: a mod (or vanilla) iterates every map, pawn, quest, letter,
+     alert or popup without asking whose it is, so one player sees or acts on
+     another player faction's things. → `MultifactionCompat/`, including
+     display-only ones (the "Orbital trader available" alert from We Had a
+     Trader?, Triumphant Research's completion popup). Ideology-specific
+     per-faction state → `IdeologyFactionFix/`. A *vanilla* alert that is not
+     tied to quests or to a `MultifactionCompat` ownership helper goes in the
+     core fork instead (`Source/Client/Alerts/`, `Source/Client/Patches/Alerts.cs`);
+     third-party alerts always go to `MultifactionCompat/`.
+  2. **Does it patch Performance Optimizer's own caches or hooks, fix a
+     structural cache/threading mismatch with no upstream fix to wait for
+     (a cache keyed by object identity that can't survive Multiplayer's
+     save-reload-for-a-snapshot approach, a concurrency assumption that
+     doesn't hold on CoreCLR), or add a performance option?** →
+     `PerformanceOptimizerMultiplayerFix/`. Performance Optimizer bypasses
+     (sunlight, mood, mental-break threshold, plant/social, hostility) all
+     live there, not in Desynctegrator.
+  3. **Is one mod's patch against another mod broken (a renamed/restructured
+     type, a changed lambda ordinal, a stale API assumption) so that a
+     routine update from either side would resolve it?** That's a
+     **bridge-category fix** → `UpstreamCompatBridge/`, which must add its own
+     `RequiresUpstreamFix` flag (or equivalent readiness check) wired into
+     `BridgeMod`'s removal-notice gate in `BridgeNotice.cs`, matching
+     `GeneAssistantCompatibility` and `AnimalBehaviourGizmoSyncFix`, so the
+     bridge can tell you honestly when every problem it covers has actually
+     been fixed upstream. All Romance on the Rim fixes go here regardless.
+  4. **Is it a desync (shared ID, RNG, per-peer state) caused by one specific
+     campaign mod, with none of the above applying?** → `Desynctegrator/`.
+  5. **Would the problem exist with a single player faction too, with no
+     RNG/shared-state divergence risk?** (a vanilla job-giver that doesn't
+     path to wall-mounted furniture) → `GameplayNiceties/`. Being display-only
+     does not make a fix a nicety.
+  6. Otherwise a new addon *may* be warranted, but **never create one without
+     the user's explicit sign-off**. Every addon is another mod each player
+     must install, order and keep in sync, so avoid new ones wherever
+     possible: first re-check steps 1-5 for the closest honest fit, and only
+     when none fits, propose the new addon to the user (what it would hold,
+     why no existing addon can, and the nearest candidate you rejected) and
+     wait for approval. Don't force a fix into the nearest-sounding name, and
+     don't stretch an addon's scope to fit it just because it is "also
+     structural" or "also small".
+
+  An optimization of an addon's *own* new code (e.g. `IdeologyFactionFix`'s
+  `RoleTickOptimization` and `RenderFollowerCounts`, which only speed up the
+  per-faction role logic that addon introduced) stays with that addon; step 2
+  is about third-party mods' caches and standalone options. `DryadHealingFix/`
+  is **standalone by design** (no Multiplayer or faction dependency, useful
+  outside this campaign): never merge it into another addon or make it depend
+  on one.
 - **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our
   intentional custom local mods are not copies of Workshop mods.
 - **Writing a patch that bypasses or neutralizes another mod's own caching
-  hook** (e.g. Desynctegrator's `HostilityCachePatch`, `MoodCachePatch`, etc.
-  against Performance Optimizer): patch that mod's own hook method directly
+  hook** (e.g. `PerformanceOptimizerMultiplayerFix`'s `HostilityCachePatch`,
+  `MoodCachePatch`, etc. against Performance Optimizer): patch that mod's own hook method directly
   (found via `AccessTools.TypeByName`, null-checked so it no-ops if the mod
   isn't installed) rather than re-competing for the same vanilla target it
   patches — that sidesteps Harmony's prefix/postfix chain-order entirely
@@ -392,6 +422,32 @@ file, each addon's `README.md`, and `.github/workflows/*.yml` path filters
 and build commands. A rename isn't finished until `grep -rln` for the old
 name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty.
 
+**Checklist when a fix moves between addons or an addon's scope changes.**
+These are the places that silently drift, so update all of them in the same
+change (an audit on 2026-12-19 found each of them stale at least once):
+
+1. Both addons' `README.md` (a "moved to/from" note in each, and the old
+   addon's description of itself), `About/About.xml` (`modVersion`,
+   `description`, and `loadAfter`/`loadAfterByVersion` entries for mods the
+   addon no longer, or newly, patches), and the version in the README title.
+2. `CustomAddons/README.md` (the table and the placement list) and this
+   file's addon table and placement rules.
+3. `.github/workflows/*.yml`: path filters, the build loop in `pr-check.yml`
+   (it builds `MultifactionCompat IdeologyFactionFix PerformanceOptimizerMultiplayerFix
+   DryadHealingFix ThreatPauseVotes ColonyStorytellers GameplayNiceties`;
+   `Desynctegrator`, `UpstreamCompatBridge` and `DesyncDiagnostics` are not
+   built by CI), and the packaging steps, which must copy `1.7/` and
+   `LoadFolders.xml` (builds no longer write a top-level `Assemblies/`).
+4. Code comments, other addons' READMEs and `AGENTS.md` examples that name the
+   moved class (`grep -rn` the class name; this file's cache-bypass example
+   named Desynctegrator's classes after they had moved).
+5. Build every touched addon and install each to the live `Mods/` folder.
+   Both players must update every touched addon together; a fix that moved
+   between two addons is patched twice, or not at all, if only one is updated.
+6. Not-rebuilt binaries: Desynctegrator's retained 1.6 DLLs still contain
+   what was moved out of its 1.7 build; say so in its README instead of
+   assuming the two builds match.
+
 **When you can remove a file without asking:** it's unreferenced anywhere
 else in the repo (`grep -rln` for its name/path turns up nothing beyond
 itself), *and* it's either explicitly stale by its own content (predates a
@@ -416,25 +472,28 @@ vanilla/Workshop mods assume a single player faction. The recurring question is
 second player faction?" UI reads must not mutate shared simulation state.
 
 **Read an addon's `README.md` before changing it**, and record behavior,
-limitations, and validation status there rather than here. Some READMEs still
-describe 1.6 or open with version history; check current source when they
-disagree.
+limitations, and validation status there rather than here. READMEs are
+changelogs with a current-state summary on top; older entries and test
+harness notes are 1.6-era history, so check current source when they
+disagree. `CustomAddons/QuestFactionFix/` in a long-lived checkout is only
+leftover `obj/`/`bin/` output from before the rename to `MultifactionCompat/`
+and is safe to delete.
 
 All paths below are under `CustomAddons/`.
 
 | Directory | Covers |
 | --- | --- |
-| `MultifactionCompat/` | Per-faction quest ownership, letters, alerts, recruitment, **and all multiplayer fixes for the [LFS] UI Rethemed series** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen; code in `Source/UIRethemed/`). UI Rethemed edits that go straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Formerly `QuestFactionFix`; its saved types keep the legacy `MultiplayerQuestFactionFix` namespace (see `LegacySavedTypes.cs`) and must not be renamed |
+| `MultifactionCompat/` | Anything that breaks only because there are several player factions: per-faction quest ownership, letters, alerts (vanilla or third-party, including display-only filtering of another colony's things), recruitment, **and all multiplayer fixes for the [LFS] UI Rethemed series** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen; code in `Source/UIRethemed/`). UI Rethemed edits that go straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Formerly `QuestFactionFix`; its saved types keep the legacy `MultiplayerQuestFactionFix` namespace (see `LegacySavedTypes.cs`) and must not be renamed |
 | `IdeologyFactionFix/` | Per-faction followers, roles, rituals, tree memories (also `FollowerIndex.md`) |
-| `PerformanceOptimizerMultiplayerFix/` | Structural third-party-compatibility fixes and opt-in optimizations (no upstream fix to wait for) |
-| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk — not performance, desync-prevention, or faction-scoping of gameplay state (display-only faction filtering of another mod's notifications belongs here) |
+| `PerformanceOptimizerMultiplayerFix/` | Everything that patches Performance Optimizer's own caches/hooks (sunlight, mood, mental-break, plant/social, hostility bypasses; role throttle guard), other structural cache/threading fixes (Endless Horizon reload cache, invisibility cache), and opt-in synchronized optimizations — no upstream fix to wait for |
+| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk that would exist even with one player faction — not performance, desync-prevention, or anything about which faction owns or sees something (that is `MultifactionCompat/`) |
 | `ThreatPauseVotes/` | Per-faction pause votes on automatic pauses |
 | `ColonyStorytellers/` | Per-faction storyteller and difficulty |
-| `DryadHealingFix/` | Dryad healing-pod default |
+| `DryadHealingFix/` | Dryad healing-pod default. **Standalone by design** — no Multiplayer/faction dependency; keep it separate |
 | `DesyncDiagnostics/` | Desync tracing and comparison tools |
-| `Desynctegrator/` | Campaign mod compatibility fixes |
-| `UpstreamCompatBridge/` | Bridge-category fixes expected to be resolved by an upstream mod update (includes but isn't limited to WVC/Gene Assistant-specific ones). **All Romance on the Rim multiplayer fixes live here** (`Source/RotR/`) — add new ones there, not to Desynctegrator or Multifaction Compatibility |
-| `PonpecoMegaMod/` | The user's local mod collection; not a wholesale Workshop copy, check its actual contents before changing anything near it |
+| `Desynctegrator/` | Desync fixes for specific campaign mods (What's Today's Menu, Fertile Fields, Nice Bill Tab, Vanilla Events Expanded, Visual Tweaks, Dubs Bad Hygiene, Shoo, Tech Advancing) that are not Performance Optimizer, not upstream-fixable and not about faction ownership. Retains 1.5.x 1.6 binaries (incl. the old PO bypasses and a TV extension) that are not rebuilt |
+| `UpstreamCompatBridge/` | Bridge-category fixes expected to be resolved by an upstream mod update (includes but isn't limited to WVC/Gene Assistant-specific ones: also Animals Logic, RealDining, Open The Windows, Doormats, VEF). **All Romance on the Rim multiplayer fixes live here** (`Source/RotR/`) — add new ones there, not to Desynctegrator or Multifaction Compatibility |
+| `PonpecoMegaMod/` | The user's local mod collection; **gitignored** (`CustomAddons/.gitignore`), so absent from clones and worktrees. Not a wholesale Workshop copy; check its actual contents before changing anything near it |
 
 A mod with no release folder at all for the current RimWorld version (check its
 `steamapps/workshop/content/294100/<id>/` for the highest version directory —

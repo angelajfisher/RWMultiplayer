@@ -5,12 +5,10 @@ on:
   push:
     paths:
       - 'CustomAddons/MultifactionCompat/**'
-      - 'CustomAddons/DryadHealingFix/**'
       - '.github/workflows/multifaction-compat.yml'
   pull_request:
     paths:
       - 'CustomAddons/MultifactionCompat/**'
-      - 'CustomAddons/DryadHealingFix/**'
       - '.github/workflows/multifaction-compat.yml'
 
 jobs:
@@ -28,13 +26,9 @@ jobs:
       - name: Package addon only
         run: |
           mkdir -p output/MultifactionCompat
-          cp -r CustomAddons/MultifactionCompat/About CustomAddons/MultifactionCompat/Assemblies CustomAddons/MultifactionCompat/README.md output/MultifactionCompat/
-      - name: Package dryad addon
-        run: |
-          mkdir -p output/DryadHealingDefaults
-          cp -r CustomAddons/DryadHealingFix/About CustomAddons/DryadHealingFix/Assemblies CustomAddons/DryadHealingFix/README.md output/DryadHealingDefaults/
+          cp -r CustomAddons/MultifactionCompat/About CustomAddons/MultifactionCompat/1.7 CustomAddons/MultifactionCompat/LoadFolders.xml CustomAddons/MultifactionCompat/README.md output/MultifactionCompat/
       - uses: actions/upload-artifact@v4
         with:
-          name: Multifaction-Compat-and-Dryad-Fixes
+          name: Multifaction-Compat
           path: output/
           if-no-files-found: error

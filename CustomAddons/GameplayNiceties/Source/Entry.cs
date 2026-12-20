@@ -12,10 +12,6 @@ public sealed class Entry : Mod
         {
             WallTelevisionPatch.Install();
             RestUntilHealedPatch.Install();
-            var popupHarmony = new Harmony("angelajfisher.gameplayniceties.researchpopup");
-            try { ResearchPopupPatch.Install(popupHarmony); }
-            catch (Exception e)
-            { popupHarmony.UnpatchAll(popupHarmony.Id); Log.Error("[GameplayNiceties] RESEARCH POPUP PATCH FAILED (rolled back): " + e); }
         });
     }
 }
