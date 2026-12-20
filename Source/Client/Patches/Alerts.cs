@@ -47,3 +47,17 @@ public static class Patch_Alert_AbandonedBaby_MultifactionWarning
 		__result = __result.Where(pawn => !pawn.Faction.IsPlayer || pawn.MapHeld.ParentFaction == Faction.OfPlayer).ToList();
 	}
 }
+
+// "Entity treatment needed" scans every holding platform on every map, so it also listed
+// entities captured by another player faction. Only report entities of the local faction.
+[HarmonyPatch(typeof(Alert_EntityNeedsTend), "NeedingEntities", MethodType.Getter)]
+public static class Patch_Alert_EntityNeedsTend_NeedingEntities
+{
+	public static void Postfix(List<Pawn> __result)
+	{
+		if (!MP.IsInMultiplayer) return;
+
+		// The vanilla getter returns its own cached list, so filter it in place.
+		__result.RemoveAll(pawn => pawn.Faction != Faction.OfPlayer);
+	}
+}
