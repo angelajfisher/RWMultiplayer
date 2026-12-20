@@ -18,7 +18,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.18.2";
+  internal const string Version="0.18.3";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,X,Z;

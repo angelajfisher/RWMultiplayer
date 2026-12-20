@@ -27,6 +27,10 @@ public sealed class MultifactionCompatMod : Mod
 		LongEventHandler.ExecuteWhenFinished(UIRethemedModule.Initialize);
 		LongEventHandler.ExecuteWhenFinished(() =>
 		{
+			var recoveryHarmony = new Harmony(HarmonyId + ".recoverymessage");
+			try { RecoveryMessagePatch.Install(recoveryHarmony); }
+			catch (Exception e)
+			{ recoveryHarmony.UnpatchAll(recoveryHarmony.Id); Log.Error("[MP Multifaction Compat] RECOVERY MESSAGE PATCH FAILED (rolled back): " + e); }
 			var traderHarmony = new Harmony(HarmonyId + ".orbitaltrader");
 			try { OrbitalTraderAlertPatch.Install(traderHarmony); }
 			catch (Exception e)

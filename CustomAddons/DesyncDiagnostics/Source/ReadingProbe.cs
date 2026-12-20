@@ -11,11 +11,11 @@ using Verse;
 using Verse.AI;
 
 namespace DesyncDiagnostics {
- // Captures only calls already made for the reader implicated in desync #30.
+ // Captures existing calls for any pawn currently reading.
  internal static class ReadingProbe {
   const string Owner="simone.desyncdiagnostics.reading";
-  const int ReaderId=2449394, Capacity=32768;
-  struct Row { internal long Seq; internal int Tick,Map; internal ulong Before,After; internal string Event,Inputs,BeforeState,AfterState,Error; }
+  const int Capacity=32768;
+  struct Row { internal long Seq; internal int Tick,Map,Pawn; internal ulong Before,After; internal string Event,Inputs,BeforeState,AfterState,Error; }
   struct State { internal bool Valid; internal int Tick,Map; internal ulong Rng; internal string Event,Inputs,BeforeState; internal Pawn Pawn; }
   static readonly Row[] events=new Row[Capacity], pawnTicks=new Row[Capacity];
   static readonly MethodInfo RandGetter=AccessTools.PropertyGetter(typeof(Rand),"StateCompressed");
@@ -53,7 +53,7 @@ namespace DesyncDiagnostics {
     } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] reading outcome inspection failed for "+type?.FullName+": "+ex.GetType().Name); }
    }
    installed=true;
-   Log.Message("[DesyncDiagnostics] "+Probe.Version+" reading probe installed for pawn "+ReaderId+"; outcome implementations="+outcomes+".");
+   Log.Message("[DesyncDiagnostics] "+Probe.Version+" reading probe installed for all readers; outcome implementations="+outcomes+".");
   }
 
   static bool Hook(Harmony harmony,MethodInfo method,string kind,bool tick) {
@@ -85,7 +85,8 @@ namespace DesyncDiagnostics {
    state=default;
    if(!Active) return;
    try {
-    var pawn=PawnFor(instance,args); if(pawn?.thingIDNumber!=ReaderId) return;
+    var pawn=PawnFor(instance,args); if(pawn==null) return;
+    if((instance is Thing || instance is JobDriver) && !(pawn.jobs?.curDriver is JobDriver_Reading)) return;
     state=new State {Valid=true,Tick=Tick,Map=pawn.MapHeld?.uniqueID??0,Pawn=pawn,Rng=Rng(),
      Event=EventName(method),Inputs=Inputs(args),BeforeState=Snapshot(pawn)};
    } catch { errors++; state=default; }
@@ -95,14 +96,14 @@ namespace DesyncDiagnostics {
   static void EndCore(State state,bool tick) {
    if(!state.Valid) return;
    try {
-    var row=new Row {Tick=state.Tick,Map=state.Map,Event=state.Event,Before=state.Rng,After=Rng(),
+    var row=new Row {Tick=state.Tick,Map=state.Map,Pawn=state.Pawn.thingIDNumber,Event=state.Event,Before=state.Rng,After=Rng(),
      Inputs=state.Inputs,BeforeState=state.BeforeState,AfterState=Snapshot(state.Pawn)};
     if(tick) AddTick(row); else Add(row);
    } catch { errors++; }
   }
   static Exception Finalizer(Exception __exception,State __state) {
    if(__state.Valid&&__exception!=null) try {
-    Add(new Row {Tick=__state.Tick,Map=__state.Map,Event=__state.Event+".exception",Before=__state.Rng,
+    Add(new Row {Tick=__state.Tick,Map=__state.Map,Pawn=__state.Pawn?.thingIDNumber??0,Event=__state.Event+".exception",Before=__state.Rng,
      Inputs=__state.Inputs,BeforeState=__state.BeforeState,Error=__exception.GetType().FullName+": "+__exception.Message});
    } catch { errors++; }
    return __exception;
@@ -153,12 +154,12 @@ namespace DesyncDiagnostics {
   }
   static void WriteRows(string path,Row[] data,int nextIndex,int retained,long captured) {
    using(var w=new StreamWriter(path)) {
-    w.WriteLine("# DesyncDiagnostics "+Probe.Version+" captured="+captured+" retained="+retained+" evicted="+(captured-retained)+" errors="+errors+" reader="+ReaderId);
+    w.WriteLine("# DesyncDiagnostics "+Probe.Version+" captured="+captured+" retained="+retained+" evicted="+(captured-retained)+" errors="+errors);
     w.WriteLine("seq\ttick\tmap\tpawn\tevent\trandBefore\trandAfter\tinputs\tbefore\tafter\terror");
     int first=(nextIndex-retained+data.Length)%data.Length;
     for(int i=0;i<retained;i++) {
      var r=data[(first+i)%data.Length];
-     w.WriteLine(string.Join("\t",new object[]{r.Seq,r.Tick,r.Map,ReaderId,Clean(r.Event),r.Before,r.After,Clean(r.Inputs),Clean(r.BeforeState),Clean(r.AfterState),Clean(r.Error)}));
+     w.WriteLine(string.Join("\t",new object[]{r.Seq,r.Tick,r.Map,r.Pawn,Clean(r.Event),r.Before,r.After,Clean(r.Inputs),Clean(r.BeforeState),Clean(r.AfterState),Clean(r.Error)}));
     }
    }
   }

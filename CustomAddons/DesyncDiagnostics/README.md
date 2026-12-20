@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.2 (RimWorld 1.7)
+# Desync Diagnostics 0.18.3 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -36,26 +36,23 @@ names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
 
-Version 0.18.2 adds `CleaningRecovery-*.tsv` for cleansweeper 2856618 and
-sky eel 2481350. It records Dubs Bad Hygiene cleaning checks and their existing
-results, work selection, job target queues, recovery and message-ID allocation.
-Post-load and host join-point checkpoints capture the home-area filth list in
-order (up to 512 entries) and ID counters. The 32,768-row journal records
-capture, retention, eviction and error counts. These fixed IDs are specific to
-the campaign; a different pawn or eel needs a new capture. No work check is
-rerun, and the journal does not identify individual short-circuit checks.
-Install the same build on both peers and restart. After a desync collect the
-newest ZIP and both peers’ matching `CleaningRecovery-*.tsv` and
-`Events-*.tsv` files. Build validation completed; live multiplayer validation
-is pending.
+Version 0.18.3 records cleaning checks for any pawn, work selection for all
+mechanoids, and recovery and message-ID allocation for any pawn. The
+`CleaningRecovery-*.tsv` journal includes pawn IDs, candidate results and job
+target queues. Post-load and host join-point checkpoints capture the first 512
+home-area filth entries per map and ID counters, with truncation reported.
+Cleaning work rows have a deterministic 256-per-tick limit; all rows use a
+32,768-row ring; headers report skipped, captured, evicted and error counts.
 
-Version 0.18.1 retains the local acid projectile and spike combat journal, and
-the construction and reading journals for the specific pawns and objects in
-reports #27, #28 and #30. These are bounded, local-only observations and need
-live multiplayer validation; the fixed IDs limit their usefulness for other
-cases. They are written at host join points and on desync. The broad thing-ID
-allocation trace and its stack-capture overhead are omitted after the statue ID
-fix. The earlier targeted quest, hauling and wander hooks are also omitted.
+Reading and construction journals likewise cover relevant workers generally,
+without campaign-specific entity IDs. Construction recording is limited to
+256 attempts per tick; its checkpoint includes up to 256 blueprints and steel
+stacks per map, with truncation reported. All probes record existing calls; they
+do not rerun work checks. These diagnostics add overhead and can miss events
+when limits are reached. Install the same build on both peers and restart.
+After a desync, collect the newest ZIP and both peers’ matching
+`CleaningRecovery-*.tsv` and `Events-*.tsv` files. Build validation completed;
+live multiplayer validation is pending.
 
 ## History
 

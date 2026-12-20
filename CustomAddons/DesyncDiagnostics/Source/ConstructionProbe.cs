@@ -12,26 +12,24 @@ using Verse;
 using Verse.AI;
 
 namespace DesyncDiagnostics {
- // Narrow, local-only journal for the two pawns and construction objects in #27/#28.
+ // Local-only journal for construction work by any pawn.
  internal static class ConstructionProbe {
   const string Owner="simone.desyncdiagnostics.construction";
-  const int BuilderId=2519413, OtherPawnId=2470264, BlueprintId=2837305, SteelId=2807802;
-  const int Capacity=32768, TickCapacity=32768, CheckpointCapacity=4096;
+  const int Capacity=32768, CheckpointCapacity=4096, PerTickLimit=256;
   struct Row { internal long Seq; internal int Tick,Map,Pawn; internal ulong RandBefore,RandAfter; internal string Event,Before,After,Error; }
-  struct State { internal bool Valid,Scope; internal int Tick,Map,Pawn,PreviousMap; internal ulong RandBefore; internal string Event,Before; }
-  static readonly Row[] rows=new Row[Capacity], ticks=new Row[TickCapacity];
+  struct State { internal bool Valid,Scope; internal int Tick,Map,Pawn,PreviousMap,PreviousPawn; internal ulong RandBefore; internal string Event,Before; }
+  static readonly Row[] rows=new Row[Capacity];
   static readonly Row[] checkpoints=new Row[CheckpointCapacity];
-  static int next,count,tickNext,tickCount,checkpointNext,checkpointCount; static long total,tickTotal,checkpointTotal,errors;
+  static int next,count,checkpointNext,checkpointCount,budgetTick=int.MinValue,tickAttempts; static long total,checkpointTotal,errors,skipped;
   static bool installed,writing;
   [ThreadStatic] static int scopeDepth;
-  [ThreadStatic] static int scopeMap;
+  [ThreadStatic] static int scopeMap, scopePawn;
   static readonly MethodInfo RandGetter=AccessTools.PropertyGetter(typeof(Rand),"StateCompressed");
   static bool Active => installed&&!writing&&MP.IsInMultiplayer&&!MP.InInterface;
   static int Tick => Find.TickManager?.TicksGame??-1;
 
   internal static void Install() {
    var h=new Harmony(Owner);
-   Hook(h,"RimWorld.JobGiver_Work","TryIssueJobPackage",true);
    Hook(h,"RimWorld.WorkGiver_ConstructDeliverResourcesToBlueprints","HasJobOnThing",true);
    Hook(h,"RimWorld.WorkGiver_ConstructDeliverResourcesToBlueprints","JobOnThing",true);
    Hook(h,"RimWorld.WorkGiver_ConstructDeliverResources","ResourceDeliverJobFor",true);
@@ -48,14 +46,8 @@ namespace DesyncDiagnostics {
    Hook(h,"RimWorld.ForbidUtility","IsForbidden",false);
    Hook(h,"Verse.AI.ReservationManager","CanReserve",false);
    Hook(h,"Verse.Reachability","CanReach",false);
-   try {
-    var method=AccessTools.DeclaredMethod(typeof(Thing),"DoTick");
-    if(method==null) throw new MissingMethodException("Thing.DoTick");
-    h.Patch(method,prefix:new HarmonyMethod(typeof(ConstructionProbe),nameof(PawnTickBegin)),
-     postfix:new HarmonyMethod(typeof(ConstructionProbe),nameof(PawnTickEnd)){priority=Priority.Last});
-   } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] tracked pawn tick hook failed: "+ex); }
    installed=true;
-   Log.Message("[DesyncDiagnostics] "+Probe.Version+" construction and tracked pawn journals installed; builder="+BuilderId+" pawn="+OtherPawnId+".");
+   Log.Message("[DesyncDiagnostics] "+Probe.Version+" construction journals installed for all construction workers.");
   }
 
   static void Hook(Harmony h,string typeName,string methodName,bool root) {
@@ -81,10 +73,12 @@ namespace DesyncDiagnostics {
    if(!Active) return;
    try {
     Pawn pawn=null; if(args!=null) foreach(var arg in args) if(arg is Pawn p) { pawn=p; break; }
-    if(root ? pawn?.thingIDNumber!=BuilderId : scopeDepth==0) return;
+    if(root ? pawn==null : scopeDepth==0) return;
+    int tick=Tick; if(tick!=budgetTick) { budgetTick=tick; tickAttempts=0; }
+    if(tickAttempts++>=PerTickLimit) { skipped++; return; }
     state=new State {Valid=true,Scope=root,Tick=Tick,Map=pawn?.MapHeld?.uniqueID??scopeMap,
-     Pawn=pawn?.thingIDNumber??BuilderId,PreviousMap=scopeMap,RandBefore=Rng(),Event=method.DeclaringType.Name+"."+method.Name,Before="this="+Value(instance)+";"+Args(args)+CacheSnapshot(method,instance)};
-    if(root) { scopeDepth++; scopeMap=state.Map; }
+     Pawn=pawn?.thingIDNumber??scopePawn,PreviousMap=scopeMap,PreviousPawn=scopePawn,RandBefore=Rng(),Event=method.DeclaringType.Name+"."+method.Name,Before="this="+Value(instance)+";"+Args(args)+CacheSnapshot(method,instance)};
+    if(root) { scopeDepth++; scopeMap=state.Map; scopePawn=state.Pawn; }
    } catch { errors++; state=default; }
   }
   static void EndVoid(MethodBase __originalMethod,object __instance,object[] __args,State __state) => End(__originalMethod,__instance,__args,null,__state);
@@ -98,21 +92,9 @@ namespace DesyncDiagnostics {
    if(__state.Valid) {
     if(__exception!=null) try { Add(new Row {Tick=__state.Tick,Map=__state.Map,Pawn=__state.Pawn,
      Event=__state.Event+".exception",Before=__state.Before,Error=__exception.GetType().FullName+": "+__exception.Message}); } catch { errors++; }
-    if(__state.Scope) { if(scopeDepth>0) scopeDepth--; scopeMap=__state.PreviousMap; }
+    if(__state.Scope) { if(scopeDepth>0) scopeDepth--; scopeMap=__state.PreviousMap; scopePawn=__state.PreviousPawn; }
    }
    return __exception;
-  }
-
-  static void PawnTickBegin(Thing __instance,ref State __state) {
-   __state=default;
-   if(!Active||!(__instance is Pawn pawn)||pawn.thingIDNumber!=OtherPawnId) return;
-   try { __state=new State {Valid=true,Tick=Tick,Map=pawn.MapHeld?.uniqueID??0,Pawn=pawn.thingIDNumber,RandBefore=Rng(),Before=Value(pawn)}; }
-   catch { errors++; }
-  }
-  static void PawnTickEnd(Thing __instance,State __state) {
-   if(!__state.Valid) return;
-   try { AddTick(new Row {Tick=__state.Tick,Map=__state.Map,Pawn=__state.Pawn,Event="pawn.tick",RandBefore=__state.RandBefore,RandAfter=Rng(),Before=__state.Before,After=Value(__instance)}); }
-   catch { errors++; }
   }
 
   internal static void Checkpoint(string phase) {
@@ -120,20 +102,13 @@ namespace DesyncDiagnostics {
    try {
     foreach(var map in Find.Maps) {
      var all=map.listerThings?.AllThings; if(all==null) continue;
-     foreach(int id in new[]{BuilderId,OtherPawnId,BlueprintId,SteelId}) {
-      Thing found=null; for(int i=0;i<all.Count;i++) if(all[i].thingIDNumber==id) { found=all[i]; break; }
-      AddCheckpoint(new Row {Tick=Tick,Map=map.uniqueID,Pawn=id,Event="checkpoint."+phase,Before=Value(found)});
-     }
-     var builder=all.FirstOrDefault(t=>t.thingIDNumber==BuilderId) as Pawn;
-     if(builder==null) continue;
-     int emitted=0,matched=0;
+     int recorded=0,matched=0;
      foreach(var thing in all) {
       if(!(thing is Blueprint)&&thing.def?.defName!="Steel") continue;
-      if((thing.Position-builder.Position).LengthHorizontalSquared>10000) continue;
-      matched++; if(emitted>=256) continue;
-      AddCheckpoint(new Row {Tick=Tick,Map=map.uniqueID,Pawn=BuilderId,Event="checkpoint.nearby."+phase,Before=Value(thing)}); emitted++;
+      matched++; if(recorded>=256) continue;
+      AddCheckpoint(new Row {Tick=Tick,Map=map.uniqueID,Event="checkpoint."+phase,Before=Value(thing)}); recorded++;
      }
-     AddCheckpoint(new Row {Tick=Tick,Map=map.uniqueID,Pawn=BuilderId,Event="checkpoint.nearby.summary."+phase,Before="matched="+matched+";recorded="+emitted+";radius=100"});
+     AddCheckpoint(new Row {Tick=Tick,Map=map.uniqueID,Event="checkpoint.summary."+phase,Before="matched="+matched+";recorded="+recorded});
     }
    } catch(Exception ex) { errors++; Log.Warning("[DesyncDiagnostics] construction checkpoint failed: "+ex); }
   }
@@ -207,21 +182,19 @@ namespace DesyncDiagnostics {
   static ulong Rng() => RandGetter==null?0:(ulong)RandGetter.Invoke(null,null);
   static string Clean(string s) => (s??"-").Replace('\t',' ').Replace('\r',' ').Replace('\n',' ');
   static void Add(Row row) { row.Seq=total++; rows[next]=row; next=(next+1)%Capacity; if(count<Capacity) count++; }
-  static void AddTick(Row row) { row.Seq=tickTotal++; ticks[tickNext]=row; tickNext=(tickNext+1)%TickCapacity; if(tickCount<TickCapacity) tickCount++; }
   static void AddCheckpoint(Row row) { row.Seq=checkpointTotal++; checkpoints[checkpointNext]=row; checkpointNext=(checkpointNext+1)%CheckpointCapacity; if(checkpointCount<CheckpointCapacity) checkpointCount++; }
 
   internal static void Write(string dir,string stamp) {
    if(!installed||writing) return;
    writing=true;
    try { WriteRows(Path.Combine(dir,"ConstructionEvents-"+stamp+".tsv"),rows,next,count,total);
-    WriteRows(Path.Combine(dir,"TrackedPawnTicks-"+stamp+".tsv"),ticks,tickNext,tickCount,tickTotal);
     WriteRows(Path.Combine(dir,"ConstructionCheckpoints-"+stamp+".tsv"),checkpoints,checkpointNext,checkpointCount,checkpointTotal); }
    catch(Exception ex) { Log.Warning("[DesyncDiagnostics] construction journal dump failed: "+ex); }
    finally { writing=false; }
   }
   static void WriteRows(string path,Row[] data,int nextIndex,int retained,long captured) {
    using(var w=new StreamWriter(path)) {
-    w.WriteLine("# DesyncDiagnostics "+Probe.Version+" captured="+captured+" retained="+retained+" evicted="+(captured-retained)+" errors="+errors);
+    w.WriteLine("# DesyncDiagnostics "+Probe.Version+" captured="+captured+" retained="+retained+" evicted="+(captured-retained)+" errors="+errors+" skipped="+skipped+" perTickLimit="+PerTickLimit);
     w.WriteLine("seq\ttick\tmap\tpawn\tevent\trandBefore\trandAfter\tbefore\tafter\terror");
     int first=(nextIndex-retained+data.Length)%data.Length;
     for(int i=0;i<retained;i++) { var r=data[(first+i)%data.Length];

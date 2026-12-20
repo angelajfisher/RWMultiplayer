@@ -519,6 +519,8 @@ revisit them.
 
 ## Investigation discipline
 
+- Diagnostics must cover the relevant class of entities, not a single hardcoded pawn or object ID. Keep capture bounded with deterministic limits, and record entity IDs in each row for comparison.
+
 - When desyncs make the game hard to play, plan one bounded capture that checks
   several plausible causes across the full save/rejoin and simulation path.
   Minimize peer restarts and requests for another trace; include enough state

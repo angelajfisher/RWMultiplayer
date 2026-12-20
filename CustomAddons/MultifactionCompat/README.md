@@ -1,10 +1,19 @@
-# Multifaction Compatibility 0.4.2
+# Multifaction Compatibility 0.4.3
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.3: recovery messages
+
+In multiplayer, the viewer-dependent "no longer downed" notification uses a
+local message ID and is not added to the shared message history. The notification
+still appears to eligible viewers; single-player behavior is unchanged. This
+addresses the extra shared ID and diagnostic event seen in recovery desyncs
+#48, #50 and #51. Both peers must update and restart. The Release build succeeded; live multiplayer
+validation is pending.
 
 Currently covers:
 
