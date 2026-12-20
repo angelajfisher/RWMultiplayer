@@ -4,11 +4,11 @@
   <author>Simone</author>
   <packageId>simone.desyncdiagnostics</packageId>
   <supportedVersions><li>1.7</li></supportedVersions>
-  <modVersion>0.18.3</modVersion>
+  <modVersion>0.18.4</modVersion>
   <modDependencies>
     <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
     <li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2606448745</steamWorkshopUrl></li>
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li><li>rwmt.Multiplayer</li><li>simone.desynctegrator</li></loadAfter>
-  <description>Desync tracing for RimWorld 1.7. Captures all-map RNG attribution per Thing.DoTick, gas and power manager stages, and gas state, with targeted cleaning, recovery, reading, construction and acid-combat journals. Bounded journals are written on a desync, and the host also writes its event journal at each join point. Both peers must install and restart.</description>
+  <description>Desync tracing for RimWorld 1.7. Captures all-map RNG attribution per Thing.DoTick, gas and power manager stages, and gas state, with targeted cleaning, reading, construction and acid-combat journals. Bounded journals are written on a desync, and the host also writes its event journal at each join point. Both peers must install and restart.</description>
 </ModMetaData>

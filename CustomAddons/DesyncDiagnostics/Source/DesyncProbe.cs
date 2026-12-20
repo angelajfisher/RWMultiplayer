@@ -18,7 +18,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.18.3";
+  internal const string Version="0.18.4";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,X,Z;
@@ -70,7 +70,7 @@ namespace DesyncDiagnostics {
    InstallTargeted("combat", CombatProbe.Install);
    InstallTargeted("construction", ConstructionProbe.Install);
    InstallTargeted("reading", ReadingProbe.Install);
-   InstallTargeted("cleaningrecovery", CleaningRecoveryProbe.Install);
+   InstallTargeted("cleaning", CleaningProbe.Install);
   }
   static void InstallTargeted(string name,Action install) {
    try { install(); } catch(Exception ex) {
@@ -81,7 +81,7 @@ namespace DesyncDiagnostics {
   static void WriteTargeted(string dir,string stamp) {
    try { CombatProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] combat dump failed: "+ex); }
    try { ConstructionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] construction dump failed: "+ex); }
-   try { CleaningRecoveryProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] cleaning/recovery dump failed: "+ex); }
+   try { CleaningProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] cleaning dump failed: "+ex); }
    try { ReadingProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] reading dump failed: "+ex); }
   }
   static void Hook(Harmony harmony,MethodInfo method,string prefix) {
@@ -143,14 +143,14 @@ namespace DesyncDiagnostics {
    } catch { errors++; }
   }
   internal static void Reset() {
-   if(enabled) { Add(new Row {Event="game.finalize",Tick=Find.TickManager?.TicksGame??0}); try { ConstructionProbe.Checkpoint("game.finalize"); } catch { errors++; } try { CleaningRecoveryProbe.Checkpoint("game.finalize"); } catch { errors++; } }
+   if(enabled) { Add(new Row {Event="game.finalize",Tick=Find.TickManager?.TicksGame??0}); try { ConstructionProbe.Checkpoint("game.finalize"); } catch { errors++; } try { CleaningProbe.Checkpoint("game.finalize"); } catch { errors++; } }
   }
   internal static void JoinPointCheckpoint() {
    if(!enabled||dumping) return; dumping=true;
    try {
     Add(new Row {Event="joinpoint.begin",Tick=Find.TickManager?.TicksGame??0});
     try { ConstructionProbe.Checkpoint("joinpoint.begin"); } catch { errors++; }
-    try { CleaningRecoveryProbe.Checkpoint("joinpoint.begin"); } catch { errors++; }
+    try { CleaningProbe.Checkpoint("joinpoint.begin"); } catch { errors++; }
     var dir=Path.Combine(GenFilePaths.SaveDataFolderPath,"DesyncDiagnostics");
     Directory.CreateDirectory(dir);
     var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");

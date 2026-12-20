@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.3 (RimWorld 1.7)
+# Desync Diagnostics 0.18.4 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -36,11 +36,12 @@ names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
 
-Version 0.18.3 records cleaning checks for any pawn, work selection for all
-mechanoids, and recovery and message-ID allocation for any pawn. The
-`CleaningRecovery-*.tsv` journal includes pawn IDs, candidate results and job
+Version 0.18.4 removes the recovery and message-ID probes after the recovery
+notification fix. It retains cleaning checks for any pawn and work selection
+for all mechanoids while the separate cleaning mismatch remains unconfirmed.
+The `Cleaning-*.tsv` journal includes pawn IDs, candidate results and job
 target queues. Post-load and host join-point checkpoints capture the first 512
-home-area filth entries per map and ID counters, with truncation reported.
+home-area filth entries per map and the next job ID, with truncation reported.
 Cleaning work rows have a deterministic 256-per-tick limit; all rows use a
 32,768-row ring; headers report skipped, captured, evicted and error counts.
 
@@ -51,7 +52,7 @@ stacks per map, with truncation reported. All probes record existing calls; they
 do not rerun work checks. These diagnostics add overhead and can miss events
 when limits are reached. Install the same build on both peers and restart.
 After a desync, collect the newest ZIP and both peers’ matching
-`CleaningRecovery-*.tsv` and `Events-*.tsv` files. Build validation completed;
+`Cleaning-*.tsv` and `Events-*.tsv` files. Build validation completed;
 live multiplayer validation is pending.
 
 ## History
