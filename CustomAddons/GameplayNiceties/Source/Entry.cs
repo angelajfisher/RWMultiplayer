@@ -12,10 +12,6 @@ public sealed class Entry : Mod
         {
             WallTelevisionPatch.Install();
             RestUntilHealedPatch.Install();
-            var traderHarmony = new Harmony("angelajfisher.gameplayniceties.orbitaltrader");
-            try { OrbitalTraderAlertPatch.Install(traderHarmony); }
-            catch (Exception e)
-            { traderHarmony.UnpatchAll(traderHarmony.Id); Log.Error("[GameplayNiceties] ORBITAL TRADER ALERT PATCH FAILED (rolled back): " + e); }
             var popupHarmony = new Harmony("angelajfisher.gameplayniceties.researchpopup");
             try { ResearchPopupPatch.Install(popupHarmony); }
             catch (Exception e)

@@ -6,7 +6,7 @@ using Multiplayer.API;
 using RimWorld;
 using Verse;
 
-namespace GameplayNiceties
+namespace MultifactionCompat
 {
     // "We Had a Trader?" scans every map for passing ships and comms consoles, so
     // the "Orbital trader available" alert also fired for ships visiting another
@@ -28,7 +28,7 @@ namespace GameplayNiceties
             harmony.Patch(report, prefix: new HarmonyMethod(typeof(OrbitalTraderAlertPatch), nameof(ReportPrefix)) { priority = Priority.First });
             harmony.Patch(label, prefix: new HarmonyMethod(typeof(OrbitalTraderAlertPatch), nameof(LabelPrefix)) { priority = Priority.First });
             harmony.Patch(explanation, prefix: new HarmonyMethod(typeof(OrbitalTraderAlertPatch), nameof(ExplanationPrefix)) { priority = Priority.First });
-            Log.Message("[GameplayNiceties] \"Orbital trader available\" alert limited to the local faction's maps in multiplayer.");
+            Log.Message("[MP Multifaction Compat] \"Orbital trader available\" alert limited to the local faction's maps in multiplayer.");
         }
 
         // Faction.OfPlayer is the local faction while the interface runs.

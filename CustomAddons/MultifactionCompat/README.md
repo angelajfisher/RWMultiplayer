@@ -1,3 +1,16 @@
+# Version 0.4.1: "Orbital trader available" alert scoping
+
+`OrbitalTraderAlertPatch.cs`: the `We Had a Trader?` Workshop mod's `Alert_OrbitalTrader` scans every
+map for passing ships and comms consoles, so a player saw "Orbital trader available" for a trader
+visiting another player faction's colony. In multiplayer, its report, label and tooltip now only
+consider maps whose `ParentFaction` is the local faction. Display only; no simulation state is read
+or written. Outside multiplayer the original code runs unchanged, and the patch no-ops if the mod is
+not installed. It is installed explicitly after load (not via `PatchAll`) so a signature change in
+that mod rolls back only this patch.
+
+Needs live multiplayer validation (the joiner should no longer see the alert for a trader at the
+host's colony).
+
 # Version 0.4.0: Multifaction Compatibility (renamed) and UI Rethemed series
 
 This mod was "Multiplayer Quest Faction Fix"; it is now **Multifaction Compatibility**, the home for

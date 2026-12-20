@@ -336,9 +336,19 @@ verifying UI/input and multiplayer behavior afterward.
   mod's scope to cover a plain gameplay-behavior or notification quirk with
   no RNG/shared-state divergence risk just because it's also "structural";
   that goes in `CustomAddons/GameplayNiceties/` instead (e.g. a vanilla
-  job-giver that doesn't path to wall-mounted furniture). If a fix doesn't
-  fit any existing addon, that's a legitimate sign a new one is warranted —
-  don't force it into the nearest-sounding name.
+  job-giver that doesn't path to wall-mounted furniture).
+  **Ask "does this only break because there is more than one player
+  faction?" before picking between `MultifactionCompat/` and
+  `GameplayNiceties/`.** If the bug is a mod (or vanilla) iterating every map,
+  pawn, quest, letter or alert without asking whose it is, so it shows or acts
+  on another player faction's things, it is a multifaction problem and goes in
+  `MultifactionCompat/` — including display-only ones such as a third-party
+  alert listing another colony's trader (`OrbitalTraderAlertPatch.cs`, for
+  We Had a Trader?). `GameplayNiceties/` is only for quirks that would also
+  happen with a single player faction (the wall-mounted TV path fix) or
+  that have nothing to do with factions. Being display-only does not make a
+  fix a nicety. If a fix doesn't fit any existing addon, that's a legitimate
+  sign a new one is warranted — don't force it into the nearest-sounding name.
 - **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our
   intentional custom local mods are not copies of Workshop mods.
 - **Writing a patch that bypasses or neutralizes another mod's own caching
@@ -424,10 +434,10 @@ All paths below are under `CustomAddons/`.
 
 | Directory | Covers |
 | --- | --- |
-| `MultifactionCompat/` | Per-faction quest ownership, letters, alerts, recruitment, **and all multiplayer fixes for the [LFS] UI Rethemed series** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen; code in `Source/UIRethemed/`). UI Rethemed edits that go straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Formerly `QuestFactionFix`; its saved types keep the legacy `MultiplayerQuestFactionFix` namespace (see `LegacySavedTypes.cs`) and must not be renamed |
+| `MultifactionCompat/` | Anything that breaks only because there are several player factions: per-faction quest ownership, letters, alerts (vanilla or third-party, including display-only filtering of another colony's things), recruitment, **and all multiplayer fixes for the [LFS] UI Rethemed series** (Work, Schedule, Core, History, Quests, Relationships, Loading Screen; code in `Source/UIRethemed/`). UI Rethemed edits that go straight into saved state or per-machine settings are synced by the generic `StateSync` engine plus one `StateChannel` per piece of state; add new UI Rethemed fixes there, not as one-off patches elsewhere. Formerly `QuestFactionFix`; its saved types keep the legacy `MultiplayerQuestFactionFix` namespace (see `LegacySavedTypes.cs`) and must not be renamed |
 | `IdeologyFactionFix/` | Per-faction followers, roles, rituals, tree memories (also `FollowerIndex.md`) |
 | `PerformanceOptimizerMultiplayerFix/` | Structural third-party-compatibility fixes and opt-in optimizations (no upstream fix to wait for) |
-| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk — not performance, desync-prevention, or faction-scoping of gameplay state (display-only faction filtering of another mod's notifications belongs here) |
+| `GameplayNiceties/` | Small gameplay/notification-behavior fixes with no RNG/shared-state divergence risk that would exist even with one player faction — not performance, desync-prevention, or anything about which faction owns or sees something (that is `MultifactionCompat/`) |
 | `ThreatPauseVotes/` | Per-faction pause votes on automatic pauses |
 | `ColonyStorytellers/` | Per-faction storyteller and difficulty |
 | `DryadHealingFix/` | Dryad healing-pod default |
