@@ -53,10 +53,18 @@ namespace Desynctegrator
                 try { HygieneAssemblyScanPatch.Install(hygieneHarmony); }
                 catch (Exception e)
                 { hygieneHarmony.UnpatchAll(hygieneHarmony.Id); Log.Error("[Desynctegrator] HYGIENE SETUP PATCH FAILED (rolled back): " + e); }
+                var hygieneWanderHarmony = new Harmony("simone.desynctegrator.hygienewander");
+                try { HygieneWanderRoomRolePatch.Install(hygieneWanderHarmony); }
+                catch (Exception e)
+                { hygieneWanderHarmony.UnpatchAll(hygieneWanderHarmony.Id); Log.Error("[Desynctegrator] HYGIENE WANDER PATCH FAILED (rolled back): " + e); }
                 var visualHarmony = new Harmony("simone.desynctegrator.visualeffects");
                 try { VisualEffectsRngPatch.Install(visualHarmony); }
                 catch (Exception e)
                 { visualHarmony.UnpatchAll(visualHarmony.Id); Log.Error("[Desynctegrator] VISUAL EFFECT RNG PATCH FAILED (rolled back): " + e); }
+                var idleBubbleHarmony = new Harmony("simone.desynctegrator.idlebubble");
+                try { IdleThinkingBubblePatch.Install(idleBubbleHarmony); }
+                catch (Exception e)
+                { idleBubbleHarmony.UnpatchAll(idleBubbleHarmony.Id); Log.Error("[Desynctegrator] IDLE THINKING BUBBLE PATCH FAILED (rolled back): " + e); }
             });
         }
     }

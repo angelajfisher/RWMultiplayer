@@ -18,7 +18,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.18.0";
+  internal const string Version="0.18.1";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,X,Z;
@@ -67,6 +67,20 @@ namespace DesyncDiagnostics {
     managerHarmony.UnpatchAll(managerHarmony.Id);
     Log.Warning("[DesyncDiagnostics] manager RNG stages disabled: "+ex);
    }
+   InstallTargeted("combat", CombatProbe.Install);
+   InstallTargeted("construction", ConstructionProbe.Install);
+   InstallTargeted("reading", ReadingProbe.Install);
+  }
+  static void InstallTargeted(string name,Action install) {
+   try { install(); } catch(Exception ex) {
+    new Harmony(Owner+"."+name).UnpatchAll(Owner+"."+name);
+    Log.Warning("[DesyncDiagnostics] "+name+" probe disabled: "+ex);
+   }
+  }
+  static void WriteTargeted(string dir,string stamp) {
+   try { CombatProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] combat dump failed: "+ex); }
+   try { ConstructionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] construction dump failed: "+ex); }
+   try { ReadingProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] reading dump failed: "+ex); }
   }
   static void Hook(Harmony harmony,MethodInfo method,string prefix) {
    if(method==null) throw new MissingMethodException(prefix);
@@ -127,18 +141,20 @@ namespace DesyncDiagnostics {
    } catch { errors++; }
   }
   internal static void Reset() {
-   if(enabled) Add(new Row {Event="game.finalize",Tick=Find.TickManager?.TicksGame??0});
+   if(enabled) { Add(new Row {Event="game.finalize",Tick=Find.TickManager?.TicksGame??0}); try { ConstructionProbe.Checkpoint("game.finalize"); } catch { errors++; } }
   }
   internal static void JoinPointCheckpoint() {
    if(!enabled||dumping) return; dumping=true;
    try {
     Add(new Row {Event="joinpoint.begin",Tick=Find.TickManager?.TicksGame??0});
+    try { ConstructionProbe.Checkpoint("joinpoint.begin"); } catch { errors++; }
     var dir=Path.Combine(GenFilePaths.SaveDataFolderPath,"DesyncDiagnostics");
     Directory.CreateDirectory(dir);
     var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
     // The host never opens a DesyncedWindow, so without these its journal is lost
     // and a desync can only be read from the joiner's side.
     SaveEvents(Path.Combine(dir,"Events-"+stamp+".tsv"));
+    WriteTargeted(dir,stamp);
     try { SaveGasState(Path.Combine(dir,"GasState-"+stamp+".tsv")); }
     catch(Exception ex) { Log.Warning("[DesyncDiagnostics] join-point gas checkpoint failed: "+ex); }
     Log.Message("[DesyncDiagnostics] "+Version+" host join-point checkpoint "+stamp+" at "+dir);
@@ -152,6 +168,7 @@ namespace DesyncDiagnostics {
     Directory.CreateDirectory(dir);
     var stamp=DateTime.UtcNow.ToString("yyyyMMdd-HHmmss-fff");
     SaveEvents(Path.Combine(dir,"Events-"+stamp+".tsv"));
+    WriteTargeted(dir,stamp);
     try { SaveGasState(Path.Combine(dir,"GasState-"+stamp+".tsv")); }
     catch(Exception ex) { Log.Warning("[DesyncDiagnostics] gas snapshot failed: "+ex); }
     Log.Message("[DesyncDiagnostics] "+Version+" full desync dump "+stamp+" at "+dir);

@@ -11,6 +11,8 @@ Version 1.5.17 has no 1.7 wall TV extension: Gameplay Niceties provides that fix
 
 ## Fixes
 
+- **Dubs Bad Hygiene bathroom wandering:** In multiplayer, the mod's wander postfix reads RimWorld's `Room.Role` property so dirty room roles are recalculated before it decides whether a cell is a bathroom. This addresses the null cached role seen after a join-point reload. Build completed with no errors; live multiplayer validation pending. It still relies on both peers calculating the same room role from their room state.
+- **Do Something for Idle thinking bubbles:** Isolates random draws made while creating the locally visible thinking bubble in multiplayer. Build completed with no errors; live multiplayer validation pending.
 - **Meal stacking:** Allows otherwise compatible meals to stack in multiplayer when only their What's Today's Menu names differ. Other stacking rules still apply.
 - **Deep snow:** Makes Vanilla Events Expanded add snow to the destroyed deep-snow object's map. Its original `Find.CurrentMap` lookup could choose a different map for each player during multifaction simulation.
 - **Terraforming and conduits:** Keeps compatible one-cell power conduits in place under eligible Fertile Fields terraforming blueprints, frames, and temporary buildings. This also applies in single-player; not every terraforming operation or terrain qualifies.

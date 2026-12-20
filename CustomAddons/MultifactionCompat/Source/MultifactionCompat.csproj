@@ -3,7 +3,7 @@
     <TargetFramework Condition="'$(RimWorldVersion)' != '1.7'">net48</TargetFramework><TargetFramework Condition="'$(RimWorldVersion)' == '1.7'">net10.0</TargetFramework>
     <LangVersion>12</LangVersion>
     <AssemblyName>MultifactionCompat</AssemblyName>
-    <Version>0.4.0</Version>
+    <Version>0.4.2</Version>
     <PublicizeAsReferenceAssemblies>false</PublicizeAsReferenceAssemblies>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
   </PropertyGroup>

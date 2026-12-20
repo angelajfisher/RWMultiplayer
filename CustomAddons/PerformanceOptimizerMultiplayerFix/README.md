@@ -1,4 +1,14 @@
-# Performance Optimizer Multiplayer Compatibility 0.3.0
+# Performance Optimizer Multiplayer Compatibility 0.3.1
+
+
+Version 0.3.1 bypasses Performance Optimizer's `SkillRecord.LearnRateFactor`
+cache while multiplayer is active. Its pawn-only cache key omits the skill,
+passion, direct-learning flag and changing learning saturation; using an entry
+from another call can change skill XP and potentially shared simulation state.
+The original game and other mod calculations run normally. The optimizer's
+single-player cache remains enabled. Both peers must update and fully restart.
+This addresses a confirmed cache-key flaw, not a proven cause of desync #45 or
+#46. Release build succeeded; live multiplayer validation is pending.
 
 Home for structural fixes between multiplayer and third-party performance mods or caches (no upstream
 update would resolve them), plus opt-in optimizations with synchronized settings. Everything that

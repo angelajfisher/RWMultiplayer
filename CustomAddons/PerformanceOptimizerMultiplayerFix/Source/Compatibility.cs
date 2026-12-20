@@ -15,11 +15,12 @@ public sealed class CompatibilityMod : Mod
     {
         InitCompatibilityRepair.Install();
         InvisibleCacheSafety.Register();
+        SkillLearningCacheSafety.Register();
         if (Multiplayer.API.MP.enabled)
             Multiplayer.API.MP.RegisterSyncMethod(typeof(OptimizationControls), nameof(OptimizationControls.SetOptions));
         LongEventHandler.ExecuteWhenFinished(() =>
         {
-            Install(); InvisibleCacheSafety.Install(); RaidOptimization.Install(); MovementOptimization.Install(); EndlessHorizonReloadCache.Install();
+            Install(); InvisibleCacheSafety.Install(); SkillLearningCacheSafety.Install(); RaidOptimization.Install(); MovementOptimization.Install(); EndlessHorizonReloadCache.Install();
             InstallBypass("sunlight", SunlightCachePatch.Install);
             InstallBypass("mood", MoodCachePatch.Install);
             InstallBypass("plants", PlantSocialCachePatch.InstallPlants);

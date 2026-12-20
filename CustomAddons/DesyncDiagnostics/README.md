@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.0 (RimWorld 1.7)
+# Desync Diagnostics 0.18.1 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -32,8 +32,17 @@ and dump I/O.
 peer, or a directory to select its newest event dump. It compares event order
 within overlapping interior ticks (the first and last retained ticks may be
 partial and are excluded) and ignores sequence numbers and localized display
-names. The parser treats quotes literally, matching the writer. `compare.py` is
-for legacy pawn-span captures only.
+names. The parser treats quotes literally, matching the writer.
+
+## Targeted journals
+
+Version 0.18.1 retains the local acid projectile and spike combat journal, and
+the construction and reading journals for the specific pawns and objects in
+reports #27, #28 and #30. These are bounded, local-only observations and need
+live multiplayer validation; the fixed IDs limit their usefulness for other
+cases. They are written at host join points and on desync. The broad thing-ID
+allocation trace and its stack-capture overhead are omitted after the statue ID
+fix. The earlier targeted quest, hauling and wander hooks are also omitted.
 
 ## History
 

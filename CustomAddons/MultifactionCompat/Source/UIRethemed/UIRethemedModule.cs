@@ -23,6 +23,7 @@ internal static class UIRethemedModule
         // skipped the component audit).
         Step("Work", () => InstallWork(harmony));
         Step("Schedule", () => InstallSchedule(harmony));
+        Step("loading-screen statue IDs", () => LoadingStatueIds.Install(harmony));
         Step("component audit", ComponentAudit.Run);
     }
 

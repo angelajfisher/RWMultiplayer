@@ -1,4 +1,4 @@
-# Multifaction Compatibility 0.4.1
+# Multifaction Compatibility 0.4.2
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
@@ -47,6 +47,15 @@ both no-op when the mod is absent.
 `GameplayNiceties` 0.3.1 no longer contains the popup patch, so keep both addons updated together.
 `ViewerAlerts.cs` was split out of `QuestSidebarAlerts.cs` (the cultist ritual and reimplantation
 alerts are not quest alerts); no behavior change.
+
+# Version 0.4.2: UI Rethemed loading-screen statue IDs
+
+During UI Rethemed Loading Screen's deferred `RunSlice`, `CompStatue.InitFakePawn`
+now uses Multiplayer's local ID scope for the rendering-only fake pawn and its
+clothing, genes and hediffs. The prior override is restored even on an exception;
+normal gameplay statue creation is outside this scope. This addresses the six
+shared IDs consumed on only one peer in desync #40. Release build completed with zero errors; live multiplayer validation
+is pending. Both players must update and restart.
 
 # Version 0.4.0: Multifaction Compatibility (renamed) and UI Rethemed series
 
