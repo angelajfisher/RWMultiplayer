@@ -1,13 +1,20 @@
-# Dryad Healing Defaults
+# Dryad Healing Defaults 0.1.0
 
-RimWorld 1.6 addon. Requires Harmony and Ideology for dryads. Load after Multiplayer
-and Multiplayer Compatibility when using them; every player needs the same addon.
+A **standalone** addon for RimWorld 1.6 and 1.7. It is deliberately independent of the other custom
+addons and of Multiplayer: it is useful in any game, including single-player, and it does not require
+Multiplayer or any faction addon. Keep it that way (no dependency on, or code shared with, the other
+addons). Requires Harmony and Ideology (for dryads). When Multiplayer is also installed, load it
+after Multiplayer and Multiplayer Compatibility; every player needs the same addon.
 
-New dryads default to creating healing pods. Existing dryads are enabled once on
-first loading with the addon. A saved migration flag preserves later manual choices,
-including choosing false. Vanilla mind-state resets no longer erase the preference.
-The existing Multiplayer synchronization for the vanilla toggle is retained.
-No per-tick scan, sampling, or stack tracing is added.
+New dryads default to creating healing pods. Existing dryads are enabled once on first loading with
+the addon. A saved migration flag preserves later manual choices, including choosing false. Vanilla
+mind-state resets no longer erase the preference. The existing Multiplayer synchronization for the
+vanilla toggle is retained. No per-tick scan, sampling, or stack tracing is added.
 
-Install the folder containing About and Assemblies in RimWorld's Mods folder,
-enable it, then restart. Build with `dotnet build Source/DryadHealingFix.csproj -c Release`.
+## Install and build
+
+Build it with the command in `AGENTS.md` ("Build and validate") using
+`CustomAddons/DryadHealingFix/Source/DryadHealingFix.csproj` and `-p:RimWorldVersion=1.7`, then copy
+`1.7/Assemblies/DryadHealingFix.dll`, `About/About.xml` and this README into
+`RimWorld/Mods/DryadHealingFix` and restart. The release package is built by
+`.github/workflows/dryad-healing-defaults.yml`.

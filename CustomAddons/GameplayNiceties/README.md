@@ -1,55 +1,50 @@
-# Version 0.3.1: Triumphant Research popup fix moved
+# Gameplay Niceties 0.3.1
 
-The Triumphant Research popup filtering below now lives in `MultifactionCompat/`
-(`ResearchPopupPatch.cs`), since it is about which faction sees something rather than a
-single-faction quirk. Behavior is unchanged. This addon no longer references Triumphant Research.
+Home for small gameplay and notification fixes that would exist **even with a single player
+faction**, and that carry no RNG or shared-state divergence risk. If the problem is that something
+shows or acts on another player faction's things, it belongs in
+[`MultifactionCompat/`](../MultifactionCompat/README.md) instead, even when it is display-only. See
+`AGENTS.md` for the full placement rules.
 
-# Version 0.3.0: Triumphant Research popup faction filtering (now in MultifactionCompat)
+Currently:
 
-`ResearchPopup.cs`: the `Triumphant Research` Workshop mod opens its
-completion popup for every player, whichever faction finished the research.
-In multiplayer, the popup and its sound now appear only for the researching
-faction. Only those two local calls are replaced: the mod's own changes to
-`doCompletionDialog`/`doCompletionLetter` affect shared letters and dialogs,
-so they still run identically on every client.
+- **Wall-mounted TVs** (`WallTelevision.cs`): reachable viewing positions, and watching from
+  side-facing beds.
+- **Rest until healed** (`RestUntilHealed.cs`): the order survives a patient watching from bed.
 
-Not covered: vanilla's own dialog for projects that unlock nothing, and two
-issues in Triumphant Research itself (a blank, erroring popup when it has no
-unlocks to show; a snooze button that is not synchronized).
+All players must enable this addon. Both fixes build clean for 1.7 and still need live multiplayer
+validation.
 
-Needs live multiplayer validation.
+# Version 0.3.1: Triumphant Research popup fix moved out
+
+The Triumphant Research popup filtering (0.3.0) is about which faction sees something, so it now
+lives in `MultifactionCompat/` (`ResearchPopupPatch.cs`). Behavior is unchanged. This addon no longer
+references Triumphant Research.
+
+# Version 0.3.0: Triumphant Research popup faction filtering (since moved to MultifactionCompat)
+
+The popup and its sound appeared for every player whichever faction finished the research. They now
+appear only for the researching faction; the mod's changes to shared letters and dialogs still run
+identically on every client. Superseded by 0.3.1.
 
 # Version 0.2.0: bed viewing and rest-until-healed
 
-- Wall TV, from bed: only a bed with the same rotation as the TV screen (facing
-  the opposite way to the viewer) is rejected. Side-facing beds now qualify.
-  Viewing area, line of sight and room rules are unchanged. Other TVs keep
-  vanilla's rule.
-- `RestUntilHealed.cs`: vanilla drops "rest until healed" when a patient starts
-  watching from bed. The flag now carries to the watch job, and the rest order is
-  queued again when watching ends. Applies to watch-from-bed buildings, not to
-  reading or meditating in bed. Interruptions and queued player orders are left
-  alone.
-
-Builds clean for 1.7; needs live multiplayer validation. All players need the
-same DLL.
+- Wall TV, from bed: only a bed with the same rotation as the TV screen (facing the opposite way to
+  the viewer) is rejected. Side-facing beds now qualify. Viewing area, line of sight and room rules
+  are unchanged. Other TVs keep vanilla's rule.
+- `RestUntilHealed.cs`: vanilla drops "rest until healed" when a patient starts watching from bed.
+  The flag now carries to the watch job, and the rest order is queued again when watching ends.
+  Applies to watch-from-bed buildings, not to reading or meditating in bed. Interruptions and queued
+  player orders are left alone.
 
 # Version 0.1.0: wall-mounted TV reachability
 
-Home for small gameplay/notification-behavior fixes for multiplayer that
-aren't performance-related, desync-prevention, or faction-scoping of
-gameplay state (fixes about which faction owns or sees something, even
-display-only ones, belong in `MultifactionCompat/` instead) - things that previously had no clean home and ended up misfiled in
-mods named for a different purpose.
+`WallTelevision.cs`: vanilla's `JoyGiver_WatchBuilding`/`JoyGiver_InteractBuilding` reachability check
+doesn't handle wall-mounted furniture well, so pawns can fail to path to or select a wall-mounted TV
+(e.g. the `[LTS]Furnishing` Workshop mod's `LTS_WallTelevision`) even when a reachable one exists.
+This is a structural gap in the vanilla job-giver, not a bug either RimWorld or `[LTS]Furnishing` is
+expected to fix upstream, so it stays here as a permanent fix. TV/chair selection is sorted by distance
+then a stable thing ID, specifically to avoid introducing client-dependent choice or RNG consumption
+that could desync a shared job assignment.
 
-`WallTelevision.cs`: vanilla's `JoyGiver_WatchBuilding`/
-`JoyGiver_InteractBuilding` reachability check doesn't handle wall-mounted
-furniture well, so pawns can fail to path to or select a wall-mounted TV
-(e.g. the `[LTS]Furnishing` Workshop mod's `LTS_WallTelevision`) even when a
-reachable one exists. This is a structural gap in the vanilla job-giver, not
-a bug either RimWorld or `[LTS]Furnishing` is expected to fix upstream, so it
-stays here as a permanent fix. TV/chair selection is sorted by distance then
-a stable thing ID, specifically to avoid introducing client-dependent choice
-or RNG consumption that could desync a shared job assignment.
-
-Needs live multiplayer validation.
+Desynctegrator's retained 1.6 build still has its own wall-TV extension; on 1.7 this addon provides it.

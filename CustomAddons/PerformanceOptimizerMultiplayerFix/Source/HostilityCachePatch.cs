@@ -4,7 +4,7 @@ using Multiplayer.API;
 using RimWorld;
 using Verse;
 
-namespace Desynctegrator
+namespace PerformanceOptimizerMultiplayerFix
 {
     internal static class HostilityCachePatch
     {
@@ -23,7 +23,7 @@ namespace Desynctegrator
             // Rebuild the original wrapper after patching the tiny PO hook: Mono
             // can inline it in a wrapper assembled before this mod initializes.
             harmony.Patch(target, postfix: new HarmonyMethod(typeof(HostilityCachePatch), nameof(PipelineMarker)));
-            Log.Message("[Desynctegrator] Multiplayer hostility response no longer uses Performance Optimizer's unsaved per-pawn throttle.");
+            Log.Message("[PO Multiplayer Compatibility] Multiplayer hostility response no longer uses Performance Optimizer's unsaved per-pawn throttle.");
         }
 
         internal static bool BeforePrefix(ref bool __result)

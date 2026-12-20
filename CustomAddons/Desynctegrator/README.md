@@ -2,7 +2,7 @@
 
 Build the 1.7 assembly from the repository root with `python3 CustomAddons/build_local.py Desynctegrator`. The script uses the installed game assemblies and `artifacts/tooling/dotnet/dotnet` (or `RWM_DOTNET`). The 1.6 assemblies here are the retained 1.5.14 binaries from the original project; this build command only targets 1.7.
 
-Compatibility fixes for RimWorld 1.6 and 1.7 multiplayer, including fixes for What's Today's Menu, Fertile Fields, Nice Bill Tab, Performance Optimizer, Animals Logic, Shoo, and Tech Advancing. Individual patches for optional mods only apply when those mods are present.
+Compatibility fixes for RimWorld 1.6 and 1.7 multiplayer, including fixes for What's Today's Menu, Fertile Fields, Nice Bill Tab, Visual Tweaks, Dubs Bad Hygiene, Vanilla Events Expanded, Shoo, and Tech Advancing. Individual patches for optional mods only apply when those mods are present.
 
 Install the same version on every player’s computer and restart RimWorld. Harmony, Multiplayer, and What's Today's Menu are declared dependencies. The package ID is `simone.desynctegrator`. Replace the old package on every player’s computer, enable this package in the mod list, and restart before loading the save.
 
@@ -17,12 +17,14 @@ Version 1.5.17 has no 1.7 wall TV extension: Gameplay Niceties provides that fix
 - **Visual Tweaks effects (1.5.18):** Isolates the RNG used by building-impact, explosion-ripple, shield-ripple and mech-spark effects. These spawn from simulation code only when local settings allow, which desynced peers during explosions. Effects still display. Confirmed working in live play on 2026-12-06.
 - **Dubs Bad Hygiene setup (1.5.19):** Map setup scans assembly names to find Dubs Skylight and threw on one peer when a loaded assembly had an unparseable name, skipping water area and grid setup there only. The scan now uses `FullName`. Which assembly has the bad name is unidentified. Confirmed working in live play on 2026-12-06.
 - **Nice Bill Tab controls:** Synchronizes bill suspension and resumption. It also isolates temporary mechanoid previews from shared IDs and simulation randomness.
-- **Performance Optimizer:** Bypasses selected caches and throttles in multiplayer when they could produce different results between players: sunlight, mood, extreme mental-break thresholds, social mode, plant long ticks, and configurable hostility responses. Some of these bypasses can cost performance; single-player optimizations remain active. Mood UI calculations also avoid changing the simulation’s instant-mood cache.
+- **Performance Optimizer:** the bypasses of its sunlight, mood, mental-break threshold, social-mode, plant long-tick and hostility-response caches moved to [Performance Optimizer Multiplayer Compatibility](../PerformanceOptimizerMultiplayerFix/README.md) 0.3.0. The retained 1.6 binaries here still contain them; the 1.7 build does not, so update both addons together.
 - **Season notifications:** Suppresses multiplayer season-start messages that could allocate shared IDs at different times. Season tracking and other notifications remain active.
 - **Tech Advancing notifications:** Suppresses multiplayer tech-level increase letters that could allocate shared IDs at different times. Research and tech-level progression remain active.
 - **Shoo warnings:** Keeps dangerous-animal warnings visible without adding them to the shared message history in multiplayer.
-- **Animals Logic play:** Handles a play-with-animal target disappearing while its heart effect is being drawn.
+- **Animals Logic play:** moved to [Upstream Compat Bridge](../UpstreamCompatBridge/README.md) (`AnimalPlayNullPatch`); it is expected to resolve once Animals Logic ships a fix.
 - **Random graphics:** Prevents random graphic material selection from advancing multiplayer simulation randomness.
 - **LTS wall televisions (1.6 only):** The retained 1.6 TV extension helps pawns find valid viewing positions for wall TVs placed on blocked wall tiles, including supported bed viewing. The TV must still be usable and the viewing position reachable. On 1.7 this fix is in [Gameplay Niceties](../GameplayNiceties/README.md).
+
+What belongs here: desync fixes for a specific campaign mod (shared IDs, RNG, per-peer state) that are not about Performance Optimizer (those go to `PerformanceOptimizerMultiplayerFix/`), not tied to an upstream update (`UpstreamCompatBridge/`) and not about which faction owns something (`MultifactionCompat/`).
 
 These fixes address specific compatibility problems; they do not prevent every possible desync. Some have headless regression coverage but still need confirmation in a live multiplayer game.

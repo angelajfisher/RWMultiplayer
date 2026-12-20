@@ -29,30 +29,10 @@ namespace Desynctegrator
                 try { NiceBillPreviewPatch.Install(niceBillHarmony); }
                 catch (Exception e)
                 { niceBillHarmony.UnpatchAll(niceBillHarmony.Id); Log.Error("[Desynctegrator] NICE BILL TAB PREVIEW PATCH FAILED (rolled back): " + e); }
-                var sunlightHarmony = new Harmony("simone.desynctegrator.sunlight");
-                try { SunlightCachePatch.Install(sunlightHarmony); }
-                catch (Exception e)
-                { sunlightHarmony.UnpatchAll(sunlightHarmony.Id); Log.Error("[Desynctegrator] SUNLIGHT CACHE PATCH FAILED (rolled back): " + e); }
                 var suspendHarmony = new Harmony("simone.desynctegrator.nicebillsuspend");
                 try { NiceBillSuspendPatch.Install(suspendHarmony); }
                 catch (Exception e)
                 { suspendHarmony.UnpatchAll(suspendHarmony.Id); Log.Error("[Desynctegrator] BILL SUSPEND PATCH FAILED (rolled back): " + e); }
-                var moodHarmony = new Harmony("simone.desynctegrator.mood");
-                try { MoodCachePatch.Install(moodHarmony); }
-                catch (Exception e)
-                { moodHarmony.UnpatchAll(moodHarmony.Id); Log.Error("[Desynctegrator] MOOD CACHE PATCH FAILED (rolled back): " + e); }
-                var plantHarmony = new Harmony("simone.desynctegrator.plants");
-                try { PlantSocialCachePatch.InstallPlants(plantHarmony); }
-                catch (Exception e)
-                { plantHarmony.UnpatchAll(plantHarmony.Id); Log.Error("[Desynctegrator] PLANT THROTTLE PATCH FAILED (rolled back): " + e); }
-                var socialHarmony = new Harmony("simone.desynctegrator.socialmode");
-                try { PlantSocialCachePatch.InstallSocial(socialHarmony); }
-                catch (Exception e)
-                { socialHarmony.UnpatchAll(socialHarmony.Id); Log.Error("[Desynctegrator] SOCIAL MODE CACHE PATCH FAILED (rolled back): " + e); }
-                var thresholdHarmony = new Harmony("simone.desynctegrator.mentalthreshold");
-                try { MentalThresholdCachePatch.Install(thresholdHarmony); }
-                catch (Exception e)
-                { thresholdHarmony.UnpatchAll(thresholdHarmony.Id); Log.Error("[Desynctegrator] MENTAL THRESHOLD PATCH FAILED (rolled back): " + e); }
                 var shooHarmony = new Harmony("simone.desynctegrator.shoo");
                 try { ShooNotificationPatch.Install(shooHarmony); }
                 catch (Exception e)
@@ -65,10 +45,6 @@ namespace Desynctegrator
                 try { GraphicRandomPatch.Install(graphicHarmony); }
                 catch (Exception e)
                 { graphicHarmony.UnpatchAll(graphicHarmony.Id); Log.Error("[Desynctegrator] RANDOM GRAPHIC PATCH FAILED (rolled back): " + e); }
-                var hostilityHarmony = new Harmony("simone.desynctegrator.hostility");
-                try { HostilityCachePatch.Install(hostilityHarmony); }
-                catch (Exception e)
-                { hostilityHarmony.UnpatchAll(hostilityHarmony.Id); Log.Error("[Desynctegrator] HOSTILITY CACHE PATCH FAILED (rolled back): " + e); }
                 var deepSnowHarmony = new Harmony("simone.desynctegrator.deepsnow");
                 try { DeepSnowMapPatch.Install(deepSnowHarmony); }
                 catch (Exception e)
