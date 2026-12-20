@@ -11,6 +11,17 @@ that mod rolls back only this patch.
 Needs live multiplayer validation (the joiner should no longer see the alert for a trader at the
 host's colony).
 
+`ResearchPopupPatch.cs` (moved here from `GameplayNiceties` 0.3.0, behavior unchanged): the
+`Triumphant Research` Workshop mod opens its completion popup for every player, whichever faction
+finished the research. In multiplayer, the popup and its sound now appear only for the researching
+faction. Only those two local calls are replaced: the mod's own changes to
+`doCompletionDialog`/`doCompletionLetter` affect shared letters and dialogs, so they still run
+identically on every client. Installed after load like the trader patch. Not covered: vanilla's own
+dialog for projects that unlock nothing, and two issues in Triumphant Research itself (a blank,
+erroring popup when it has no unlocks to show; a snooze button that is not synchronized). Needs live
+multiplayer validation. Players must disable nothing: GameplayNiceties no longer contains this patch,
+so keep both addons updated together.
+
 # Version 0.4.0: Multifaction Compatibility (renamed) and UI Rethemed series
 
 This mod was "Multiplayer Quest Faction Fix"; it is now **Multifaction Compatibility**, the home for

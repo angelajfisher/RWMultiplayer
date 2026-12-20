@@ -1,4 +1,10 @@
-# Version 0.3.0: Triumphant Research popup faction filtering
+# Version 0.3.1: Triumphant Research popup fix moved
+
+The Triumphant Research popup filtering below now lives in `MultifactionCompat/`
+(`ResearchPopupPatch.cs`), since it is about which faction sees something rather than a
+single-faction quirk. Behavior is unchanged. This addon no longer references Triumphant Research.
+
+# Version 0.3.0: Triumphant Research popup faction filtering (now in MultifactionCompat)
 
 `ResearchPopup.cs`: the `Triumphant Research` Workshop mod opens its
 completion popup for every player, whichever faction finished the research.
