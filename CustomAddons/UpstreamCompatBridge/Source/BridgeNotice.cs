@@ -14,6 +14,9 @@ public sealed class BridgeMod : Mod
     public BridgeMod(ModContentPack content) : base(content)
     {
         GeneAssistantCompatibility.InstallIfNeeded();
+        // Must run here, not in the deferred block: it has to hook Multiplayer Compatibility before its
+        // own ExecuteWhenFinished attempt, which starts only after every Mod constructor has run.
+        AdvancedResourceProcessorSyncFix.InstallIfNeeded();
         BiocodeCompatibility.Install();
         LongEventHandler.ExecuteWhenFinished(() =>
         {
@@ -28,6 +31,7 @@ public sealed class BridgeMod : Mod
             if (RomanceOnTheRimCompatibility.RequiresUpstreamFix) return;
             if (GeneAssistantCompatibility.RequiresUpstreamFix) return;
             if (AnimalBehaviourGizmoSyncFix.RequiresUpstreamFix) return;
+            if (AdvancedResourceProcessorSyncFix.RequiresUpstreamFix) return;
             if (AnimalPlayNullPatch.RequiresUpstreamFix) return;
             if (RealDiningMoodlessPatch.RequiresUpstreamFix) return;
             if (OpenTheWindowsGhostPatch.RequiresUpstreamFix) return;
