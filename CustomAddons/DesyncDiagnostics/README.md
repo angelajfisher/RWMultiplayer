@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.1 (RimWorld 1.7)
+# Desync Diagnostics 0.18.2 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -35,6 +35,19 @@ partial and are excluded) and ignores sequence numbers and localized display
 names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
+
+Version 0.18.2 adds `CleaningRecovery-*.tsv` for cleansweeper 2856618 and
+sky eel 2481350. It records Dubs Bad Hygiene cleaning checks and their existing
+results, work selection, job target queues, recovery and message-ID allocation.
+Post-load and host join-point checkpoints capture the home-area filth list in
+order (up to 512 entries) and ID counters. The 32,768-row journal records
+capture, retention, eviction and error counts. These fixed IDs are specific to
+the campaign; a different pawn or eel needs a new capture. No work check is
+rerun, and the journal does not identify individual short-circuit checks.
+Install the same build on both peers and restart. After a desync collect the
+newest ZIP and both peers’ matching `CleaningRecovery-*.tsv` and
+`Events-*.tsv` files. Build validation completed; live multiplayer validation
+is pending.
 
 Version 0.18.1 retains the local acid projectile and spike combat journal, and
 the construction and reading journals for the specific pawns and objects in
