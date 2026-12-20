@@ -1,3 +1,16 @@
+# Version 0.4.0: "Orbital trader available" alert faction filtering
+
+`OrbitalTraderAlert.cs`: the `We Had a Trader?` Workshop mod's
+`Alert_OrbitalTrader` scans every map for passing ships and comms consoles, so
+a player saw "Orbital trader available" for a trader visiting another player
+faction's colony. In multiplayer, its report, label and tooltip now only
+consider maps whose `ParentFaction` is the local faction. Display only; no
+simulation state is read or written. Outside multiplayer the original code runs
+unchanged. The patch no-ops if the mod isn't installed.
+
+Needs live multiplayer validation (joiner should no longer see the alert for a
+trader at the host's colony).
+
 # Version 0.3.0: Triumphant Research popup faction filtering
 
 `ResearchPopup.cs`: the `Triumphant Research` Workshop mod opens its
