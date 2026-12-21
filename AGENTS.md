@@ -196,6 +196,12 @@ through `AsyncWorldTimeComp` (schedules the long event) and
    path for the common case of host-and-server-in-one-process. Remote/standalone
    paths are unchanged.
 
+**The host's startup upload counts as a join point for the cooldown.** `HandleWorldDataUpload` records it with
+`WorldData.MarkWorldDataCurrent`, so a non-forced join request (`TryStartJoinPointCreation`, a 30 `workTicks`
+cooldown) is skipped while the host has not ticked since; the joiner gets the startup snapshot plus the commands
+recorded since (`worldData.mapCmds`). Forced requests (desync, explicit save, `/joinpoint`) still create one, and
+paused time does not expire the cooldown because `workTicks` counts only ticks where something progressed.
+
 When a join point feels slow, break the `[Join point timing]` log lines down by
 phase before guessing at a cause — `save`, `reload`, `state restoration`,
 `snapshot`, `redraw`, and the upload lines are all logged separately, and the

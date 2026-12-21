@@ -87,6 +87,81 @@ public class ServerTest
         finally { MultiplayerServer.instance = prior; }
     }
 
+    // The host's startup upload is a complete snapshot taken at that tick. A joiner that connects before the
+    // host has ticked (e.g. the host has not unpaused after loading) must be served that snapshot instead of
+    // triggering a second save/reload/upload.
+    [Test]
+    public void StartupWorldUploadSatisfiesTheJoinPointCooldown()
+    {
+        var prior = MultiplayerServer.instance;
+        try
+        {
+            var server = MultiplayerServer.instance = new MultiplayerServer(new ServerSettings { direct = false, lan = false });
+            server.hostUsername = "Host";
+            var conn = new RecordingConnection("Host");
+            conn.serverPlayer = new ServerPlayer(0, conn);
+            conn.ChangeState(ConnectionStateEnum.ServerPlaying);
+            var state = (ServerPlayingState)conn.StateObj!;
+
+            var writer = new ByteWriter();
+            writer.WriteInt32(1);
+            writer.WriteInt32(7);
+            writer.WritePrefixedBytes(new byte[] { 1, 2, 3 });
+            writer.WritePrefixedBytes(new byte[] { 4, 5 });
+            writer.WritePrefixedBytes(new byte[] { 6 });
+
+            Assert.That(server.worldData.lastJoinPointAtTick, Is.EqualTo(-1));
+            Assert.That(server.worldData.CreatingJoinPoint, Is.False);
+
+            // Startup upload: no join point is in progress.
+            server.workTicks = 0;
+            state.HandleWorldDataUpload(new ByteReader(writer.ToArray()));
+            Assert.That(server.worldData.savedGame, Is.EqualTo(new byte[] { 4, 5 }));
+
+            Assert.That(server.worldData.TryStartJoinPointCreation(), Is.False,
+                "a joiner arriving before the host has ticked must reuse the startup snapshot");
+            Assert.That(server.worldData.CreatingJoinPoint, Is.False);
+
+            // Still within the cooldown after a few ticks of real work.
+            server.workTicks = 29;
+            Assert.That(server.worldData.TryStartJoinPointCreation(), Is.False);
+
+            // A forced request (desync, explicit save, /joinpoint) always creates one.
+            Assert.That(server.worldData.TryStartJoinPointCreation(true), Is.True);
+            server.worldData.AbortJoinPointCreation();
+        }
+        finally { MultiplayerServer.instance = prior; }
+    }
+
+    [Test]
+    public void JoinPointIsCreatedOnceTheHostHasTickedPastTheCooldown()
+    {
+        var prior = MultiplayerServer.instance;
+        try
+        {
+            var server = MultiplayerServer.instance = new MultiplayerServer(new ServerSettings { direct = false, lan = false });
+            server.hostUsername = "Host";
+            var conn = new RecordingConnection("Host");
+            conn.serverPlayer = new ServerPlayer(0, conn);
+            conn.ChangeState(ConnectionStateEnum.ServerPlaying);
+            var state = (ServerPlayingState)conn.StateObj!;
+
+            var writer = new ByteWriter();
+            writer.WriteInt32(0);
+            writer.WritePrefixedBytes(new byte[] { 4, 5 });
+            writer.WritePrefixedBytes(new byte[] { 6 });
+
+            server.workTicks = 0;
+            state.HandleWorldDataUpload(new ByteReader(writer.ToArray()));
+
+            server.workTicks = 30;
+            Assert.That(server.worldData.TryStartJoinPointCreation(), Is.True,
+                "once the host has ticked, the startup snapshot is too old to hand to a joiner as is");
+            server.worldData.AbortJoinPointCreation();
+        }
+        finally { MultiplayerServer.instance = prior; }
+    }
+
     [Test]
     public async Task JoinPointAbortUnblocksWaiters()
     {
