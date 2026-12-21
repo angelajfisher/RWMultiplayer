@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.6 (RimWorld 1.7)
+# Desync Diagnostics 0.18.7 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -35,6 +35,32 @@ partial and are excluded) and ignores sequence numbers and localized display
 names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
+
+Version 0.18.7 adds `CapacityTimeline-*.tsv` and `CapacityCheckpoints-*.tsv`
+for the Moving capacity of all pawns. The timeline records first or changed
+cache reads, invalidations, clears, existing Moving calculations, nested
+capacity results and existing body-part efficiency results. Rows identify the
+pawn, map, thread, reload generation, interface/simulation/command and loading
+context; calculation and invalidation rows include raw hediff severity, age and
+body-part information. It does not request a capacity, invalidate a cache, or
+recalculate any health value. The separate checkpoint journal records the raw
+Moving cache for up to 1,024 spawned pawns per map at finalization, the first
+eligible simulation tick, and host join points; it reports truncation.
+
+The timeline retains the first 4,096 and newest 65,536 rows and uses limits of
+1,024 rows per tick, or 8,192 during loading. Checkpoints retain 8,192 rows.
+Headers report evictions, skipped rows, errors and stack sampling. Stacks are
+local diagnostic context only: JIT, Harmony, thread IDs and reload generation
+can differ between peers and must not be used for cross-peer desync checks.
+Capture starts when a multiplayer session exists and can miss earlier load calls;
+it can also miss calls outside the simulation thread unless the game is loading,
+and the first simulation checkpoint can occur after earlier loading activity.
+Build and headless hook validation are complete; live validation and overhead
+measurement are pending. Both peers must update and restart. After a desync,
+collect the newest ZIP and both peers' `CapacityTimeline-*.tsv`,
+`CapacityCheckpoints-*.tsv`, `MovementInputs-*.tsv`, `PathProgress-*.tsv`,
+`PathCheckpoints-*.tsv` and `Events-*.tsv` files.
+
 
 Version 0.18.6 adds `MovementInputs-*.tsv`, recording the results of existing
 movement-speed, relevant stat/capacity, light/sky, roof and weather calls made during

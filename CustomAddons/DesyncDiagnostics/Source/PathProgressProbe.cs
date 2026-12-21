@@ -118,7 +118,7 @@ namespace DesyncDiagnostics {
   static void FirstTickCheckpoint() {
    try {
     if(Volatile.Read(ref pendingCheckpoint)==0||!Active||Current.Game==null||Find.Maps==null||Find.Maps.Count==0)return;
-    if(Interlocked.Exchange(ref pendingCheckpoint,0)!=0) Checkpoint("firstSimulationTick");
+    if(Interlocked.Exchange(ref pendingCheckpoint,0)!=0) { Checkpoint("firstSimulationTick"); CapacityTimelineProbe.Checkpoint("firstSimulationTick"); }
    } catch { errors++; }
   }
   internal static void Checkpoint(string phase) {
