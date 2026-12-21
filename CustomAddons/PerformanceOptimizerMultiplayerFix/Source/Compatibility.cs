@@ -13,6 +13,7 @@ public sealed class CompatibilityMod : Mod
 {
     public CompatibilityMod(ModContentPack content) : base(content)
     {
+        ShadowVerify.StartLogMirror(); // first, so this mod's own startup lines are captured too
         InitCompatibilityRepair.Install();
         InvisibleCacheSafety.Register();
         SkillLearningCacheSafety.Register();

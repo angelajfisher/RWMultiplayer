@@ -40,9 +40,10 @@ internal static class ShadowVerify
 
     static StreamWriter writer;
     static bool writerFailed;
+    static readonly object gate = new object();
     static readonly List<string> pendingLines = new List<string>();
-    static long startStamp, lastReportStamp, bytesWritten;
-    static int detailLines, internalErrors, reportCountdown;
+    static long startStamp = Stopwatch.GetTimestamp(), lastReportStamp, bytesWritten;
+    static int detailLines, internalErrors, reportCountdown, mirroredLines;
 
     // ---- shared helpers -------------------------------------------------------------------------------
 
@@ -60,47 +61,135 @@ internal static class ShadowVerify
     static void Track(HashSet<int> set, int id) { if (set.Count < MaxTrackedIds) set.Add(id); }
 
     // Opens the log on first real data and flushes the install-time lines buffered before it.
+    static string Role()
+    {
+        try { return global::Multiplayer.API.MP.IsHosting ? "host" : "client"; }
+        catch { return "unknown"; }
+    }
+
     static void EnsureWriter()
     {
-        if (writer != null || writerFailed) return;
-        try
+        string opened = null, failed = null;
+        lock (gate)
         {
-            var dir = MP.LogsDir;
-            var old = Directory.GetFiles(dir, "PoShadow-*.log");
-            Array.Sort(old, StringComparer.Ordinal);
-            for (int i = 0; i < old.Length - (MaxLogFiles - 1); i++)
-                try { File.Delete(old[i]); } catch { }
+            if (writer != null || writerFailed) return;
+            try
+            {
+                var dir = MP.LogsDir;
+                var old = Directory.GetFiles(dir, "PoShadow-*.log");
+                Array.Sort(old, StringComparer.Ordinal);
+                for (int i = 0; i < old.Length - (MaxLogFiles - 1); i++)
+                    try { File.Delete(old[i]); } catch { }
 
-            LogPath = Path.Combine(dir, "PoShadow-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            writer = new StreamWriter(new FileStream(LogPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
-            foreach (var line in pendingLines) { writer.WriteLine(line); bytesWritten += line.Length + 1; }
-            pendingLines.Clear();
-            Log.Message("[PO Shadow] Multiplayer session detected; writing diagnostics to " + LogPath);
+                LogPath = Path.Combine(dir, "PoShadow-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+                writer = new StreamWriter(new FileStream(LogPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
+                var header = $"HEADER addon={typeof(ShadowVerify).Assembly.GetName().Version} rimworld={VersionControl.CurrentVersionString} " +
+                             $"role={Role()} machine-local-time={DateTime.Now:yyyy-MM-dd HH:mm:ss}";
+                writer.WriteLine(header);
+                bytesWritten += header.Length + 1;
+                foreach (var line in pendingLines) { writer.WriteLine(line); bytesWritten += line.Length + 1; }
+                pendingLines.Clear();
+                opened = LogPath;
+            }
+            catch (Exception e)
+            {
+                writerFailed = true;
+                failed = e.Message;
+            }
         }
-        catch (Exception e)
-        {
-            writerFailed = true;
-            Log.Warning("[PO Shadow] Could not open the diagnostics log (diagnostics continue unlogged): " + e.Message);
-        }
+        // Outside the lock: the game's log lock is taken by Log.*, and Mirror takes ours while holding it.
+        if (opened != null) Log.Message("[PO Shadow] Multiplayer session detected; writing diagnostics to " + opened);
+        if (failed != null) Log.Warning("[PO Shadow] Could not open the diagnostics log (diagnostics continue unlogged): " + failed);
     }
 
     static void Write(string line, bool detail = false)
     {
         try
         {
-            if (bytesWritten > MaxLogBytes) return;
-            if (detail && detailLines >= MaxDetailLines) return;
-            var text = $"[+{(Stopwatch.GetTimestamp() - startStamp) / Stopwatch.Frequency}s tick={Tick}] {line}";
-            if (detail) { detailLines++; EnsureWriter(); }
-            if (writer == null)
+            lock (gate)   // Log messages can arrive from any thread
             {
-                if (!writerFailed && pendingLines.Count < 200) pendingLines.Add(text);
-                return;
+                if (bytesWritten > MaxLogBytes) return;
+                if (detail && detailLines >= MaxDetailLines) return;
+                var text = $"[+{(Stopwatch.GetTimestamp() - startStamp) / Stopwatch.Frequency}s tick={Tick}] {line}";
+                if (detail) { detailLines++; EnsureWriter(); }
+                if (writer == null)
+                {
+                    if (!writerFailed && pendingLines.Count < 800) pendingLines.Add(text);
+                    return;
+                }
+                writer.WriteLine(text);
+                bytesWritten += text.Length + 1;
             }
-            writer.WriteLine(text);
-            bytesWritten += text.Length + 1;
         }
         catch { /* diagnostics must never throw into the game */ }
+    }
+
+    // ---- Player.log mirroring ---------------------------------------------------------------------------
+    // Copies the lines relevant to this analysis from the game's log into the PoShadow log, so one file is
+    // enough (Player.log rotates on every restart). Patched at the very start of this mod's constructor and
+    // backfilled from the game's in-memory message queue so Performance Optimizer's own startup lines are kept.
+
+    const int MaxMirroredLines = 600;
+    static readonly string[] MirrorPatterns =
+    {
+        "[PO Shadow]", "[PO Multiplayer Compatibility]", "PerformanceOptimizer", "Performance Optimizer",
+        "[Join point timing]", "Rendering resumed after", "interface cache",
+        // Multiplayer's actual desync-time messages (not the startup tracing banners, nor other addons' names).
+        "Desync info writing", "writing desync info", "replay for desync", "about to desync", "desync stack could not"
+    };
+    [ThreadStatic] static bool mirroring;
+    static bool mirrorStarted;
+
+    internal static void StartLogMirror()
+    {
+        if (mirrorStarted) return;
+        mirrorStarted = true;
+        try
+        {
+            var h = new Harmony(Owner + ".logmirror");
+            var enqueue = AccessTools.Method(typeof(LogMessageQueue), nameof(LogMessageQueue.Enqueue), new[] { typeof(LogMessage) })
+                ?? throw new MissingMethodException("LogMessageQueue.Enqueue(LogMessage) not found");
+            // Backfill first so earlier startup lines come before live ones.
+            try { foreach (var m in new List<LogMessage>(Log.Messages)) Mirror(m); } catch { }
+            h.Patch(enqueue, postfix: new HarmonyMethod(typeof(ShadowVerify), nameof(MirrorPostfix)) { priority = Priority.Last });
+        }
+        catch (Exception e)
+        {
+            Log.Warning("[PO Shadow] Could not mirror Player.log lines into the diagnostics log: " + e.Message);
+        }
+    }
+
+    static void MirrorPostfix(LogMessage msg) => Mirror(msg);
+
+    static void Mirror(LogMessage msg)
+    {
+        if (mirroring || msg == null) return;
+        try
+        {
+            var text = msg.text;
+            if (string.IsNullOrEmpty(text)) return;
+            bool hit = false;
+            for (int i = 0; !hit && i < MirrorPatterns.Length; i++)
+                hit = text.IndexOf(MirrorPatterns[i], StringComparison.Ordinal) >= 0;
+            if (!hit || mirroredLines >= MaxMirroredLines) return;
+            mirroring = true;
+            mirroredLines++;
+            if (text.Length > 1500) text = text.Substring(0, 1500) + "...";
+            var level = msg.type == LogMessageType.Error ? "ERROR" : msg.type == LogMessageType.Warning ? "WARN" : "INFO";
+            if (msg.type == LogMessageType.Error)
+            {
+                // Just the top of the stack: enough to tell which patch threw.
+                var stack = msg.StackTrace;
+                if (!string.IsNullOrEmpty(stack))
+                {
+                    var lines = stack.Split('\n');
+                    text += " | stack: " + string.Join(" <- ", lines, 0, Math.Min(4, lines.Length)).Replace("\r", "");
+                }
+            }
+            Write($"PLAYERLOG {level} x{msg.repeats}: {text}");
+        }
+        catch { }
+        finally { mirroring = false; }
     }
 
     static void InternalError(string where, Exception e)
@@ -132,7 +221,7 @@ internal static class ShadowVerify
 
     internal static void Install()
     {
-        startStamp = lastReportStamp = Stopwatch.GetTimestamp();
+        lastReportStamp = Stopwatch.GetTimestamp();
         Active = true;
         Write("PO shadow-verify diagnostics started. Cached-vs-fresh checks only run on Performance Optimizer cache hits; " +
               "hostility and plant TickLong are timed, never re-executed.");
@@ -208,7 +297,7 @@ internal static class ShadowVerify
     {
         EnsureWriter();
         double tickMs = Ms(S.tickStamps);
-        Write($"BASELINE ticks={S.ticks} tickMs={tickMs:F1} avgTickMs={(S.ticks > 0 ? tickMs / S.ticks : 0):F3} internalErrors={internalErrors}");
+        Write($"BASELINE role={Role()} ticks={S.ticks} tickMs={tickMs:F1} avgTickMs={(S.ticks > 0 ? tickMs / S.ticks : 0):F3} internalErrors={internalErrors}");
 
         if (S.ifCalls > 0 || S.ifHits > 0)
         {

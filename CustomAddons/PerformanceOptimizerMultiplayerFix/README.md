@@ -1,4 +1,18 @@
-# Performance Optimizer Multiplayer Compatibility 0.4.1
+# Performance Optimizer Multiplayer Compatibility 0.4.2
+
+## Version 0.4.2: the PoShadow log is self-contained
+
+The `PoShadow-*.log` now also carries the `Player.log` lines relevant to this analysis, as `PLAYERLOG
+INFO/WARN/ERROR` lines (errors include the top four stack frames), so one file per machine is enough and
+nothing is lost when `Player.log` rotates on the next restart. Mirrored: lines containing `[PO Shadow]`,
+`[PO Multiplayer Compatibility]`, `PerformanceOptimizer` / `Performance Optimizer` (including Performance
+Optimizer's own errors), `[Join point timing]` (when each host reload/cache clear happened),
+`Rendering resumed after` (the minimized-window timing confound), Multiplayer Compatibility's
+`interface cache` warning, and Multiplayer's desync-time messages. The mirror is installed at the very start
+of this mod's constructor and backfilled from the game's in-memory message queue (last 1000 messages), so the
+optimizer's own startup lines are included. At most 600 lines are mirrored. The file also starts with a
+`HEADER` line (addon version, game version, `role=host|client`, local time), and each `BASELINE` line states
+the role, so a host log and a joiner log can be compared directly.
 
 ## Version 0.4.1: shadow-verify and cost diagnostics are always on
 
