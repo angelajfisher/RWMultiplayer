@@ -4,6 +4,7 @@
     <AssemblyName>UpstreamCompatBridge</AssemblyName>
     <MpAssembliesPath Condition="'$(MpAssembliesPath)' == ''">../../../1.7/AssembliesCustom</MpAssembliesPath>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <ModAssemblyDir Condition="'$(ModAssemblyDir)' == ''">../Assemblies</ModAssemblyDir>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Krafs.Rimworld.Ref" Version="1.7.5028-unstable" ExcludeAssets="runtime" />
@@ -14,6 +15,6 @@
     <Reference Include="MultiplayerCommon"><HintPath>$(MpAssembliesPath)/MultiplayerCommon.dll</HintPath><Private>false</Private></Reference>
   </ItemGroup>
   <Target Name="CopyModAssembly" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="../Assemblies" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(ModAssemblyDir)" />
   </Target>
 </Project>

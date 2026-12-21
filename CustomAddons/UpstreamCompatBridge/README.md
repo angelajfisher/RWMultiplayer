@@ -18,6 +18,15 @@ Open The Windows (`OpenTheWindows`, no 1.7 build; it runs on its 1.6 folder thro
 
 Doormats (`Alias.Doormats`, 1.3.2): its defs ask for textures named `Doormat`, `DoormatMedium`, `DoormatBig`, `Linked/DoormatLinked` and `DoormatLinkedIcon`, but the files are `DoorMat*` (capital M). Windows ignores file-name case; the game's texture lookup on macOS does not, so every doormat logged "Could not load Texture2D" and "MatFrom with null sourceTex" and had no graphic (first seen 2026-12-16, right after the mod's Steam update; whether that update introduced the mismatch is unverified). The bridge registers an alias key in the mod's own texture dictionary for each requested path that only matches a file by case. Nothing is renamed or edited on disk. It must run before the defs load their graphics, so it is the first thing the bridge's `ExecuteWhenFinished` callback does. `DoormatsTextureCaseFix.RequiresUpstreamFix` feeds the removal notice and clears when the names match. Not yet confirmed in game.
 
+Vanilla Expanded Framework scaling caches: after a multiplayer load, the bridge
+regenerates VEF scaling on the main thread and invalidates dependent pawn pain and
+capacity caches before the first multiplayer tick, including the initialization tick
+queued during loading. This targets a suspected load-thread mismatch;
+it does not undo any state changes already made during loading. Both peers must
+install the same build and restart. Live multiplayer validation is pending. The
+removal notice stays blocked while VEF is present because there is no reliable
+automatic upstream-fix marker.
+
 ## Romance on the Rim (telardo.RomanceOnTheRim)
 
 Romance on the Rim has no multiplayer support and Multiplayer Compatibility has none for it, so every Romance on the Rim fix lives in `Source/RotR/`, started from `RomanceOnTheRimCompatibility`. These patches use Multiplayer's client types, so they are skipped entirely when the Multiplayer mod is not active (the bridge's other fixes still work in single-player). Each piece runs in its own Harmony instance and rolls back on failure. They stand down when Multiplayer Compatibility ships its own `Multiplayer.Compat.telardo_RomanceOnTheRim` type (matched by that exact package-ID name), and the removal notice waits for that. Not yet confirmed in live play beyond what is noted; all players must install the same version and fully restart.

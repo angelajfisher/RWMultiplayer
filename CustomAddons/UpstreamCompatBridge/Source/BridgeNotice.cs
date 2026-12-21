@@ -27,6 +27,7 @@ public sealed class BridgeMod : Mod
             RealDiningMoodlessPatch.InstallIfNeeded();
             OpenTheWindowsGhostPatch.InstallIfNeeded();
             RomanceOnTheRimCompatibility.InstallIfNeeded();
+            VefLoadCacheRepair.InstallIfNeeded();
             if (shown) return;
             if (RomanceOnTheRimCompatibility.RequiresUpstreamFix) return;
             if (GeneAssistantCompatibility.RequiresUpstreamFix) return;
@@ -36,6 +37,7 @@ public sealed class BridgeMod : Mod
             if (RealDiningMoodlessPatch.RequiresUpstreamFix) return;
             if (OpenTheWindowsGhostPatch.RequiresUpstreamFix) return;
             if (DoormatsTextureCaseFix.RequiresUpstreamFix) return;
+            if (VefLoadCacheRepair.RequiresUpstreamFix) return;
             if (BiocodeCompatibility.HasDuplicateWeaponComponents()) return;
             foreach (string marker in RequiredUpstreamMarkers)
                 if (DefDatabase<OfficialRestoreMarker>.GetNamedSilentFail(marker) == null)
