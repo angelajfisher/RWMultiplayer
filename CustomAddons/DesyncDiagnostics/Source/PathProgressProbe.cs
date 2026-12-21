@@ -31,7 +31,7 @@ namespace DesyncDiagnostics {
   }
   struct Row { internal long Seq; internal int Tick,Map,Pawn; internal string Event,Before,After,Detail; }
   static readonly Row[] rows=new Row[Capacity], checkpoints=new Row[CheckpointCapacity];
-  static int next,count,checkpointNext,checkpointCount,mainThread,budgetTick=int.MinValue,tickRows;
+  static int next,count,checkpointNext,checkpointCount,mainThread,budgetTick=int.MinValue,tickRows,pendingCheckpoint;
   static long total,checkpointTotal,errors,skipped; static bool installed,writing;
   [ThreadStatic] static bool inPather;
   [ThreadStatic] static Pawn currentPawn;
@@ -41,6 +41,7 @@ namespace DesyncDiagnostics {
   static readonly FieldInfo LastEntered=AccessTools.Field(typeof(Pawn_PathFollower),"lastEnteredCellTick");
   static readonly MethodInfo RandState=AccessTools.PropertyGetter(typeof(Rand),"StateCompressed");
   static bool Active => installed&&!writing&&Thread.CurrentThread.ManagedThreadId==mainThread&&MP.IsInMultiplayer&&!MP.InInterface;
+  internal static bool Capturing => inPather && Active;
   static int Tick => Find.TickManager?.TicksGame??-1;
   static string Float(float v) => v.ToString("R",CultureInfo.InvariantCulture)+"/"+BitConverter.SingleToInt32Bits(v).ToString("x8");
   static string Cell(IntVec3 v) => v.IsValid?v.x+":"+v.z:"invalid";
@@ -73,6 +74,7 @@ namespace DesyncDiagnostics {
    if(PawnField==null) throw new MissingFieldException("Pawn_PathFollower.pawn");
    var h=new Harmony(Owner);
    Patch(h,AccessTools.DeclaredMethod(typeof(Pawn_PathFollower),"PatherTick"),nameof(Begin),nameof(End),nameof(Finalizer));
+   Patch(h,AccessTools.DeclaredMethod(typeof(TickList),"Tick"),nameof(FirstTickCheckpoint),null);
    Patch(h,AccessTools.DeclaredMethod(typeof(Pawn_PathFollower),"CostToPayThisTick"),null,nameof(Paid));
    Patch(h,AccessTools.DeclaredMethod(typeof(Pawn_PathFollower),"CostToMoveIntoCell",new[]{typeof(Pawn),typeof(IntVec3)}),null,nameof(CellCost));
    installed=true;
@@ -111,6 +113,13 @@ namespace DesyncDiagnostics {
   static Exception Finalizer(Exception __exception,State __state) {
    if(__state.Valid) { inPather=__state.PreviousActive; currentPawn=__state.PreviousPawn; paid=__state.PreviousPaid; cost=__state.PreviousCost; paidCount=__state.PreviousPaidCount; costCount=__state.PreviousCostCount; }
    return __exception;
+  }
+  internal static void MarkReloadCheckpoint() => Interlocked.Exchange(ref pendingCheckpoint,1);
+  static void FirstTickCheckpoint() {
+   try {
+    if(Volatile.Read(ref pendingCheckpoint)==0||!Active||Current.Game==null||Find.Maps==null||Find.Maps.Count==0)return;
+    if(Interlocked.Exchange(ref pendingCheckpoint,0)!=0) Checkpoint("firstSimulationTick");
+   } catch { errors++; }
   }
   internal static void Checkpoint(string phase) {
    if(!installed||writing||Current.Game==null||Find.Maps==null||Thread.CurrentThread.ManagedThreadId!=mainThread)return;

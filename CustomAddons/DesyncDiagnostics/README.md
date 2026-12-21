@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.5 (RimWorld 1.7)
+# Desync Diagnostics 0.18.6 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -35,6 +35,30 @@ partial and are excluded) and ignores sequence numbers and localized display
 names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
+
+Version 0.18.6 adds `MovementInputs-*.tsv`, recording the results of existing
+movement-speed, relevant stat/capacity, light/sky, roof and weather calls made during
+pawn pathing. Rows include the returned ticks-per-move, stat cache entry and
+staleness argument, capacity cache status and values, raw hediff severities,
+observed ground/sky/accumulated glow,
+health state, carried thing and existing stat-part transformations. It observes
+existing calls only: it does not
+invoke stat or capacity evaluation itself. Base-method hooks may miss a mod's override, and stat-part hook failures are
+reported, and absent roof/weather entries mean those calls were not observed,
+not necessarily that a pawn was unroofed or weather was clear.
+
+The ring retains 65,536 rows, with at most 256 rows per tick, 64 hediffs per
+pawn and 12,000 characters of detail per row. Headers report evictions, skipped
+rows, detail truncation and diagnostic errors. Post-load finalization now also
+queues a checkpoint on the first eligible simulation `TickList.Tick`; its
+`checkpoint.firstSimulationTick` label identifies that later timing. Earlier
+finalization and host join-point checkpoints are retained where available.
+The capture adds diagnostic CPU and memory overhead; Release build and headless
+hook validation are complete, but performance and live multiplayer validation
+remain pending. Both peers must update and fully restart. After the next desync,
+collect the newest ZIP plus both peers' `MovementInputs-*.tsv`,
+`PathProgress-*.tsv`, `PathCheckpoints-*.tsv` and `Events-*.tsv` files.
+
 
 Version 0.18.5 adds `PathProgress-*.tsv` and `PathCheckpoints-*.tsv` for
 moving pawns on all maps. Path progress records cell transitions, path/request
