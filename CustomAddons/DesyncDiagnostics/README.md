@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.4 (RimWorld 1.7)
+# Desync Diagnostics 0.18.5 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -35,6 +35,24 @@ partial and are excluded) and ignores sequence numbers and localized display
 names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
+
+Version 0.18.5 adds `PathProgress-*.tsv` and `PathCheckpoints-*.tsv` for
+moving pawns on all maps. Path progress records cell transitions, path/request
+changes, movement near a cell boundary, and a deterministic one-in-eight tick
+sample per pawn. Rows include positions, destination, movement costs (both
+round-trip text and float bits), job, path/request flags and the next path
+nodes after the call. Existing movement-cost results are observed only when
+the game calls them; no movement or pathfinding check is rerun. Post-load and
+host join-point checkpoints record up to 1,024 moving pawns per map, including
+the path state. The progress ring retains 131,072 rows, limited to 256 per tick;
+the separate checkpoint ring retains 8,192 rows. Headers report skipped,
+evicted and error counts; checkpoint summaries report truncation. A missed
+sample, truncated ring, path restored asynchronously or a checkpoint that
+predates snapshot completion may hide the first divergence. Captures are
+local-only; build validation completed and live multiplayer validation is pending.
+Collect both peers’ `PathProgress-*.tsv`, `PathCheckpoints-*.tsv` and
+`Events-*.tsv` together with the newest desync ZIP.
+
 
 Version 0.18.4 removes the recovery and message-ID probes after the recovery
 notification fix. It retains cleaning checks for any pawn and work selection
