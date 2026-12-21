@@ -1,4 +1,30 @@
-# Performance Optimizer Multiplayer Compatibility 0.3.1
+# Performance Optimizer Multiplayer Compatibility 0.4.0
+
+## Version 0.4.0: opt-in shadow-verify and cost diagnostics (`ShadowVerify.cs`)
+
+Before reimplementing any Performance Optimizer (PO) cache deterministically, this measures whether it is
+worth doing and whether PO's current cache ever returns a wrong value. It is **off by default and local to
+the machine that enables it**: create an empty file named `PoShadow.enabled` in the Multiplayer `MpLogs`
+folder (`~/Library/Application Support/RimWorld/MpLogs/`) and restart. The file is outside Multiplayer's
+config sync, and without it nothing is patched. Output goes to `MpLogs/PoShadow-<timestamp>.log`
+(one summary block every 30 s of real time, plus at most 300 `MISMATCH` detail lines and a 16 MB cap).
+
+What it records, and how it stays free of simulation side effects:
+
+* `ForbidUtility.IsForbidden(Thing, Pawn)` and `Frame.WorkToBuild` (both PO caches stay enabled): on a PO
+  cache **hit** the true value is recomputed and compared. PO's own hooks are bypassed for that one recompute,
+  RNG state is saved and restored around it, and sampling depends only on tick and entity ids (never on
+  timing or per-peer call counts). Pawns with a `HostFaction` are skipped for `IsForbidden` because that path
+  can lazily rebuild regions. A mismatch line carries tick, map, pawn/thing ids, both values, and PO's
+  `refreshTick`.
+* Hostility response (`TryGiveJob`) and `Plant.TickLong`: timing and counters only, never re-executed
+  (re-running `TryGiveJob` would consume job ids and RNG). In multiplayer the existing bypasses make both run
+  on every call, so the measured cost is what an optimization could remove. Hostility is split by response
+  mode and by whether a job came back; plants by whether PO would throttle them.
+* A baseline of simulation time per tick (`TickPatch.DoTick`) so each cost is reported as a share of tick time.
+
+Limits: it measures one machine's session, not host/joiner agreement; run it on both peers to compare. It is
+validated only by a successful build and code review; it has not been exercised in a live game yet.
 
 
 Version 0.3.1 bypasses Performance Optimizer's `SkillRecord.LearnRateFactor`
