@@ -1,13 +1,22 @@
-# Performance Optimizer Multiplayer Compatibility 0.4.0
+# Performance Optimizer Multiplayer Compatibility 0.4.1
 
-## Version 0.4.0: opt-in shadow-verify and cost diagnostics (`ShadowVerify.cs`)
+## Version 0.4.1: shadow-verify and cost diagnostics are always on
+
+0.4.0 made the diagnostics below opt-in through a `PoShadow.enabled` marker file. 0.4.1 removes the
+marker: they are installed on every machine running this addon. They only act during a multiplayer
+simulation; the log file is created lazily on the first multiplayer data (so single-player and menu sessions
+write nothing), and only the newest 20 `PoShadow-*.log` files in `MpLogs` are kept. A `Player.log` line
+`[PO Shadow] Diagnostics installed` confirms the install. There is no setting to switch them off; if a
+diagnostic component fails to install it rolls itself back and logs `[PO Shadow] ... unavailable`.
+Everything else in the 0.4.0 notes below still applies.
+
+## Version 0.4.0: shadow-verify and cost diagnostics (`ShadowVerify.cs`)
 
 Before reimplementing any Performance Optimizer (PO) cache deterministically, this measures whether it is
-worth doing and whether PO's current cache ever returns a wrong value. It is **off by default and local to
-the machine that enables it**: create an empty file named `PoShadow.enabled` in the Multiplayer `MpLogs`
-folder (`~/Library/Application Support/RimWorld/MpLogs/`) and restart. The file is outside Multiplayer's
-config sync, and without it nothing is patched. Output goes to `MpLogs/PoShadow-<timestamp>.log`
-(one summary block every 30 s of real time, plus at most 300 `MISMATCH` detail lines and a 16 MB cap).
+worth doing and whether PO's current cache ever returns a wrong value. It is local to each machine (nothing
+is sent over the network). Output goes to `MpLogs/PoShadow-<timestamp>.log`
+(`~/Library/Application Support/RimWorld/MpLogs/`; one summary block every 30 s of real time, plus at most
+300 `MISMATCH` detail lines and a 16 MB cap).
 
 What it records, and how it stays free of simulation side effects:
 

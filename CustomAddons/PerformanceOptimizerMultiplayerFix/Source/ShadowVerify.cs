@@ -23,12 +23,13 @@ namespace PerformanceOptimizerMultiplayerFix;
 //  * Hostility response and Plant.TickLong: timing and counters only. Re-running TryGiveJob would consume
 //    job ids and RNG, so it is never shadow-executed. In multiplayer the existing bypasses already run both
 //    originals on every call, so the measured cost is the cost an optimization could remove.
-// Enabled per machine by creating <MpLogs>/PoShadow.enabled (not part of Multiplayer's config sync).
-// Results are appended to <MpLogs>/PoShadow-<timestamp>.log.
+// Always on, on every machine that runs this mod. Results go to <MpLogs>/PoShadow-<timestamp>.log, which is
+// created lazily on the first multiplayer simulation data (single-player and menu sessions write nothing);
+// only the newest MaxLogFiles logs are kept.
 internal static class ShadowVerify
 {
     const string Owner = "angelajfisher.performanceoptimizer.shadow";
-    const string MarkerName = "PoShadow.enabled";
+    const int MaxLogFiles = 20;
     const int MaxDetailLines = 300;
     const int MaxTrackedIds = 50000;
     const long MaxLogBytes = 16L * 1024 * 1024;
@@ -36,9 +37,10 @@ internal static class ShadowVerify
 
     internal static bool Active { get; private set; }
     internal static string LogPath { get; private set; }
-    internal static string MarkerPath => Path.Combine(MP.LogsDir, MarkerName);
 
     static StreamWriter writer;
+    static bool writerFailed;
+    static readonly List<string> pendingLines = new List<string>();
     static long startStamp, lastReportStamp, bytesWritten;
     static int detailLines, internalErrors, reportCountdown;
 
@@ -47,7 +49,7 @@ internal static class ShadowVerify
     static bool SimMain => MP.Client != null && !MP.InInterface && UnityData.IsInMainThread;
     static double Ms(long stamps) => stamps * 1000.0 / Stopwatch.Frequency;
     static double Pct(double part, double whole) => whole > 0 ? 100.0 * part / whole : 0;
-    static int Tick => Find.TickManager?.TicksGame ?? -1;
+    static int Tick => Current.Game?.tickManager?.TicksGame ?? -1;
 
     // Deterministic: depends only on game tick and entity ids.
     static bool Sampled(int tick, int a, int b, uint mask)
@@ -57,14 +59,44 @@ internal static class ShadowVerify
 
     static void Track(HashSet<int> set, int id) { if (set.Count < MaxTrackedIds) set.Add(id); }
 
+    // Opens the log on first real data and flushes the install-time lines buffered before it.
+    static void EnsureWriter()
+    {
+        if (writer != null || writerFailed) return;
+        try
+        {
+            var dir = MP.LogsDir;
+            var old = Directory.GetFiles(dir, "PoShadow-*.log");
+            Array.Sort(old, StringComparer.Ordinal);
+            for (int i = 0; i < old.Length - (MaxLogFiles - 1); i++)
+                try { File.Delete(old[i]); } catch { }
+
+            LogPath = Path.Combine(dir, "PoShadow-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
+            writer = new StreamWriter(new FileStream(LogPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
+            foreach (var line in pendingLines) { writer.WriteLine(line); bytesWritten += line.Length + 1; }
+            pendingLines.Clear();
+            Log.Message("[PO Shadow] Multiplayer session detected; writing diagnostics to " + LogPath);
+        }
+        catch (Exception e)
+        {
+            writerFailed = true;
+            Log.Warning("[PO Shadow] Could not open the diagnostics log (diagnostics continue unlogged): " + e.Message);
+        }
+    }
+
     static void Write(string line, bool detail = false)
     {
         try
         {
-            if (writer == null || bytesWritten > MaxLogBytes) return;
+            if (bytesWritten > MaxLogBytes) return;
             if (detail && detailLines >= MaxDetailLines) return;
-            if (detail) detailLines++;
             var text = $"[+{(Stopwatch.GetTimestamp() - startStamp) / Stopwatch.Frequency}s tick={Tick}] {line}";
+            if (detail) { detailLines++; EnsureWriter(); }
+            if (writer == null)
+            {
+                if (!writerFailed && pendingLines.Count < 200) pendingLines.Add(text);
+                return;
+            }
             writer.WriteLine(text);
             bytesWritten += text.Length + 1;
         }
@@ -100,23 +132,11 @@ internal static class ShadowVerify
 
     internal static void Install()
     {
-        try
-        {
-            if (!File.Exists(MarkerPath)) return;
-            LogPath = Path.Combine(MP.LogsDir, "PoShadow-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".log");
-            writer = new StreamWriter(new FileStream(LogPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite)) { AutoFlush = true };
-            startStamp = lastReportStamp = Stopwatch.GetTimestamp();
-            Active = true;
-            Write("PO shadow-verify diagnostics started. Cached-vs-fresh checks only run on Performance Optimizer cache hits; " +
-                  "hostility and plant TickLong are timed, never re-executed.");
-            Log.Warning("[PO Shadow] Diagnostics ACTIVE (marker file present). Writing " + LogPath +
-                        ". Local-only; delete " + MarkerPath + " and restart to disable.");
-        }
-        catch (Exception e)
-        {
-            Log.Error("[PO Shadow] Could not start diagnostics: " + e);
-            return;
-        }
+        startStamp = lastReportStamp = Stopwatch.GetTimestamp();
+        Active = true;
+        Write("PO shadow-verify diagnostics started. Cached-vs-fresh checks only run on Performance Optimizer cache hits; " +
+              "hostility and plant TickLong are timed, never re-executed.");
+        Log.Message("[PO Shadow] Diagnostics installed (local-only, multiplayer simulation only; log is created when a multiplayer session ticks).");
 
         Component("baseline", BaselineHooks.Install);
         Component("isforbidden", IsForbiddenShadow.Install);
@@ -186,6 +206,7 @@ internal static class ShadowVerify
 
     static void Report()
     {
+        EnsureWriter();
         double tickMs = Ms(S.tickStamps);
         Write($"BASELINE ticks={S.ticks} tickMs={tickMs:F1} avgTickMs={(S.ticks > 0 ? tickMs / S.ticks : 0):F3} internalErrors={internalErrors}");
 

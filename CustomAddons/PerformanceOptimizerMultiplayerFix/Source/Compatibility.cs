@@ -27,7 +27,7 @@ public sealed class CompatibilityMod : Mod
             InstallBypass("socialmode", PlantSocialCachePatch.InstallSocial);
             InstallBypass("mentalthreshold", MentalThresholdCachePatch.Install);
             InstallBypass("hostility", HostilityCachePatch.Install);
-            // Last: opt-in local diagnostics observe the final patch set. No-op without the marker file.
+            // Last: local diagnostics observe the final patch set.
             ShadowVerify.Install();
         });
     }
@@ -54,9 +54,9 @@ public sealed class CompatibilityMod : Mod
             if (raid != settings.raidWait || movement != settings.movement) OptimizationControls.SetOptions(raid, movement);
         }
         list.GapLine();
-        list.Label(ShadowVerify.Active
-            ? "Shadow-verify diagnostics: ACTIVE (this machine only), writing " + ShadowVerify.LogPath
-            : "Shadow-verify diagnostics: off. To enable on this machine, create the file PoShadow.enabled in the MpLogs folder and restart.");
+        list.Label(ShadowVerify.LogPath != null
+            ? "Shadow-verify diagnostics (this machine only) are writing " + ShadowVerify.LogPath
+            : "Shadow-verify diagnostics (this machine only) are installed; the log is created once a multiplayer session ticks.");
         list.End();
     }
     public static void Install()
