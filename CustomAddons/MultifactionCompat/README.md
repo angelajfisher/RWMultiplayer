@@ -6,16 +6,25 @@ whose it is, so one player sees or acts on another colony's things. Display-only
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
 
-## Version 0.4.4: "Trader available" alert scoped to the viewer's colonies
+## Version 0.4.4: both We Had a Trader? alerts scoped to the viewer's colonies
 
-`We Had a Trader?` has a second alert besides the orbital one: `Alert_PawnTrader` ("Trader available").
-It lists trader pawns from every map (`PawnsFinder.AllMaps_Spawned`) and trader ships from the current
-map, so every player saw it for a trader visiting any faction's colony. `PawnTraderAlertPatch.cs`
-postfixes its two private getters (`TraderPawns`, `TraderShips`), which its label, tooltip and report all
-read, so only things on maps whose `ParentFaction` is the local faction remain. Installed in its own
-Harmony instance like the orbital patch, so a signature change rolls back only this patch. Display
-only; outside multiplayer the original code runs unchanged. Release build succeeded; live multiplayer
-validation is pending: a trader visiting one player's colony must not show the alert to the other.
+`We Had a Trader?` is two alerts and a setting (no Harmony patches, no saved or simulated state), and
+`WeHadATraderAlertPatch.cs` is now its complete multifaction fix. It replaces the former
+`OrbitalTraderAlertPatch.cs` and adds the missing second alert:
+
+- `Alert_OrbitalTrader` ("Orbital trader available") scanned every map for passing ships and comms
+  consoles. Its report, label and tooltip are replaced by versions that only consider maps whose
+  `ParentFaction` is the local faction (no per-refresh LINQ allocations; the tooltip reuses the mod's own
+  `ticksToHumanTime` instead of a copy).
+- `Alert_PawnTrader` ("Trader available") read trader pawns from every map (`PawnsFinder.AllMaps_Spawned`)
+  and trader ships from the current map, so every player saw it for any faction's trader. Its two private
+  getters (`TraderPawns`, `TraderShips`), which its label, tooltip and report all read, are filtered to
+  the local faction's maps.
+
+Each alert is patched through its own Harmony instance, so a signature change rolls back only that
+alert. Display only; outside multiplayer the original code runs unchanged. Release build succeeded; live
+multiplayer validation is pending: a trader visiting one player's colony must not show either alert to
+the other.
 
 ## Version 0.4.3: recovery messages
 
@@ -34,7 +43,7 @@ Currently covers:
   and reimplantation alerts, plus the quest-expiry alerts in `QuestSidebarAlerts.cs`. Vanilla alerts
   that are not tied to quests or these helpers live in the core fork (`Source/Client/Alerts/`,
   `Source/Client/Patches/Alerts.cs`).
-- **Third-party notifications scoped to the viewer's colonies**: `OrbitalTraderAlertPatch.cs` and
+- **Third-party notifications scoped to the viewer's colonies**: `WeHadATraderAlertPatch.cs` and
   `ResearchPopupPatch.cs` (below).
 - **The whole [LFS] UI Rethemed series** (`Source/UIRethemed/`), synchronized through the generic
   `StateSync` engine (section further down).
@@ -51,7 +60,7 @@ reach the colony they concern. Both are installed explicitly after load (not thr
 in its own Harmony instance, so a signature change in the other mod rolls back only that patch, and
 both no-op when the mod is absent.
 
-- `OrbitalTraderAlertPatch.cs`: the `We Had a Trader?` Workshop mod's `Alert_OrbitalTrader` scans every
+- `WeHadATraderAlertPatch.cs` (then `OrbitalTraderAlertPatch.cs`; the pawn-trader alert was added in 0.4.4): the `We Had a Trader?` Workshop mod's `Alert_OrbitalTrader` scans every
   map for passing ships and comms consoles, so a player saw "Orbital trader available" for a trader at
   another faction's colony. Its report, label and tooltip now only consider maps whose `ParentFaction`
   is the local faction. Display only; outside multiplayer the original code runs unchanged. Should be

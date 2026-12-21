@@ -31,14 +31,7 @@ public sealed class MultifactionCompatMod : Mod
 			try { RecoveryMessagePatch.Install(recoveryHarmony); }
 			catch (Exception e)
 			{ recoveryHarmony.UnpatchAll(recoveryHarmony.Id); Log.Error("[MP Multifaction Compat] RECOVERY MESSAGE PATCH FAILED (rolled back): " + e); }
-			var traderHarmony = new Harmony(HarmonyId + ".orbitaltrader");
-			try { OrbitalTraderAlertPatch.Install(traderHarmony); }
-			catch (Exception e)
-			{ traderHarmony.UnpatchAll(traderHarmony.Id); Log.Error("[MP Multifaction Compat] ORBITAL TRADER ALERT PATCH FAILED (rolled back): " + e); }
-			var pawnTraderHarmony = new Harmony(HarmonyId + ".pawntrader");
-				try { PawnTraderAlertPatch.Install(pawnTraderHarmony); }
-				catch (Exception e)
-				{ pawnTraderHarmony.UnpatchAll(pawnTraderHarmony.Id); Log.Error("[MP Multifaction Compat] PAWN TRADER ALERT PATCH FAILED (rolled back): " + e); }
+			WeHadATraderAlertPatch.Install(HarmonyId);
 				var popupHarmony = new Harmony(HarmonyId + ".researchpopup");
 			try { ResearchPopupPatch.Install(popupHarmony); }
 			catch (Exception e)
