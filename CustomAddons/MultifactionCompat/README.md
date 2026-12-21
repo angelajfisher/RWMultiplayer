@@ -1,10 +1,21 @@
-# Multifaction Compatibility 0.4.3
+# Multifaction Compatibility 0.4.4
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.4: "Trader available" alert scoped to the viewer's colonies
+
+`We Had a Trader?` has a second alert besides the orbital one: `Alert_PawnTrader` ("Trader available").
+It lists trader pawns from every map (`PawnsFinder.AllMaps_Spawned`) and trader ships from the current
+map, so every player saw it for a trader visiting any faction's colony. `PawnTraderAlertPatch.cs`
+postfixes its two private getters (`TraderPawns`, `TraderShips`), which its label, tooltip and report all
+read, so only things on maps whose `ParentFaction` is the local faction remain. Installed in its own
+Harmony instance like the orbital patch, so a signature change rolls back only this patch. Display
+only; outside multiplayer the original code runs unchanged. Release build succeeded; live multiplayer
+validation is pending: a trader visiting one player's colony must not show the alert to the other.
 
 ## Version 0.4.3: recovery messages
 
