@@ -65,6 +65,14 @@ namespace Desynctegrator
                 try { IdleThinkingBubblePatch.Install(idleBubbleHarmony); }
                 catch (Exception e)
                 { idleBubbleHarmony.UnpatchAll(idleBubbleHarmony.Id); Log.Error("[Desynctegrator] IDLE THINKING BUBBLE PATCH FAILED (rolled back): " + e); }
+                var tuckedCommandsHarmony = new Harmony("simone.desynctegrator.tuckedcommands");
+                try { TuckedFurnitureCommandsPatch.Install(tuckedCommandsHarmony); }
+                catch (Exception e)
+                { tuckedCommandsHarmony.UnpatchAll(tuckedCommandsHarmony.Id); Log.Error("[Desynctegrator] TUCKED FURNITURE COMMANDS PATCH FAILED (rolled back): " + e); }
+                var tuckedSettingsHarmony = new Harmony("simone.desynctegrator.tuckedsettings");
+                try { TuckedFurnitureSettingsSync.Install(tuckedSettingsHarmony); }
+                catch (Exception e)
+                { tuckedSettingsHarmony.UnpatchAll(tuckedSettingsHarmony.Id); TuckedFurnitureSettingsSync.Available = false; Log.Error("[Desynctegrator] TUCKED FURNITURE SETTINGS PATCH FAILED (rolled back): " + e); }
             });
         }
     }
