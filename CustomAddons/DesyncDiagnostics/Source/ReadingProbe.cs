@@ -38,6 +38,7 @@ namespace DesyncDiagnostics {
    if(callbacks.Length!=1) Log.Warning("[DesyncDiagnostics] reading toil callback: expected 1, found "+callbacks.Length+".");
    else Hook(harmony,callbacks[0],"reading.toil",false);
    Hook(harmony,AccessTools.DeclaredMethod(typeof(Book),"OnBookReadTick"),"book.read",false);
+   BookSelectionProbe.Install();
 
    int outcomes=0;
    foreach(var assembly in AppDomain.CurrentDomain.GetAssemblies()) {
@@ -149,6 +150,7 @@ namespace DesyncDiagnostics {
    try {
     WriteRows(Path.Combine(dir,"ReadingEvents-"+stamp+".tsv"),events,next,count,total);
     WriteRows(Path.Combine(dir,"ReadingPawnTicks-"+stamp+".tsv"),pawnTicks,tickNext,tickCount,tickTotal);
+    BookSelectionProbe.Write(dir,stamp);
    } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] reading journal dump failed: "+ex); }
    finally { writing=false; }
   }

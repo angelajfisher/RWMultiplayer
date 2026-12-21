@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.9 (RimWorld 1.7)
+# Desync Diagnostics 0.18.12 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -35,6 +35,45 @@ partial and are excluded) and ignores sequence numbers and localized display
 names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
+
+Version 0.18.12 adds bounded movement observations for all spawned moving pawns.
+`PathProgress-*.tsv` records cell transitions, path changes, near-boundary movement,
+and deterministic samples with path nodes, progress and existing movement-cost
+results. `PathCheckpoints-*.tsv` records moving pawns after finalization, at the
+first eligible simulation tick and at host join points. `MovementInputs-*.tsv`
+records existing speed, stat, capacity, weather and lighting calls and raw pain,
+Moving and Consciousness cache values. It does not recalculate or clear caches.
+Path progress retains 131,072 rows and movement inputs 65,536, each limited to
+256 rows per tick. Path checkpoints retain 8,192 rows and cover at most 1,024
+moving pawns per map. Headers report skipped, evicted, truncated and failed reads.
+These probes add overhead; overridden methods, asynchronous pathfinding and bounds
+can leave gaps. Build validation is complete; live multiplayer validation and
+overhead measurement are pending. Both peers must update and fully restart. Collect
+both peers’ `PathProgress`, `PathCheckpoints`, `MovementInputs`, `WorkSelection`,
+`BookSelection` and `Events` journals together with the newest desync ZIP.
+
+Version 0.18.11 adds `WorkSelection-*.tsv` for all pawns. It records actual
+work-priority results, work givers considered and their usability results, existing
+scanner candidate checks in their observed order, selected jobs and targets, and
+RNG state. It never reruns the checks. Candidates filtered before the scanner
+validator, cell scans, non-work think nodes and mod overrides bypassing these hooks
+are not fully captured. It retains 8,192 rows, limits output to 512 rows per tick
+and 16,384 detail characters per selection, and reports omissions, evictions,
+skips and errors. Build and isolated hook validation are complete; live multiplayer
+validation and overhead measurement are pending. Both peers must update and restart.
+After a desync, collect the newest ZIP and both peers’ `WorkSelection-*.tsv`,
+`BookSelection-*.tsv`, `ReadingPawnTicks-*.tsv` and `Events-*.tsv`.
+
+Version 0.18.10 adds `BookSelection-*.tsv`, recording every reader’s actual
+book eligibility checks and outcome checks in their original order, the selected
+book, and the random state before and after selection. It observes existing calls
+only; it does not rerun eligibility checks or change selection. Each row is limited
+to 32,768 detail characters, with omitted entries reported; the ring retains
+4,096 selections and reports evictions and errors. An empty or incomplete check
+list can also mean a hook was bypassed by another patch or inlining. Build validation
+is complete; live multiplayer validation and overhead measurement are pending.
+Both peers must update and restart. After a desync, collect the newest ZIP and both
+peers’ `BookSelection-*.tsv`, `ReadingPawnTicks-*.tsv` and `Events-*.tsv`.
 
 Version 0.18.9 removes the temporary pain, capacity, movement-input and path-progress
 journals used to investigate a suspected VEF load-cache mismatch. The general event
