@@ -19,8 +19,8 @@ Open The Windows (`OpenTheWindows`, no 1.7 build; it runs on its 1.6 folder thro
 Doormats (`Alias.Doormats`, 1.3.2): its defs ask for textures named `Doormat`, `DoormatMedium`, `DoormatBig`, `Linked/DoormatLinked` and `DoormatLinkedIcon`, but the files are `DoorMat*` (capital M). Windows ignores file-name case; the game's texture lookup on macOS does not, so every doormat logged "Could not load Texture2D" and "MatFrom with null sourceTex" and had no graphic (first seen 2026-12-16, right after the mod's Steam update; whether that update introduced the mismatch is unverified). The bridge registers an alias key in the mod's own texture dictionary for each requested path that only matches a file by case. Nothing is renamed or edited on disk. It must run before the defs load their graphics, so it is the first thing the bridge's `ExecuteWhenFinished` callback does. `DoormatsTextureCaseFix.RequiresUpstreamFix` feeds the removal notice and clears when the names match. Not yet confirmed in game.
 
 Vanilla Expanded Framework scaling caches: after a multiplayer load, the bridge
-regenerates VEF scaling on the main thread and invalidates dependent pawn pain and
-capacity caches before the first multiplayer tick, including the initialization tick
+regenerates VEF scaling on the main thread and invalidates dependent pawn pain, bleed-rate and
+capacity caches (via `HediffSet.DirtyCache`) before the first multiplayer tick, including the initialization tick
 queued during loading. This targets a suspected load-thread mismatch;
 it does not undo any state changes already made during loading. Both peers must
 install the same build and restart. Live multiplayer validation is pending. The

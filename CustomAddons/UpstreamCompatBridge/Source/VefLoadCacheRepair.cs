@@ -75,8 +75,9 @@ internal static class VefLoadCacheRepair
             {
                 var data = getData(pawn);
                 if (data == null || !(bool)regenerate.Invoke(data, null)) { failed++; continue; }
-                pawn.health.hediffSet.DirtyPainCache();
-                pawn.health.capacities.Notify_CapacityLevelsDirty();
+                // DirtyCache clears pain, bleed rate and capacity caches together; all three
+                // divide by HealthScale. DirtyPainCache alone would leave bleed rate stale.
+                pawn.health.hediffSet.DirtyCache();
                 refreshed++;
             }
             catch (Exception e)
