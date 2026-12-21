@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.7 (RimWorld 1.7)
+# Desync Diagnostics 0.18.8 (RimWorld 1.7)
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -36,6 +36,25 @@ names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
 
+Version 0.18.8 extends the capacity timeline to Consciousness and RimWorld's
+pain cache for all pawns. It records the raw pain cache before and after the
+game's own reads, calculations and invalidations; observed vanilla base/injury
+pain contributions, gene pain results and trait pain data; and Moving and
+Consciousness cache values at checkpoints. It records only calls the game makes,
+never recomputes pain, and never clears or changes any game cache. Modded
+hediff overrides that bypass the vanilla getters may not appear individually.
+
+The shared capacity timeline retains its first 4,096 and newest 65,536 rows;
+it limits output to 2,048 rows per tick, or 16,384 while loading. Stack traces
+are sampled and local-only; headers show skipped, evicted and sampled counts.
+Observations before the multiplayer session exists or on workers outside loading
+can be missing. The Release build and headless hook checks passed; live
+validation and overhead measurement are pending. Both peers must update and
+fully restart. After the next desync, collect the newest ZIP and both peers'
+`CapacityTimeline-*.tsv`, `CapacityCheckpoints-*.tsv`, `MovementInputs-*.tsv`,
+`PathProgress-*.tsv`, `PathCheckpoints-*.tsv` and `Events-*.tsv` files.
+
+
 Version 0.18.7 adds `CapacityTimeline-*.tsv` and `CapacityCheckpoints-*.tsv`
 for the Moving capacity of all pawns. The timeline records first or changed
 cache reads, invalidations, clears, existing Moving calculations, nested
@@ -47,8 +66,8 @@ recalculate any health value. The separate checkpoint journal records the raw
 Moving cache for up to 1,024 spawned pawns per map at finalization, the first
 eligible simulation tick, and host join points; it reports truncation.
 
-The timeline retains the first 4,096 and newest 65,536 rows and uses limits of
-1,024 rows per tick, or 8,192 during loading. Checkpoints retain 8,192 rows.
+The timeline retains the first 4,096 and newest 65,536 rows; version 0.18.8
+uses limits of 2,048 rows per tick, or 16,384 during loading. Checkpoints retain 8,192 rows.
 Headers report evictions, skipped rows, errors and stack sampling. Stacks are
 local diagnostic context only: JIT, Harmony, thread IDs and reload generation
 can differ between peers and must not be used for cross-peer desync checks.
