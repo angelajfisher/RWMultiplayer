@@ -27,6 +27,16 @@ install the same build and restart. Live multiplayer validation is pending. The
 removal notice stays blocked while VEF is present because there is no reliable
 automatic upstream-fix marker.
 
+Grouped Pawns Lists bulk medical care: the group control writes each pawn’s
+medical-care setting directly, bypassing Multiplayer’s synchronization of the
+vanilla per-pawn dropdown. The bridge wraps the group’s actual per-pawn setter
+in Multiplayer’s existing field watcher, including the mixed-value and drag
+paths. Single-player is unchanged. This can explain a host-only no-medicine
+setting, but the captured desync did not record that setting. Both peers need
+the same build and a full restart; live multiplayer validation is pending.
+The removal notice remains blocked while this optional mod is present because
+no reliable upstream-fix marker is available.
+
 ## Romance on the Rim (telardo.RomanceOnTheRim)
 
 Romance on the Rim has no multiplayer support and Multiplayer Compatibility has none for it, so every Romance on the Rim fix lives in `Source/RotR/`, started from `RomanceOnTheRimCompatibility`. These patches use Multiplayer's client types, so they are skipped entirely when the Multiplayer mod is not active (the bridge's other fixes still work in single-player). Each piece runs in its own Harmony instance and rolls back on failure. They stand down when Multiplayer Compatibility ships its own `Multiplayer.Compat.telardo_RomanceOnTheRim` type (matched by that exact package-ID name), and the removal notice waits for that. Not yet confirmed in live play beyond what is noted; all players must install the same version and fully restart.
