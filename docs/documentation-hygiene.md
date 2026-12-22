@@ -36,8 +36,8 @@ change (an audit on 2026-12-19 found each of them stale at least once):
    addon's description of itself), `About/About.xml` (`modVersion`,
    `description`, and `loadAfter`/`loadAfterByVersion` entries for mods the
    addon no longer, or newly, patches), and the version in the README title.
-2. `CustomAddons/README.md` (the addon table) and `AGENTS.md`'s addon table. The
-   placement rules exist only in [`mod-boundaries.md`](mod-boundaries.md).
+2. `CustomAddons/README.md` (the addon table, the only copy). The placement rules exist only in
+   `AGENTS.md` ("Mod boundaries").
 3. `.github/workflows/*.yml`: path filters, the build loop in `pr-check.yml`
    (it builds `MultifactionCompat IdeologyFactionFix PerformanceOptimizerMultiplayerFix
    DryadHealingFix ThreatPauseVotes ColonyStorytellers GameplayNiceties`;

@@ -1,7 +1,7 @@
 # Keeping the Mac awake during multiplayer sessions
 
-Moved out of `AGENTS.md`, which keeps a summary of the rules that matter every session. Everything here is
-still current; the text below is unchanged apart from this header.
+Everything here is current. `AGENTS.md` points to this file and keeps only the one rule agents must not miss
+(rebuild the `RimWorld Multiplayer.app` copy after every Steam RimWorld update).
 
 macOS independently throttles a backgrounded/unfocused process (App Nap)
 and lets the display/system sleep, regardless of Unity's own
