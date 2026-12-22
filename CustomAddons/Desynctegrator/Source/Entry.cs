@@ -33,6 +33,10 @@ namespace Desynctegrator
                 try { NiceBillSuspendPatch.Install(suspendHarmony); }
                 catch (Exception e)
                 { suspendHarmony.UnpatchAll(suspendHarmony.Id); Log.Error("[Desynctegrator] BILL SUSPEND PATCH FAILED (rolled back): " + e); }
+                var countHarmony = new Harmony("simone.desynctegrator.nicebillcount");
+                try { NiceBillCountPatch.Install(countHarmony); }
+                catch (Exception e)
+                { countHarmony.UnpatchAll(countHarmony.Id); Log.Error("[Desynctegrator] BILL COUNT PATCH FAILED (rolled back): " + e); }
                 var shooHarmony = new Harmony("simone.desynctegrator.shoo");
                 try { ShooNotificationPatch.Install(shooHarmony); }
                 catch (Exception e)
