@@ -12,6 +12,7 @@ public sealed class Entry : Mod
         {
             WallTelevisionPatch.Install();
             RestUntilHealedPatch.Install();
+            SpikeBarsDoorSupport.Install();
         });
     }
 }
