@@ -30,23 +30,6 @@ repository.
 
 ## Where does a new fix go?
 
-Ask in this order and stop at the first yes:
-
-1. **Does it only break because there is more than one player faction?** (something iterates every
-   map, pawn, quest, letter or alert without asking whose it is) → `MultifactionCompat/`, even if it
-   is display-only. Ideology-specific per-faction state → `IdeologyFactionFix/`. A vanilla alert that
-   is not tied to quests goes in the core fork (`Source/Client/Alerts/`) instead.
-2. **Does it patch Performance Optimizer's own caches or hooks, or fix a structural cache/threading
-   mismatch (identity-keyed caches vs. the save/reload join point, CoreCLR concurrency), or is it a
-   performance option?** → `PerformanceOptimizerMultiplayerFix/`.
-3. **Is it a bug between two mods that an update from either side would resolve?** →
-   `UpstreamCompatBridge/`, with a `RequiresUpstreamFix` flag wired into its removal notice. All
-   Romance on the Rim fixes go here.
-4. **Is it a desync (shared ID, RNG, per-peer state) caused by one specific campaign mod, with none of
-   the above applying?** → `Desynctegrator/`.
-5. **Would it also exist with a single player faction, and carry no RNG/shared-state risk?** →
-   `GameplayNiceties/`.
-6. Otherwise a new addon *may* be warranted, but only with the user's explicit sign-off. New addons
-   are a last resort (each is another mod every player must install and keep in sync): re-check steps
-   1-5 first, then propose it and wait for approval. Don't force the fix into the nearest-sounding
-   name either.
+The placement rules are maintained in one place: [`AGENTS.md`](../AGENTS.md), under "Mod boundaries" →
+"Choosing where a fix goes". Read that before adding a fix. The one rule worth repeating here: never create
+a new addon without the user's explicit sign-off.

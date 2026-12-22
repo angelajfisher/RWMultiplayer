@@ -1,5 +1,9 @@
 # Desync Diagnostics 0.18.12 (RimWorld 1.7)
 
+For when to use this addon, and how to add, update and retire probes, see
+[`docs/desync-investigation.md`](../../docs/desync-investigation.md). This README is the per-version
+changelog.
+
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
 `simone.desyncdiagnostics` and `DesyncDiagnostics.dll`.
