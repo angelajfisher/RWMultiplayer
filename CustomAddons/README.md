@@ -9,8 +9,9 @@ except `DryadHealingFix/`, which is deliberately standalone.
 
 Each addon has its own `README.md` with behavior, limitations, and
 validation status — read that before changing anything. The agent-facing
-overview in [`AGENTS.md`](../AGENTS.md) covers build commands and the full
-placement rules for new fixes.
+overview in [`AGENTS.md`](../AGENTS.md) covers build commands, and
+[`docs/mod-boundaries.md`](../docs/mod-boundaries.md) has the full placement
+rules for new fixes.
 
 | Addon | Covers |
 | --- | --- |
@@ -30,6 +31,6 @@ repository.
 
 ## Where does a new fix go?
 
-The placement rules are maintained in one place: [`AGENTS.md`](../AGENTS.md), under "Mod boundaries" →
-"Choosing where a fix goes". Read that before adding a fix. The one rule worth repeating here: never create
+The placement rules are maintained in one place: [`docs/mod-boundaries.md`](../docs/mod-boundaries.md)
+("Choosing where a fix goes"). Read that before adding a fix. The one rule worth repeating here: never create
 a new addon without the user's explicit sign-off.

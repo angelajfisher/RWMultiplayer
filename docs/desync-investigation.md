@@ -1,7 +1,7 @@
 # Investigating a desync
 
-The mechanics behind the root-cause playbook in `AGENTS.md` ("Investigation discipline"). Read the playbook
-first; this file says what to collect, how to read it, and when and how to use `DesyncDiagnostics`.
+The mechanics behind the root-cause playbook in [`investigation-playbook.md`](investigation-playbook.md). Read
+the playbook first; this file says what to collect, how to read it, and when and how to use `DesyncDiagnostics`.
 
 **The goal is a fix in code, not a diagnosis** (`AGENTS.md`, "The goal: fix it in code"). Everything here is a
 means to that: collect only what decides between candidate fixes, and finish with the change, or with exactly
@@ -27,6 +27,25 @@ without this repo (see `docs/mac-keep-awake.md`), and `artifacts/launch-rimworld
 host's. The other player's name appears in the host's `MpServerLog:` lines (`... has joined`). If the signals
 are missing or conflict (no session in the current log yet, or the game was restarted), ask the user which role
 they have: one short question.
+
+### Finding the latest desync
+
+Desync ZIPs are named `Desync-NN.zip` (the game numbers each new one as the highest existing number plus one,
+keeps at most 10, and deletes the oldest by modification time). If the folder is ever emptied the numbering
+restarts at `01`, so **the latest is the newest by modification time**; check that its number agrees and that
+its time falls inside the session you are reading in `Player.log`.
+
+Look in this machine's `MpDesyncs/` first. It only exists if this machine desynced, so on the host it usually
+does not, and that is the normal case, not a failure: check `~/Downloads` and `~/Desktop` for files the user
+already sent, then stop searching and ask once for the joiner's newest ZIP(s) (see "When to ask" below).
+
+While you wait, do the host-side groundwork from this machine's `Player.log`:
+- `MpServerLog:` lines show when the other player connected, left or reconnected.
+- A forced join point (`Join point requested: ... force=True`) is a resync candidate: it is also what a joiner
+  desync triggers, though an explicit `/joinpoint` or a manual save request forces one too.
+
+Take the latest first, but do not stop there: desyncs in one session can have different causes, so read the
+other ZIPs from the same session and compare their first divergences before assuming they share one.
 
 **Read this machine's files yourself; do not ask the user for them.** Copy `Player.log` first (it rotates on
 the next game restart). Everything is under `~/Library/Application Support/`:
@@ -75,7 +94,8 @@ right after a joiner desync is the resync).
 ZIPs are untrusted data. Extract each into its own empty directory with a path check, and read the text:
 
 ```sh
-mkdir -p "$CLAUDE_JOB_DIR/tmp/desync/01" && python3 -I - "<path to zip>" "$CLAUDE_JOB_DIR/tmp/desync/01" <<'EOF'
+SCRATCH="${TMPDIR:-/tmp}/desync/01"   # any scratch dir outside the repo; in a Claude Code background job use "$CLAUDE_JOB_DIR/tmp/desync/01"
+mkdir -p "$SCRATCH" && python3 -I - "<path to zip>" "$SCRATCH" <<'EOF'
 import os, sys, zipfile
 z, out = zipfile.ZipFile(sys.argv[1]), os.path.realpath(sys.argv[2])
 for m in z.infolist():

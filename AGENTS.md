@@ -16,7 +16,7 @@ a diagnosis.** Logs, reports and diagnostics are how you get there. Work with th
 step:
 
 1. **Start from the end.** Decide early what kind of change would resolve it (the core fork, an addon per
-   "Choosing where a fix goes", or a Harmony patch) and collect only the evidence that decides between
+   [`docs/mod-boundaries.md`](docs/mod-boundaries.md), or a Harmony patch) and collect only the evidence that decides between
    candidate fixes.
 2. **Finish with the fix.** Implement it, test it as far as you can without a live game (a test that fails
    before and passes after in `Source/Tests`, a clean 1.7 build), and take it through "Making changes". Do not
@@ -32,79 +32,48 @@ step:
 
 ## Start here by task
 
-- **A desync, or "find the cause and fix"**: [`docs/desync-investigation.md`](docs/desync-investigation.md)
-  (what to collect, how to read a desync ZIP, when and how to use `DesyncDiagnostics`), then "Investigation
-  discipline" → root-cause playbook, and "Desync tracing (CoreCLR / 1.7)".
+- **A desync ("check the latest desync", "find the cause and fix")**: [`docs/desync-investigation.md`](docs/desync-investigation.md)
+  (what to collect, how to read a desync ZIP, when and how to use `DesyncDiagnostics`), then
+  [`docs/investigation-playbook.md`](docs/investigation-playbook.md) and "Desync tracing (CoreCLR / 1.7)".
 - **Slow joins, TPS, or an optimization idea**: "Join-point pipeline", "Performance Optimizer caches and
-  determinism", then "Before optimizing anything".
-- **A mod conflict, or where a fix belongs**: "Mod boundaries" → "Choosing where a fix goes".
+  determinism", then "Before optimizing anything" in [`docs/investigation-playbook.md`](docs/investigation-playbook.md).
+- **A mod conflict, or where a fix belongs**: [`docs/mod-boundaries.md`](docs/mod-boundaries.md).
 - **Building, installing or committing**: "Making changes" and "Build and validate".
 - **Mac sleeping, or a black screen after a Steam update**: "Keeping the Mac awake".
 
-## Repository layout
+## Safety
 
-- `Source/Client/`, `Source/Common/`, `Source/Tests/` — the Multiplayer mod itself.
-  `Source/Directory.Build.props` selects the RimWorld version (`RimWorldVersion`
-  property); 1.7 uses `net10.0` and the `RW17` define constant.
-- `Source/Common/Version.cs` — wire protocol version. Any
-  change to packet layout must bump this, and both peers must run matching
-  builds whenever it changes.
-- `Languages/` is a **git submodule** (`rwmt/Multiplayer-Locale`). Check its
-  status separately from the main repo when committing or packaging. This
-  fork has no personal fork of that repo to push fork-specific translation
-  additions to, so those live in `LanguageOverrides/` in the main repo
-  instead, applied over the submodule checkout by `./apply-language-overrides.sh`.
-  Run that script after cloning or after any `git submodule update` touching
-  `Languages/` — that command resets the submodule to upstream content and
-  would otherwise silently drop the additions. If `Multiplayer-Locale` ever
-  gets its own personal fork, move these additions there instead and retire
-  this script.
-- `CustomAddons/` holds every custom addon mod — see the table below.
-- `artifacts/` is gitignored: local build tooling, isolated build copies, and packaged distribution zips. Not a source
-  of truth — the real source lives in `Source/` and `CustomAddons/`. Two files
-  here are load-bearing despite that, not disposable clutter from a packaging
-  run: `artifacts/launch-rimworld-multiplayer.sh` (the host's live Steam
-  launch-option wrapper — edited in place, never copied, see "Keeping the Mac
-  awake" below) and `artifacts/RimWorld-Multiplayer-setup.zip` (the equivalent
-  installer bundle for the joiner's machine). Don't delete either as part of
-  an `artifacts/` cleanup without checking first.
-- `/1.7/AssembliesCustom` and `/1.7/Assemblies` (gitignored, like the 1.6
-  `/AssembliesCustom`/`/Assemblies` equivalents at repo root) are **not**
-  disposable clutter — every `CustomAddons/<addon>/Directory.Build.props`
-  resolves `MpAssembliesPath` against them to find `Multiplayer.dll`/
-  `MultiplayerCommon.dll` at build time.
-- `native/` documents the historical 1.6 Mono/macOS stack tracer and profiling
-  notes; don't assume it describes current 1.7 (CoreCLR) behavior.
+- Preserve existing uncommitted work. Do not `git reset`/`clean`/`checkout --`
+  over local changes without checking `git status` first and confirming
+  nothing important would be discarded. Ask before any destructive or
+  irreversible action.
+- Never overwrite or edit a campaign save without explicit direction and a
+  backup. Isolated copies of saves/test data for read-only diagnosis are fine.
+- When performance is uncertain, instrument and test a narrow hypothesis
+  rather than disabling behavior or hiding errors. Keep proven causes,
+  candidate causes, and untested changes clearly distinct when reporting
+  findings.
 
-## Installed game, logs, and data locations
+## Investigation discipline
 
-Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/`.
+Follow the playbook in order, always serving "The goal: fix it in code". The full text, with the reasons and the
+standing rules for diagnostics, is [`docs/investigation-playbook.md`](docs/investigation-playbook.md); desync
+mechanics are in [`docs/desync-investigation.md`](docs/desync-investigation.md).
 
-- Live mods install under `RimWorld/Mods/`. Workshop mods live separately under
-  `~/Library/Application Support/Steam/steamapps/workshop/content/294100/` — never
-  install/copy a subscribed Workshop mod into `Mods/`, and never edit a Workshop
-  mod's files (see Mod boundaries below).
-- Multiplayer's 1.7 assemblies: `RimWorld/Mods/Multiplayer/1.7/AssembliesCustom/`.
-  English strings: `RimWorld/Mods/Multiplayer/1.7/Languages/English/Keyed/Multiplayer.xml`.
-- Game log: `~/Library/Application Support/Ludeon Studios/RimWorld by Ludeon Studios/Logs/Player.log`.
-  It can be overwritten on the next game restart — read it promptly and check
-  timestamps rather than assuming it covers the session you think it does.
-- Multiplayer user data: `~/Library/Application Support/RimWorld/`. Profiles
-  under `MpLogs/`, desync reports
-  under `MpDesyncs/` — **only on the machine that actually desynced.** The host
-  generally does not have the joiner's desync report; it has to be requested
-  from the joiner (check `~/Downloads` for files already sent). Read this
-  machine's own copies directly instead of asking. Always use the *newest desync
-  ZIP*, not just a log, when diagnosing a desync — it contains local/host
-  traces, metadata, and possibly a replay, none of which are visible from logs
-  alone.
-- Several Steam `.app` copies can coexist (e.g. a current build alongside old
-  or special-purpose investigation copies). Resolve which `.app` and Steam
-  launch configuration is actually in use before changing any of them.
-  `RimWorld Multiplayer.app`, next to the normal `RimWorld.app`, is one of
-  these: a separate ad-hoc-resigned copy created specifically for the
-  keep-awake fix (see "Keeping the Mac awake" below and
-  `docs/mac-keep-awake.md`), not a Workshop or vanilla artifact.
+1. Collect evidence from every peer first: read this machine's files yourself, request only the other player's.
+2. State the symptom with numbers.
+3. Find the first divergence, not the loudest symptom. A different stack depth or `Hash` alone is not divergence.
+4. Ask what is different about the failing peer's path, and walk the code backward from the symptom.
+5. Check history (`git log -S`) before inventing, and decompile instead of guessing.
+6. Keep a hypothesis ledger (proven / candidate / untested) and retract what the data contradicts.
+7. Reproduce in a test first when the logic is testable without the game.
+8. Fix at the root, smallest change. This is the deliverable.
+9. Report numbers, conclusion, confidence, the fix made (or exactly what blocks it) and the next decision.
+
+Standing rules for diagnostics: cover a class of entities, never one hardcoded id; bound capture with
+deterministic limits; keep reads local-only and never change shared simulation behavior; separate real cost from
+measurement noise; don't conflate similar names across mods; managed CoreCLR stack traces are diagnostic-only,
+and cross-peer comparison uses RNG state.
 
 ## Making changes
 
@@ -149,6 +118,71 @@ installed RimWorld 1.7 assemblies; their projects do not have `.csproj` files.
    install. Back up the files you replace with a timestamp suffix and `cmp` the result.
 
 No other steps needed! Do not build separate artifacts to send to the other players unless explicitly requested.
+
+## Repository layout
+
+- `Source/Client/`, `Source/Common/`, `Source/Tests/` — the Multiplayer mod itself.
+  `Source/Directory.Build.props` selects the RimWorld version (`RimWorldVersion`
+  property); 1.7 uses `net10.0` and the `RW17` define constant.
+- `Source/Common/Version.cs` — wire protocol version. Any
+  change to packet layout must bump this, and both peers must run matching
+  builds whenever it changes.
+- `Languages/` is a **git submodule** (`rwmt/Multiplayer-Locale`). Check its
+  status separately from the main repo when committing or packaging. This
+  fork has no personal fork of that repo to push fork-specific translation
+  additions to, so those live in `LanguageOverrides/` in the main repo
+  instead, applied over the submodule checkout by `./apply-language-overrides.sh`.
+  Run that script after cloning or after any `git submodule update` touching
+  `Languages/` — that command resets the submodule to upstream content and
+  would otherwise silently drop the additions. If `Multiplayer-Locale` ever
+  gets its own personal fork, move these additions there instead and retire
+  this script.
+- `CustomAddons/` holds every custom addon mod — see the table below.
+- `artifacts/` is gitignored: local build tooling, isolated build copies, and packaged distribution zips. Not a source
+  of truth — the real source lives in `Source/` and `CustomAddons/`. Two files
+  here are load-bearing despite that, not disposable clutter from a packaging
+  run: `artifacts/launch-rimworld-multiplayer.sh` (the host's live Steam
+  launch-option wrapper — edited in place, never copied, see "Keeping the Mac
+  awake" below) and `artifacts/RimWorld-Multiplayer-setup.zip` (the equivalent
+  installer bundle for the joiner's machine). Don't delete either as part of
+  an `artifacts/` cleanup without checking first.
+- `/1.7/AssembliesCustom` and `/1.7/Assemblies` (gitignored, like the 1.6
+  `/AssembliesCustom`/`/Assemblies` equivalents at repo root) are **not**
+  disposable clutter — every `CustomAddons/<addon>/Directory.Build.props`
+  resolves `MpAssembliesPath` against them to find `Multiplayer.dll`/
+  `MultiplayerCommon.dll` at build time.
+- `native/` documents the historical 1.6 Mono/macOS stack tracer and profiling
+  notes; don't assume it describes current 1.7 (CoreCLR) behavior.
+
+## Installed game, logs, and data locations
+
+Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/`.
+
+- Live mods install under `RimWorld/Mods/`. Workshop mods live separately under
+  `~/Library/Application Support/Steam/steamapps/workshop/content/294100/` — never
+  install/copy a subscribed Workshop mod into `Mods/`, and never edit a Workshop
+  mod's files (see "Mod boundaries" below).
+- Multiplayer's 1.7 assemblies: `RimWorld/Mods/Multiplayer/1.7/AssembliesCustom/`.
+  English strings: `RimWorld/Mods/Multiplayer/1.7/Languages/English/Keyed/Multiplayer.xml`.
+- Game log: `~/Library/Application Support/Ludeon Studios/RimWorld by Ludeon Studios/Logs/Player.log`.
+  It can be overwritten on the next game restart — read it promptly and check
+  timestamps rather than assuming it covers the session you think it does.
+- Multiplayer user data: `~/Library/Application Support/RimWorld/`. Profiles
+  under `MpLogs/`, desync reports
+  under `MpDesyncs/` — **only on the machine that actually desynced.** The host
+  generally does not have the joiner's desync report; it has to be requested
+  from the joiner (check `~/Downloads` for files already sent). Read this
+  machine's own copies directly instead of asking. Always use the *newest desync
+  ZIP*, not just a log, when diagnosing a desync — it contains local/host
+  traces, metadata, and possibly a replay, none of which are visible from logs
+  alone.
+- Several Steam `.app` copies can coexist (e.g. a current build alongside old
+  or special-purpose investigation copies). Resolve which `.app` and Steam
+  launch configuration is actually in use before changing any of them.
+  `RimWorld Multiplayer.app`, next to the normal `RimWorld.app`, is one of
+  these: a separate ad-hoc-resigned copy created specifically for the
+  keep-awake fix (see "Keeping the Mac awake" below and
+  `docs/mac-keep-awake.md`), not a Workshop or vanilla artifact.
 
 ## Keeping the Mac awake during multiplayer sessions
 
@@ -307,160 +341,42 @@ verifying UI/input and multiplayer behavior afterward.
 
 ## Mod boundaries
 
-- **Never modify a Workshop mod's own files** (DLL or XML under
-  `steamapps/workshop/content/294100/`), even to fix a compatibility problem.
-  Implement the fix as a Harmony patch and/or reflection shim living in one of
-  our own custom mods instead.
-- It's safe and encouraged to decompile an installed Workshop DLL (e.g. with `ilspycmd`, installed as a
-  local `dotnet tool`) to understand its internals before writing a
-  compatibility patch.
-- **Choosing where a fix goes.** Ask these in order and stop at the first
-  yes (this is the only copy; `CustomAddons/README.md` points here). Look at *why* the bug
-  happens, not at what the fix looks like: a display-only patch, a tiny patch
-  and a patch against a Workshop mod can each belong in any of these.
-  1. **Does it only break because there is more than one player faction?**
-     That is: a mod (or vanilla) iterates every map, pawn, quest, letter,
-     alert or popup without asking whose it is, so one player sees or acts on
-     another player faction's things. → `MultifactionCompat/`, including
-     display-only ones (the "Orbital trader available" alert from We Had a
-     Trader?, Triumphant Research's completion popup). Ideology-specific
-     per-faction state → `IdeologyFactionFix/`. A *vanilla* alert that is not
-     tied to quests or to a `MultifactionCompat` ownership helper goes in the
-     core fork instead (`Source/Client/Alerts/`, `Source/Client/Patches/Alerts.cs`);
-     third-party alerts always go to `MultifactionCompat/`.
-  2. **Does it patch Performance Optimizer's own caches or hooks, fix a
-     structural cache/threading mismatch with no upstream fix to wait for
-     (a cache keyed by object identity that can't survive Multiplayer's
-     save-reload-for-a-snapshot approach, a concurrency assumption that
-     doesn't hold on CoreCLR), or add a performance option?** →
-     `PerformanceOptimizerMultiplayerFix/`. Performance Optimizer bypasses
-     (sunlight, mood, mental-break threshold, plant/social, hostility) all
-     live there, not in Desynctegrator.
-  3. **Is one mod's patch against another mod broken (a renamed/restructured
-     type, a changed lambda ordinal, a stale API assumption) so that a
-     routine update from either side would resolve it?** That's a
-     **bridge-category fix** → `UpstreamCompatBridge/`, which must add its own
-     `RequiresUpstreamFix` flag (or equivalent readiness check) wired into
-     `BridgeMod`'s removal-notice gate in `BridgeNotice.cs`, matching
-     `GeneAssistantCompatibility` and `AnimalBehaviourGizmoSyncFix`, so the
-     bridge can tell you honestly when every problem it covers has actually
-     been fixed upstream. All Romance on the Rim fixes go here regardless.
-  4. **Is it a desync (shared ID, RNG, per-peer state) caused by one specific
-     campaign mod, with none of the above applying?** → `Desynctegrator/`.
-  5. **Would the problem exist with a single player faction too, with no
-     RNG/shared-state divergence risk?** (a vanilla job-giver that doesn't
-     path to wall-mounted furniture) → `GameplayNiceties/`. Being display-only
-     does not make a fix a nicety.
-  6. Otherwise a new addon *may* be warranted, but **never create one without
-     the user's explicit sign-off**. Every addon is another mod each player
-     must install, order and keep in sync, so avoid new ones wherever
-     possible: first re-check steps 1-5 for the closest honest fit, and only
-     when none fits, propose the new addon to the user (what it would hold,
-     why no existing addon can, and the nearest candidate you rejected) and
-     wait for approval. Don't force a fix into the nearest-sounding name, and
-     don't stretch an addon's scope to fit it just because it is "also
-     structural" or "also small".
-
-  An optimization of an addon's *own* new code (e.g. `IdeologyFactionFix`'s
-  `RoleTickOptimization` and `RenderFollowerCounts`, which only speed up the
-  per-faction role logic that addon introduced) stays with that addon; step 2
-  is about third-party mods' caches and standalone options. `DryadHealingFix/`
-  is **standalone by design** (no Multiplayer or faction dependency, useful
-  outside this campaign): never merge it into another addon or make it depend
-  on one.
-- **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our
-  intentional custom local mods are not copies of Workshop mods.
-- **Writing a patch that bypasses or neutralizes another mod's own caching
-  hook** (e.g. `PerformanceOptimizerMultiplayerFix`'s `HostilityCachePatch`,
-  `MoodCachePatch`, etc. against Performance Optimizer): patch that mod's own hook method directly
-  (found via `AccessTools.TypeByName`, null-checked so it no-ops if the mod
-  isn't installed) rather than re-competing for the same vanilla target it
-  patches — that sidesteps Harmony's prefix/postfix chain-order entirely
-  instead of depending on it. Add an explicit `priority = Priority.First`
-  (or `Last` for a postfix/finalizer that must run after) regardless, and
-  prefer deferring the actual check to `LongEventHandler.ExecuteWhenFinished`
-  or later (game load, via a prefix on `Game.LoadGame`/`InitNewGame`) over
-  running it directly in the `Mod` constructor. Done this way, the patch
-  works correctly regardless of the other mod's position in the player's
-  load order, so a `loadAfter` entry for it is documentation, not a
-  correctness requirement — add one anyway for clarity, but don't treat its
-  absence as a live bug on its own; verify by actually reading what the
-  patch targets before assuming load order matters.
-  The one kind of dependency that's a real, enforced requirement rather than
-  documentation: patching another mod's own init-time state (a static field
-  it sets during its constructor), as `InitCompatibilityRepair` does against
-  Multiplayer Compatibility's optimizer bridge. That needs a real
-  `loadBefore`/`loadAfter` and ideally a runtime self-check that logs
-  clearly (not just fails silently) if the ordering is ever violated.
+- **Never modify a Workshop mod's own files** (DLL or XML under `steamapps/workshop/content/294100/`), even to
+  fix a compatibility problem. Implement the fix as a Harmony patch and/or reflection shim in one of our own
+  custom mods.
+- **Do not copy subscribed Workshop mods into the local `Mods/` folder.** Our intentional custom local mods are
+  not copies of Workshop mods.
+- Decompiling an installed Workshop DLL (e.g. `ilspycmd`, a local `dotnet tool`) to understand it before writing
+  a patch is safe and encouraged.
+- **Never create a new addon without the user's explicit sign-off.** Each one is another mod every player must
+  install, order and keep in sync.
+- **Where a fix goes** depends on *why* the bug happens, not on what the fix looks like. Ask in order and stop at
+  the first yes: (1) it only breaks with more than one player faction → `MultifactionCompat/` (ideology state →
+  `IdeologyFactionFix/`); (2) it patches Performance Optimizer's caches or hooks, a structural cache/threading
+  mismatch, or a performance option → `PerformanceOptimizerMultiplayerFix/`; (3) one mod's patch against another
+  is broken and an update from either side would fix it → `UpstreamCompatBridge/`; (4) a desync from one campaign
+  mod → `Desynctegrator/`; (5) it would exist with one faction too and has no RNG/shared-state risk →
+  `GameplayNiceties/`; otherwise propose a new addon and wait. This is a summary:
+  [`docs/mod-boundaries.md`](docs/mod-boundaries.md) is authoritative, with examples, the bridge requirements, and
+  how to patch another mod's own caching hook. Read it before placing a fix.
 
 ## Documentation and file hygiene
 
-A past session let docs and dead files sprawl badly enough to need a
-dedicated cleanup pass (see git history around the `CustomAddons/` reorg).
-These rules exist to keep that from recurring — apply them as you go, not as
-a separate cleanup step later.
+Docs and dead files have sprawled before (see git history around the `CustomAddons/` reorg). Apply these as you go:
 
-**Where new documentation goes:**
-- An addon's own behavior, limitations, and validation status → that addon's
-  `README.md` (`CustomAddons/<name>/README.md`), as a new dated/versioned
-  entry if it already reads as a changelog — not a new standalone file next
-  to it.
-- A durable, project-wide convention, architecture note, or decision rule
-  (how the join-point pipeline is ordered, which addon a new fix belongs in,
-  a recurring gotcha) → this file.
-- A one-off investigation's findings (a specific capture, a specific
-  timestamped log analysis, numbers from one session) → report it in the
-  conversation or save it to memory if durable; **do not** write it to a new
-  `.md` file in the repo. If the user explicitly asks for a persisted investigation
-  record, ask where they want it rather than defaulting to a new top-level
-  file.
-
-**Keeping docs from going stale in the first place:** when you move, rename,
-or delete something, fix every reference to it in the same change — this
-file, each addon's `README.md`, and `.github/workflows/*.yml` path filters
-and build commands. A rename isn't finished until `grep -rln` for the old
-name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty.
-
-**Checklist when a fix moves between addons or an addon's scope changes.**
-These are the places that silently drift, so update all of them in the same
-change (an audit on 2026-12-19 found each of them stale at least once):
-
-1. Both addons' `README.md` (a "moved to/from" note in each, and the old
-   addon's description of itself), `About/About.xml` (`modVersion`,
-   `description`, and `loadAfter`/`loadAfterByVersion` entries for mods the
-   addon no longer, or newly, patches), and the version in the README title.
-2. `CustomAddons/README.md` (the addon table) and this file's addon table and
-   placement rules. The placement rules exist only in this file.
-3. `.github/workflows/*.yml`: path filters, the build loop in `pr-check.yml`
-   (it builds `MultifactionCompat IdeologyFactionFix PerformanceOptimizerMultiplayerFix
-   DryadHealingFix ThreatPauseVotes ColonyStorytellers GameplayNiceties`;
-   `Desynctegrator`, `UpstreamCompatBridge` and `DesyncDiagnostics` are not
-   built by CI), and the packaging steps, which must copy `1.7/` and
-   `LoadFolders.xml` (builds no longer write a top-level `Assemblies/`).
-4. Code comments, other addons' READMEs and `AGENTS.md` examples that name the
-   moved class (`grep -rn` the class name; this file's cache-bypass example
-   named Desynctegrator's classes after they had moved).
-5. Build every touched addon and install each to the live `Mods/` folder.
-   Both players must update every touched addon together; a fix that moved
-   between two addons is patched twice, or not at all, if only one is updated.
-6. Not-rebuilt binaries: Desynctegrator's retained 1.6 DLLs still contain
-   what was moved out of its 1.7 build; say so in its README instead of
-   assuming the two builds match.
-
-**When you can remove a file without asking:** it's unreferenced anywhere
-else in the repo (`grep -rln` for its name/path turns up nothing beyond
-itself), *and* it's either explicitly stale by its own content (predates a
-since-superseded version, documents a protocol/approach the current code no
-longer uses) or clearly generated/duplicate build output sitting somewhere
-it shouldn't.
-
-**When to ask first:** removing or restructuring a whole functional
-subsystem (a whole addon, `native/`'s Rust/Mono tracer, a CI workflow's
-actual job rather than a stale step inside it) — even if it looks unused
-from the repo alone, it may still be load-bearing for something outside the
-repo (an older game version, a workflow only triggered manually). Also ask
-before assuming a file was accidentally deleted during a reorg rather than
-deliberately — "it's recoverable" doesn't mean "it should be recovered."
+- **Where new documentation goes:** an addon's behavior, limits and validation status → that addon's
+  `README.md` (a new dated entry if it reads as a changelog), not a new file; a durable project-wide convention
+  or architecture note → this file or `docs/`; a one-off investigation's findings → the conversation, a commit
+  message or PR (or your memory, if you have one), **not** a new `.md` in the repo. If the user asks for a
+  persisted record, ask where.
+- **Fix every reference when you move, rename or delete something:** this file, `docs/`, each addon's
+  `README.md`, and `.github/workflows/*.yml` path filters and build commands. A rename isn't finished until
+  `grep -rln` for the old name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty.
+- **Ask first** before removing or restructuring a whole functional subsystem (a whole addon, `native/`'s
+  Rust/Mono tracer, a CI workflow's actual job), or before assuming a file was deleted by accident rather than
+  deliberately.
+- The checklist for moving a fix between addons, and when a file can be removed without asking, are in
+  [`docs/documentation-hygiene.md`](docs/documentation-hygiene.md).
 
 ## Custom addon mods
 
@@ -502,106 +418,3 @@ that a broken patch against it is bridge-category: its hardcoded type names
 and lambda ordinals are stale by definition, not bad luck, and any future
 update adding real support for the current version is virtually certain to
 revisit them.
-
-## Safety
-
-- Preserve existing uncommitted work. Do not `git reset`/`clean`/`checkout --`
-  over local changes without checking `git status` first and confirming
-  nothing important would be discarded. Ask before any destructive or
-  irreversible action.
-- Never overwrite or edit a campaign save without explicit direction and a
-  backup. Isolated copies of saves/test data for read-only diagnosis are fine.
-- When performance is uncertain, instrument and test a narrow hypothesis
-  rather than disabling behavior or hiding errors. Keep proven causes,
-  candidate causes, and untested changes clearly distinct when reporting
-  findings.
-
-## Investigation discipline
-
-### Root-cause playbook for a desync or performance problem (follow in order)
-
-Every step serves the code fix described in "The goal: fix it in code". If you are not working toward a
-specific change, you are not done investigating.
-
-1. **Collect evidence from every peer before theorizing.** First work out whether this machine is the host or
-   the joiner (`docs/desync-investigation.md`, "Which player is this machine?"). Read this machine's files yourself
-   (`Player.log`, `MpLogs/`, `MpDesyncs/`, the `DesyncDiagnostics` journals); copy `Player.log` first, since it
-   rotates on restart. Only the *other* peer's files need a request: check `~/Downloads` for files the user
-   already sent, then ask once for the full set. Which files answer which question is in "When to ask for
-   the other peer's files" in `docs/desync-investigation.md`. Build one timeline: align log timestamps, tick numbers,
-   join points and ZIP file times.
-2. **State the symptom with numbers.** Counts, ms, tick, entity ids, which peer.
-   "Slow" or "desynced" is not a finding.
-3. **Find the first divergence, not the loudest symptom.** In a desync ZIP read
-   `desync_info`, then compare `local_traces.txt` and `host_traces.txt` at "First
-   retained mismatch at capture N". Decoding rules are in
-   [`docs/desync-investigation.md`](docs/desync-investigation.md). A different stack depth,
-   stack frames or `Hash` alone is **not** divergence; compare RNG state and event counts.
-   Later lines are consequences.
-4. **Ask what is different about the failing peer's path.** A joiner load vs the host's
-   in-process reload, edits made to the shared snapshot (`CreateGameDataSnapshot`),
-   call order, which peer holds which cache. Then walk the code backward from the
-   symptom to where that state is set.
-5. **Check history before inventing.** `git log -S"<symbol>"` and commit messages often
-   show the same bug class fixed once already; follow that fix's pattern.
-6. **Decompile, don't guess.** Read vanilla and Workshop methods with `ilspycmd` (see
-   "Mod boundaries"; write output under `$CLAUDE_JOB_DIR/tmp`, never into the repo)
-   before claiming purity, RNG use, caching or side effects.
-7. **Keep a hypothesis ledger: proven / candidate / untested.** Falsify cheaply, check
-   assumptions with the user (e.g. "were both peers on the same build?" before building
-   a theory on a version string), and retract a claim explicitly when the data
-   contradicts it.
-8. **Reproduce in a test first when the logic is testable without the game**
-   (`Source/Tests`, e.g. `ServerTest`). See it fail, fix, run the full suite, and
-   restore generated `*.verified.txt` noise (the gzip bytes are not byte-stable).
-9. **Fix at the root, smallest change. This is the deliverable.** Mirror existing guard patterns, and
-   comment *why* (which peer, which state, why only there). Do not widen scope.
-10. **Report** observed numbers, conclusion, confidence, the fix you made (or exactly what blocks it), and
-    the next decision needed. One-off findings go in the commit message, PR or memory, not a new repo `.md`.
-
-### Standing rules
-
-- Cover a class of entities in every diagnostic, never one hardcoded pawn or object
-  id. Bound capture with deterministic limits (counts, tick/id sampling, never
-  wall-clock), and record entity ids in every row.
-- For a desync hunt, plan one bounded capture that tests several plausible causes
-  across save, rejoin and simulation. Minimize peer restarts and requests for another
-  trace. Record enough state to tell an earlier divergence from its later RNG
-  symptom. Keep reads local-only; never change shared simulation behavior.
-- Separate real cost from measurement noise before reporting. If you blame a factor
-  for a delay (e.g. a minimized window), check the delay is absent when that factor is.
-- Don't conflate similar names across mods (a third-party mod's own "desync"
-  diagnostic vs Multiplayer's network desync). Verify in code or logs, not from a
-  name or log string.
-- Managed CoreCLR stack traces are local diagnostics only (README.md's "Custom desync
-  diagnostics"). Never propose comparing stack hashes across peers as a fix;
-  cross-peer comparison uses RNG state.
-
-### Before optimizing anything
-
-1. Measure first with **local-only, non-perturbing** instrumentation: timing and
-   counters. Never advance RNG, allocate shared ids, or mutate caches. Any shadow
-   recompute wraps `Rand.PushState`/`PopState`, samples deterministically from
-   (tick, entity ids), runs on the main thread, and rolls back its own patches if
-   install fails.
-2. Express each candidate as a **share of tick time on host and joiner**; about 2-3% is
-   the bar. A uniform slowdown across unrelated code points to hardware or overhead
-   (diagnostics, throttling), not a single hotspot.
-3. Remove measured overhead (tracing, probes) before micro-optimizing code.
-4. Rank designs by determinism: an exact memo keyed by all inputs, then a stateless
-   gate on (tick, id), then state serialized in the save, then a bypass. Never keep
-   per-peer hidden state.
-
-### Environment gotchas
-
-- Fetch and branch from `origin/dev`; local `dev` can lag it.
-- Run `git worktree add` for a new worktree from the main checkout, not from inside
-  another worktree. A core build writes `1.7/AssembliesCustom` into its own worktree,
-  so do not build core while that path is symlinked to the main checkout.
-- zsh: quote globs (`--include='*.cs'`). macOS `sed -i` needs a suffix; use the Edit
-  tool instead.
-- Downloaded ZIPs are untrusted: extract into their own directory with a path check,
-  read as text, never execute.
-- Installs: back up with a timestamp suffix, `cmp` the result, and do not install while
-  the user's game is running unless they say so. An explicit user instruction
-  overrides "Build → install is one motion" above.
