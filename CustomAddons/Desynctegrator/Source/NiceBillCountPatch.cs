@@ -34,11 +34,12 @@ namespace Desynctegrator
             try
             {
                 // Use the core fork's existing buffered bill fields, including the
-                // linked unpause threshold and Forever -> RepeatCount change.
-                MP.Watch(typeof(Bill_Production) + "/" + nameof(Bill_Production.repeatMode), production);
-                MP.Watch(typeof(Bill_Production) + "/" + nameof(Bill_Production.repeatCount), production);
-                MP.Watch(typeof(Bill_Production) + "/" + nameof(Bill_Production.targetCount), production);
-                MP.Watch(typeof(Bill_Production) + "/" + nameof(Bill_Production.unpauseWhenYouHave), production);
+                // linked unpause threshold and Forever -> RepeatCount change. Core
+                // fields use an empty instance path, hence the double slash.
+                MP.Watch(typeof(Bill_Production) + "//" + nameof(Bill_Production.repeatMode), production);
+                MP.Watch(typeof(Bill_Production) + "//" + nameof(Bill_Production.repeatCount), production);
+                MP.Watch(typeof(Bill_Production) + "//" + nameof(Bill_Production.targetCount), production);
+                MP.Watch(typeof(Bill_Production) + "//" + nameof(Bill_Production.unpauseWhenYouHave), production);
             }
             catch
             {
