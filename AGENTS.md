@@ -242,6 +242,12 @@ pipeline and is a confound, not a pipeline cost, when comparing timings.
 
 ### Desync tracing (CoreCLR / 1.7)
 
+`BadImageFormatException` can be a misleading desync investigation lead when
+local mod DLLs have been overwritten while the game is running: suspect the
+replacement first, and restart the game to check whether the exception persists.
+Do not treat it alone as evidence of the desync's cause. It can still interrupt
+game logic or report generation, so check its context and any missing report data.
+
 RimWorld 1.7 runs on CoreCLR, which has no Mono stack-tracing API, so this
 build captures managed `System.Diagnostics.StackTrace` frames instead
 (`Source/Client/Desyncs/ManagedStackTracing.cs`) on the simulation/main
