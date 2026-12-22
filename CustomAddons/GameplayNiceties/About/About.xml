@@ -3,7 +3,7 @@
   <name>Gameplay Niceties</name><author>Angela Fisher</author>
   <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.4.0</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed. Gerrymon's spike bars wall divides rooms while allowing line of sight and shots through. All players must enable this addon.</description>
+  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed. With ReBuild: Doors and Corners, Gerrymon's spike bars wall divides rooms while allowing line of sight and shots through. All players must enable this addon.</description>
   <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName></li></modDependencies>
-  <loadAfter><li>GMMP.Fences</li><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li></loadAfter>
+  <loadAfter><li>GMMP.Fences</li><li>ReBuild.COTR.DoorsAndCorners</li><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li></loadAfter>
 </ModMetaData>

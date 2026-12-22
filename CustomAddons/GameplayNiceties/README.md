@@ -10,16 +10,17 @@ Currently:
 
 - **Wall-mounted TVs** (`WallTelevision.cs`): reachable viewing positions, and watching from
   side-facing beds.
-- **Spike bars wall** (`SpikeBarsRoom.cs`): Gerrymon's Misc Props: Fences spike bars divide rooms while retaining their original partial cover and line of sight. They do not support roofs.
+- **Spike bars wall** (`1.7/Patches/SpikeBarsRoom.xml`): with ReBuild: Doors and Corners, Gerrymon's Misc Props: Fences spike bars divide rooms while retaining their original partial cover and line of sight. They do not support roofs.
 - **Rest until healed** (`RestUntilHealed.cs`): the order survives a patient watching from bed.
 
 All players must enable this addon. These changes require live multiplayer validation.
 
 # Version 0.4.0: spike bars rooms
 
-Spike bars walls form room boundaries without becoming full cover. Existing walls use the new
-behavior after loading; placing or removing them triggers the normal region rebuild. This has not
-yet been tested in game.
+With ReBuild: Doors and Corners enabled, spike bars use its room-boundary extension without
+becoming full cover. The wall is no longer classified as a fence, which also changes fence-specific
+behavior. Without ReBuild or Gerrymon's Fences, the patch does nothing. All players need matching
+mods. This has not yet been tested in game or multiplayer.
 
 # Version 0.3.1: Triumphant Research popup fix moved out
 
