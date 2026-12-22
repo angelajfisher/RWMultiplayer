@@ -18,7 +18,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.18.12";
+  internal const string Version="0.18.13";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,X,Z;
@@ -74,6 +74,7 @@ namespace DesyncDiagnostics {
    InstallTargeted("workselection", WorkSelectionProbe.Install);
    InstallTargeted("pathprogress", PathProgressProbe.Install);
    InstallTargeted("movementinputs", MovementInputsProbe.Install);
+   InstallTargeted("animalwander", AnimalWanderProbe.Install);
   }
   static void InstallTargeted(string name,Action install) {
    try { install(); } catch(Exception ex) {
@@ -88,6 +89,7 @@ namespace DesyncDiagnostics {
    try { ReadingProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] reading dump failed: "+ex); }
    try { WorkSelectionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] work selection dump failed: "+ex); }
    try { PathProgressProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] path dump failed: "+ex); }
+   try { AnimalWanderProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] animal wander dump failed: "+ex); }
    try { MovementInputsProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] movement inputs dump failed: "+ex); }
   }
   static void Hook(Harmony harmony,MethodInfo method,string prefix) {
