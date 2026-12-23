@@ -1,4 +1,8 @@
-# Desync Diagnostics 0.18.12 (RimWorld 1.7)
+# Desync Diagnostics 0.18.13 (RimWorld 1.7)
+
+For when to use this addon, and how to add, update and retire probes, see
+[`docs/desync-investigation.md`](../../docs/desync-investigation.md). This README is the per-version
+changelog.
 
 Read-only desync tracing. It provides observations, not a gameplay fix. Install
 the same version on both peers and restart. The package ID and assembly are
@@ -35,6 +39,15 @@ partial and are excluded) and ignores sequence numbers and localized display
 names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
+
+Version 0.18.13 adds `AnimalWander-*.tsv` for animal wander destination
+selection: actual candidate cells and validation results in order, selected cell,
+inputs and RNG states. It observes existing calls only. It retains 8,192 selections,
+limits capture to 128 per game tick and 16,384 detail characters per selection,
+and reports skips, omissions, evictions and errors. Candidates rejected before
+validation, fallback checks and mod overrides may be absent. Build validation completed; live
+validation is pending. Both peers must update and restart. After a desync collect
+both peers’ `AnimalWander` and `Events` journals and the newest desync ZIP.
 
 Version 0.18.12 adds bounded movement observations for all spawned moving pawns.
 `PathProgress-*.tsv` records cell transitions, path changes, near-boundary movement,

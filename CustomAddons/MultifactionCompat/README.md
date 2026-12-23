@@ -1,4 +1,4 @@
-# Multifaction Compatibility 0.4.5
+# Multifaction Compatibility 0.4.6
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
@@ -6,13 +6,36 @@ whose it is, so one player sees or acts on another colony's things. Display-only
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
 
-## Version 0.4.5: UI Rethemed quest reward choices
+## Version 0.4.6: UI Rethemed quest reward choices
 
 UI Rethemed - Quests runs its reward selection callback locally before quest
 acceptance. The selected choice is now queued as a synchronized command before
 acceptance, including when an accepter must be chosen. Both players must update
 and restart. Release build succeeded; live two-player validation is pending,
 including choosing a non-first reward and a reward requiring an accepter.
+
+## Version 0.4.5: quests that name no colony belong to the colony that generated them
+
+Quests whose parts name no colony map (a Royalty decree, which names only its asker pawn; follow-up and
+pawn-only quests) had no inferable owner, so they were public: their letters and Quests-tab entries
+showed for every colony.
+
+- **General rule** (`QuestOwnerMemory.ClaimFromGeneratingContext`, run when a quest is added): a quest
+  that still has no owner is claimed for `Faction.OfPlayer` while a map is being ticked or a command
+  executed, i.e. while a colony's storyteller or action is acting. It never applies in the world
+  context, and `Claim` only fills a missing owner, so a quest that resolves normally is never overridden.
+- **Public by nature, never claimed** (`QuestOwnership.IsPublicByNature`): trade requests, `EndGame_*`
+  quests, and any quest pointing at a world tile no colony owns (a site, an NPC settlement), since other
+  players can reach those tiles. Each skipped quest logs one `[Multifaction Compat] ... stays public` line,
+  which is the way to find types still falling through.
+- **Decrees** (`DecreeQuestOwnerPatch.cs`): `IssueDecree` also claims for the asker pawn's faction, which
+  covers a pawn with no map context (a caravan).
+- Romance on the Rim keeps its own claim in `UpstreamCompatBridge`; both use the same fill-only `Claim`.
+- Quests already generated stay as they are (no saved owner is invented for them).
+
+Built for 1.7 with 0 errors. Not validated in game, and the smoke tests in `Tests/` are 1.6-era and were not
+run: check that a decree, a refugee betrayal and a bestowing ceremony stay private to their colony, and
+that site and trade quests still show for both players.
 
 ## Version 0.4.4: both We Had a Trader? alerts scoped to the viewer's colonies
 

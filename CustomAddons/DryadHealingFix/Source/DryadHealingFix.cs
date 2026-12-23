@@ -1,5 +1,9 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using System.Runtime.CompilerServices;
 using HarmonyLib;
+using RimWorld;
 using Verse;
 using Verse.AI;
 
@@ -10,7 +14,7 @@ public sealed class DryadHealingFixMod : Mod
     public DryadHealingFixMod(ModContentPack content) : base(content)
     {
         ApplyPatches();
-        Log.Message("[Dryad Healing Fix] v0.1.0: healing pods enabled by default; choices survive mind-state resets.");
+        Log.Message("[Dryad Healing Fix] v0.1.1: healing pods enabled by default; choices survive mind-state resets and emerging from a pod.");
     }
     public static void ApplyPatches() => new Harmony("angelajfisher.dryadhealingfix").PatchAll(typeof(DryadHealingFixMod).Assembly);
 }
@@ -58,4 +62,18 @@ static class PreserveHealingPatch
 static class PersistHealingPatch
 {
     static void Postfix(Pawn_MindState __instance) => HealingPreference.Expose(__instance);
+}
+
+// Vanilla clears returnToHealingPod in CompDryadHealingPod.Complete and PostDeSpawn; put the pre-emerge choice back.
+[HarmonyPatch]
+static class KeepHealingOnEmergePatch
+{
+    static IEnumerable<MethodBase> TargetMethods() =>
+        new[] { "Complete", "PostDeSpawn" }.Select(name => AccessTools.Method(typeof(CompDryadHealingPod), name));
+    static void Prefix(CompDryadHealingPod __instance, out List<(Pawn pawn, bool value)> __state) =>
+        __state = __instance.GetDirectlyHeldThings().OfType<Pawn>().Where(p => p.mindState != null).Select(p => (p, p.mindState.returnToHealingPod)).ToList();
+    static void Finalizer(List<(Pawn pawn, bool value)> __state)
+    {
+        foreach (var (pawn, value) in __state) pawn.mindState.returnToHealingPod = value;
+    }
 }

@@ -1,4 +1,4 @@
-# Dryad Healing Defaults 0.1.0
+# Dryad Healing Defaults 0.1.1
 
 A **standalone** addon for RimWorld 1.6 and 1.7. It is deliberately independent of the other custom
 addons and of Multiplayer: it is useful in any game, including single-player, and it does not require
@@ -10,6 +10,12 @@ New dryads default to creating healing pods. Existing dryads are enabled once on
 the addon. A saved migration flag preserves later manual choices, including choosing false. Vanilla
 mind-state resets no longer erase the preference. The existing Multiplayer synchronization for the
 vanilla toggle is retained. No per-tick scan, sampling, or stack tracing is added.
+
+**0.1.1:** vanilla `CompDryadHealingPod` also cleared the preference when a dryad finished healing
+(`Complete`) and whenever a pod released its occupant (`PostDeSpawn`), so the option reset to false
+after every emergence. Both are now patched (prefix snapshots each occupant's choice, finalizer
+restores it), so the choice, default true or a manual false, survives emerging. Not yet validated in a
+live game.
 
 ## Install and build
 

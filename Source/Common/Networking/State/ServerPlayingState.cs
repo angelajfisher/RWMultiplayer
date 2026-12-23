@@ -111,6 +111,8 @@ namespace Multiplayer.Common
 
             if (Server.worldData.CreatingJoinPoint)
                 Server.worldData.EndJoinPointCreation();
+            else if (!Server.IsStandaloneServer)
+                Server.worldData.MarkWorldDataCurrent(); // host startup upload, see WorldData.MarkWorldDataCurrent
         }
 
         [TypedPacketHandler]

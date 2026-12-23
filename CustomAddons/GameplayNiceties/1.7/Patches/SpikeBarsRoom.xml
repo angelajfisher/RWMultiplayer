@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Patch>
+  <Operation Class="PatchOperationFindMod">
+    <mods><li>ReBuild: Doors and Corners</li></mods>
+    <match Class="PatchOperationConditional">
+      <xpath>Defs/ThingDef[defName="GM_FenceIronStone"]</xpath>
+      <match Class="PatchOperationSequence">
+        <operations>
+          <!-- ReBuild closes ImpassableFreeAirExchange regions; fence regions are different. -->
+          <li Class="PatchOperationAdd">
+            <xpath>Defs/ThingDef[defName="GM_FenceIronStone"]/building</xpath>
+            <value><isFence>false</isFence></value>
+          </li>
+          <li Class="PatchOperationAddModExtension">
+            <xpath>Defs/ThingDef[defName="GM_FenceIronStone"]</xpath>
+            <value>
+              <li Class="ReBuildDoorsAndCorners.ThingExtension"><closesRooms>true</closesRooms></li>
+            </value>
+          </li>
+          <li Class="PatchOperationReplace">
+            <xpath>Defs/ThingDef[defName="GM_FenceIronStone"]/description</xpath>
+            <value><description>A metal fence with stone column segments usually used for gardens or cemeteries. It divides rooms and allows shots and line of sight through, but cannot support a roof.</description></value>
+          </li>
+        </operations>
+      </match>
+    </match>
+  </Operation>
+</Patch>

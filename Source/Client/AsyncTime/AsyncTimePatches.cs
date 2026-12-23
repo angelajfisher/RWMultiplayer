@@ -150,7 +150,14 @@ namespace Multiplayer.Client.AsyncTime
             if (WorldRendererUtility.WorldSelected) return;
             if (FactionCreator.generatingMap) return;
 
-            var asyncTime = Find.CurrentMap.AsyncTime();
+            // There is no current map (or it has no async time yet) while a game is still loading. In multifaction
+            // the join snapshot carries no currentMapIndex (see SaveLoad.CreateGameDataSnapshot), so a joiner's
+            // load runs Map.FinalizeInit with Find.CurrentMap == null. If a pawn's path fails to resume in
+            // Pawn.PostMapInit, Pawn_JobTracker.StartJob reads Paused; throwing here aborted the job restart
+            // on the joiner only, leaving that pawn without the job the host gave it. Keep vanilla's value.
+            var asyncTime = Find.CurrentMap?.AsyncTime();
+            if (asyncTime == null) return;
+
             var timeSpeed = Multiplayer.IsReplay ? TickPatch.replayTimeSpeed : asyncTime.DesiredTimeSpeed;
 
             __result = asyncTime.ActualRateMultiplier(timeSpeed) == 0;

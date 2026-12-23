@@ -109,6 +109,14 @@ public class WorldData
         dataSource = null;
     }
 
+    // A complete world upload that was not requested as a join point (the host's startup upload) is a snapshot
+    // taken at the current tick, so it counts for the join point cooldown. Without this, a joiner that connects
+    // before the host has ticked at all would still trigger a second save, reload and upload.
+    public void MarkWorldDataCurrent()
+    {
+        lastJoinPointAtTick = CurrentJoinPointTick;
+    }
+
     public void AbortJoinPointCreation()
     {
         if (!CreatingJoinPoint)

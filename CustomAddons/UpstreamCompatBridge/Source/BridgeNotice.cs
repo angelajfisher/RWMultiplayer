@@ -28,6 +28,7 @@ public sealed class BridgeMod : Mod
             OpenTheWindowsGhostPatch.InstallIfNeeded();
             RomanceOnTheRimCompatibility.InstallIfNeeded();
             VefLoadCacheRepair.InstallIfNeeded();
+            GroupedMedicalCareSync.InstallIfNeeded();
             if (shown) return;
             if (RomanceOnTheRimCompatibility.RequiresUpstreamFix) return;
             if (GeneAssistantCompatibility.RequiresUpstreamFix) return;
@@ -38,6 +39,7 @@ public sealed class BridgeMod : Mod
             if (OpenTheWindowsGhostPatch.RequiresUpstreamFix) return;
             if (DoormatsTextureCaseFix.RequiresUpstreamFix) return;
             if (VefLoadCacheRepair.RequiresUpstreamFix) return;
+            if (GroupedMedicalCareSync.RequiresUpstreamFix) return;
             if (BiocodeCompatibility.HasDuplicateWeaponComponents()) return;
             foreach (string marker in RequiredUpstreamMarkers)
                 if (DefDatabase<OfficialRestoreMarker>.GetNamedSilentFail(marker) == null)

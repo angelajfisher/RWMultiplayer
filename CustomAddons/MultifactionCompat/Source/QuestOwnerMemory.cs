@@ -37,6 +37,25 @@ public static class QuestOwnerMemory
         if (QuestOwnership.IsColonyFaction(QuestOwnership.Owner(quest))) return;
         records.GetOrCreateValue(quest).factionId = faction.loadID;
     }
+    // General fallback: a quest that names no colony (a pawn-only or follow-up quest, a decree,
+    // a dropped-off reward) belongs to the colony whose context generated it. Only applies while a
+    // map is being ticked or a command executed (so a colony's storyteller or action is acting),
+    // never in the world context, and never for quests that are public by nature.
+    public static void ClaimFromGeneratingContext(Quest quest)
+    {
+        if (!QuestOwnership.Enabled || quest == null) return;
+        if (Multiplayer.Client.Multiplayer.MapContext == null) return;
+        var faction = Faction.OfPlayer;
+        if (!QuestOwnership.IsColonyFaction(faction)) return;
+        if (QuestOwnership.IsColonyFaction(QuestOwnership.Owner(quest))) return;
+        if (QuestOwnership.IsPublicByNature(quest))
+        {
+            Log.Message($"[Multifaction Compat] Quest {quest.root?.defName} stays public (world tile, trade request or endgame).");
+            return;
+        }
+        Claim(quest, faction);
+    }
+
     public static void Expose(Quest quest)
     {
         var record = records.GetOrCreateValue(quest);
@@ -59,7 +78,11 @@ internal static class RememberQuestOwnerBeforeCleanup
 [HarmonyPatch(typeof(QuestManager), nameof(QuestManager.Add))]
 internal static class RememberNewQuestOwner
 {
-    private static void Prefix(Quest quest) => QuestOwnerMemory.Remember(quest);
+    private static void Prefix(Quest quest)
+    {
+        QuestOwnerMemory.Remember(quest);
+        QuestOwnerMemory.ClaimFromGeneratingContext(quest);
+    }
 }
 
 [HarmonyPatch(typeof(Quest), nameof(Quest.ExposeData))]
