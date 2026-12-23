@@ -18,6 +18,8 @@ public sealed class BridgeMod : Mod
         // own ExecuteWhenFinished attempt, which starts only after every Mod constructor has run.
         AdvancedResourceProcessorSyncFix.InstallIfNeeded();
         BiocodeCompatibility.Install();
+        // Must run before StaticConstructorOnStartup, which is when VREAndroids' constructor first runs.
+        AndroidsSnapOutCompatibility.InstallIfNeeded();
         LongEventHandler.ExecuteWhenFinished(() =>
         {
             // First: this must register texture aliases before any def's graphics load.
@@ -40,6 +42,7 @@ public sealed class BridgeMod : Mod
             if (DoormatsTextureCaseFix.RequiresUpstreamFix) return;
             if (VefLoadCacheRepair.RequiresUpstreamFix) return;
             if (GroupedMedicalCareSync.RequiresUpstreamFix) return;
+            if (AndroidsSnapOutCompatibility.RequiresUpstreamFix) return;
             if (BiocodeCompatibility.HasDuplicateWeaponComponents()) return;
             foreach (string marker in RequiredUpstreamMarkers)
                 if (DefDatabase<OfficialRestoreMarker>.GetNamedSilentFail(marker) == null)
