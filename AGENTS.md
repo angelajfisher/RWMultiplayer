@@ -162,6 +162,11 @@ Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/
   `MpDesyncs/`, **only on the machine that desynced** (the host usually has none; request the joiner's). Always
   use the newest ZIP, not just a log: it holds both peers' traces, metadata and possibly a replay. How to find,
   request and read them: [`docs/desync-investigation.md`](docs/desync-investigation.md).
+- **Current multiplayer saves** are the replay ZIPs in `~/Library/Application Support/RimWorld/MpReplays/`
+  (`Autosave-N.zip`, named saves such as `Jelli's game.zip`). Each holds `world/000_save` (plain XML, BOM, no
+  compression), `maps/000_<id>_save`, the `*_cmds` command logs and `info`. Unzip into a new empty directory and
+  read the XML there. `RimWorld/Saves/` there holds only older 1.6-era `.rws` files with no quest data; don't use
+  it as the current state. Check file times: the newest autosave is not always the latest game.
 - Several Steam `.app` copies can coexist (current, old, special-purpose). Resolve which `.app` and Steam launch
   configuration is in use before changing any. `RimWorld Multiplayer.app`, next to `RimWorld.app`, is a separate
   ad-hoc-resigned copy made for the keep-awake fix ([`docs/mac-keep-awake.md`](docs/mac-keep-awake.md)), not a

@@ -81,6 +81,28 @@ public static class QuestOwnership
             if (part is QuestPart_CreepJoinerOutcomes creep) buffer.Add(creep.pawn?.MapHeld?.Parent);
     }
 
+    // Quests that are meant to be shared: endgame quests, trade requests, and anything that
+    // points at a world tile no colony owns (a site, an NPC settlement). Other players can
+    // reach those tiles, so the quest stays public instead of being claimed by whichever
+    // colony's storyteller happened to generate it.
+    public static bool IsPublicByNature(Quest quest)
+    {
+        var parts = quest?.parts;
+        if (parts == null) return false;
+        var root = quest.root?.defName;
+        if (root == "TradeRequest" || (root != null && root.StartsWith("EndGame_", StringComparison.Ordinal))) return true;
+        foreach (var part in parts)
+        {
+            if (part == null) continue;
+            if (part is QuestPart_InitiateTradeRequest) return true;
+            var parent = ParentReader(part.GetType())(part);
+            if (parent != null && !IsColonyFaction(parent.Faction)) return true;
+            foreach (var target in part.QuestLookTargets)
+                if (target.HasWorldObject && !IsColonyFaction(target.WorldObject.Faction)) return true;
+        }
+        return false;
+    }
+
 	public static bool Enabled
 	{
 		get
