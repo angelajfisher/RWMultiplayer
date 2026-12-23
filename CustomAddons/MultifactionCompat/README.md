@@ -1,10 +1,18 @@
-# Multifaction Compatibility 0.4.5
+# Multifaction Compatibility 0.4.6
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.6: UI Rethemed quest reward choices
+
+UI Rethemed - Quests runs its reward selection callback locally before quest
+acceptance. The selected choice is now queued as a synchronized command before
+acceptance, including when an accepter must be chosen. Both players must update
+and restart. Release build succeeded; live two-player validation is pending,
+including choosing a non-first reward and a reward requiring an accepter.
 
 ## Version 0.4.5: quests that name no colony belong to the colony that generated them
 
@@ -469,7 +477,7 @@ write, optional side effects). Nothing else changes.
 | **Work** 1.10.0 | Per-task priorities (`TaskPriorities`), hourly schedules (`WorkSchedules`), roles and priority scale (`WorkRoles`), max/default/burning/interested priority (per-machine config read by the simulation) | Channels `work.tasks`, `work.hours`, `work.roles`, `work.settings`. Its UI-time `Tasks.Reorder` (ends the pawn's current job from UI code) is skipped and re-run on apply. `WorkRoles.LoadedGame` rescales every pawn on load using the local max, so shared settings are adopted before it runs. Normal numbered priorities already sync through `SetPriority`. |
 | **Schedule** 1.5.0 | Only `Pawn_TimetableTracker.SetAssignment` and `AreaRestrictionInPawnCurrentMap`, both already synced by Multiplayer | Schedule data is safe. Fixed the mod's feedback: it checks "did the hour change?" right after a call that is only queued, so undo history, the confirm sound and template matching never saw the edit. `SchedulePatches` counts a queued edit as a change. |
 | **Core** 1.40.1 | Allowed-area window and area picker use vanilla `Area.Invert/Delete`, `TryMakeNewAllowed` and the area setter | Already synced by Multiplayer; nothing to add. `TrendBook` only samples for graphs (observation-only). |
-| **Quests** 1.3.1 | `Quest.Accept` (synced), `dismissed` and `hiddenInUI` | Dismiss/ownership are handled by the quest half of this mod (`UiRethemedQuestsPatch`). `hiddenInUI` for finished quests is display-only. |
+| **Quests** 1.3.1 | Reward choice, `Quest.Accept`, `dismissed` and `hiddenInUI` | Reward choices and dismiss/ownership are handled by `UiRethemedQuestsPatch`. `hiddenInUI` for finished quests is display-only. |
 | **History** 1.3.0 | Harmony postfixes on `Thing.TakeDamage`, `Pawn.Kill`, `IncidentWorker.TryExecute`, `Kidnap` record combat/work history | Observation-only: no RNG use, no writes to simulation objects. Listed in `ComponentAudit`. |
 | **Relationships** 1.1.1 | Display only | Nothing to sync. |
 | **Loading Screen** 1.6.0 | Replaces how the loading window is drawn and slices post-load work across frames | No game state. Not reviewed for interaction with Multiplayer's join-point timing; if a join point stalls, check this first. |
