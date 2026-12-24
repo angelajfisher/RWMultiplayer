@@ -442,19 +442,22 @@ namespace Multiplayer.Client
             var currentNode = dialog.curNode;
             int index = currentNode.options.FindIndex(x => x == __instance);
             if (index >= 0)
-                SyncDialogOptionByIndex(index);
+                SyncDialogOptionByIndex(index, ForeignCaravanDialogs.OwnerOf(dialog));
 
             return false;
         }
 
+        // ownerFactionId names the faction a caravan dialog was built for (ForeignCaravanDialogs.NoOwner otherwise).
+        // The dialog may be hidden on this peer because the caravan is another faction's, so it is not always in the window stack.
         [SyncMethod]
-        internal static void SyncDialogOptionByIndex(int position)
+        internal static void SyncDialogOptionByIndex(int position, int ownerFactionId)
         {
 
             // Make sure we have the correct dialog and data
             if (position >= 0)
             {
-                var dialog = Find.WindowStack.WindowOfType<Dialog_NodeTree>();
+                var dialog = ForeignCaravanDialogs.TrackedFor(ownerFactionId)
+                             ?? Find.WindowStack.WindowOfType<Dialog_NodeTree>();
 
                 if (dialog != null && position < dialog.curNode.options.Count)
                 {
@@ -463,9 +466,11 @@ namespace Multiplayer.Client
                     option.Activate(); // Call the Activate method to actually "press" the button
 
                     if (!option.resolveTree) SyncUtil.isDialogNodeTreeOpen = true; // In case dialog is still open, we mark it as such
+                    else ForeignCaravanDialogs.Forget(dialog);
 
-                    // Try opening the trading menu if the picked option was supposed to do so (caravan meeting, trading option)
-                    if (Multiplayer.Client != null && Multiplayer.WorldComp.trading.Any(t => t.trader is Caravan))
+                    // Try opening the trading menu if the picked option was supposed to do so (caravan meeting, trading option).
+                    // Only for the player who is trading: another faction's caravan trade is not this player's window.
+                    if (Multiplayer.Client != null && Multiplayer.WorldComp.trading.Any(t => t.trader is Caravan && ForeignCaravanDialogs.IsLocalFaction(t.NegotiatorFaction)))
                         Find.WindowStack.Add(new TradingWindow());
                 }
                 else SyncUtil.isDialogNodeTreeOpen = false;
