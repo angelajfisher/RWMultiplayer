@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+
+  <!-- Catch-all tab for the architect menu (see ArchitectMenu.cs). Each mod whose buildables sit in a
+       mod-made category gets a sub-tab created in code under this one; anything with no clear owner
+       lands here directly. It is hidden when empty. -->
+  <DesignationCategoryDef>
+    <defName>GN_Other</defName>
+    <label>Other</label>
+    <description>Buildings from mods that have not been sorted into a better home yet.</description>
+    <order>5</order>
+    <specialDesignatorClasses>
+      <li>Designator_Cancel</li>
+      <li>Designator_Deconstruct</li>
+    </specialDesignatorClasses>
+  </DesignationCategoryDef>
+
+</Defs>

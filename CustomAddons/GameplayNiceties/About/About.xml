@@ -1,9 +1,86 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ModMetaData>
   <name>Gameplay Niceties</name><author>Angela Fisher</author>
-  <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.4.0</modVersion>
+  <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.5.0</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed. With ReBuild: Doors and Corners, Gerrymon's spike bars wall divides rooms and supports large doors while allowing line of sight and shots through. All players must enable this addon.</description>
+  <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed; and buildables that mods file in their own architect-menu sections are moved into per-mod sub-tabs under a catch-all Other tab (vanilla and Better Architect Menu placement is left alone). With ReBuild: Doors and Corners, Gerrymon's spike bars wall divides rooms and supports large doors while allowing line of sight and shots through. All players must enable this addon.</description>
   <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName></li></modDependencies>
-  <loadAfter><li>GMMP.Fences</li><li>ReBuild.COTR.DoorsAndCorners</li><li>rwmt.multiplayer</li><li>rwmt.multiplayercompatibility</li></loadAfter>
+  <loadAfter>
+    <li>rwmt.multiplayer</li>
+    <li>rwmt.multiplayercompatibility</li>
+    <li>Ludeon.RimWorld</li>
+    <li>Ludeon.RimWorld.Royalty</li>
+    <li>Ludeon.RimWorld.Ideology</li>
+    <li>Ludeon.RimWorld.Biotech</li>
+    <li>Ludeon.RimWorld.Anomaly</li>
+    <li>Ludeon.RimWorld.Odyssey</li>
+    <li>4loris4.MoreLinkables</li>
+    <li>adaptive.storage.framework</li>
+    <li>Alias.Doormats</li>
+    <li>bodilpwnz.AnimalBiosculpter</li>
+    <li>bsandyh.LivingBonds</li>
+    <li>Daniledman.CyberFauna</li>
+    <li>Defi.GeneRipper</li>
+    <li>Dubwise.DubsBadHygiene</li>
+    <li>Dubwise.Rimefeller</li>
+    <li>EEG.Architecture</li>
+    <li>ferny.BetterArchitect</li>
+    <li>ferny.progressionagriculture</li>
+    <li>FrozenSnowFox.VanillaBionicsExpansion</li>
+    <li>GMMP.Fences</li>
+    <li>GodlyAnnihilator.AnimalMedicalBed</li>
+    <li>huanwumo.gloomyfurniturewallfix</li>
+    <li>jamaicancastle.RF.fertilefields</li>
+    <li>Janson.WeaponTech</li>
+    <li>Jiopaba.Fences</li>
+    <li>Jiopaba.FenceTab</li>
+    <li>JPT.OpenTheWindows</li>
+    <li>kahirdragoon.rimefellercompatpatch11111</li>
+    <li>karvinen.tablesplus</li>
+    <li>Katavrik.CrashLanding</li>
+    <li>Leo.EventsExpanded</li>
+    <li>LimeTreeSnake.Furnishing</li>
+    <li>lizalka.tinyrecreationpack</li>
+    <li>local.ponpeco.megamod</li>
+    <li>Merthsoft.TimeOfDaySwitch</li>
+    <li>metalocif.morecreeps</li>
+    <li>milple.ExpertStairs</li>
+    <li>Mlie.AnimalHarvestingSpot</li>
+    <li>Mlie.DecorativeCliffs</li>
+    <li>Mlie.EggIncubator</li>
+    <li>Mlie.SYRProstheticTable</li>
+    <li>MrHydralisk.AnomaliesExpected</li>
+    <li>notfood.Glue</li>
+    <li>notfood.MendAndRecycle</li>
+    <li>OskarPotocki.VanillaFactionsExpanded.Core</li>
+    <li>overpl.AnimalSarcophagus</li>
+    <li>Owlchemist.CeilingUtilities</li>
+    <li>Owlchemist.ChickenNests</li>
+    <li>Owlchemist.FridgeUtilities</li>
+    <li>Owlchemist.WallUtilities</li>
+    <li>PeteTimesSix.ResearchReinvented.SteppingStones</li>
+    <li>ReBuild.COTR.DoorsAndCorners</li>
+    <li>sarg.alphaarmoury</li>
+    <li>sbz.GravshipStorage</li>
+    <li>sbz.NeatStorage</li>
+    <li>sbz.NeatStorageFridge</li>
+    <li>Shinzy.Apparello</li>
+    <li>Solaris.FurnitureBase</li>
+    <li>StatistNo1.personabond</li>
+    <li>Supes.PowerLogic.Core</li>
+    <li>Telkir.TMods.MoreFloors</li>
+    <li>ucp.TabletopDecorations</li>
+    <li>VaguelySexual.ModPackageId.GoesHere</li>
+    <li>VanillaExpanded.VEE</li>
+    <li>VanillaExpanded.VFEPropsandDecor</li>
+    <li>wvc.sergkart.races.biotech</li>
+    <li>gm.hotspring</li>
+    <li>gmmp.dungeon</li>
+    <li>gmmp.graveyard</li>
+    <li>pyrce.mass.graves.continued</li>
+    <li>sarg.alphapropsparks</li>
+    <li>com.bymarcin.architecticons</li>
+    <li>MRK.architectmenuoptimizer</li>
+    <li>Dubwise.DubsMintMenus</li>
+  </loadAfter>
 </ModMetaData>
