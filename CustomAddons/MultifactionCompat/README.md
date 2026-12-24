@@ -1,10 +1,22 @@
-# Multifaction Compatibility 0.4.6
+# Multifaction Compatibility 0.4.7
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.7: Assign Animal Food policy lookups
+
+Assign Animal Food (`nercury.AssignAnimalFood`, Workshop) stores a caravan and a tamer food-policy id on each pawn and
+looks it up in whichever food-policy database is active. With several player factions that is the running
+faction's, and world ticks (caravan travel) run in the spectator faction's, so the lookup missed and the mod
+permanently overwrote the pawn's setting with "unset". While its three resolvers run for a pawn, the lookup now reads
+the pawn's own faction database (`AssignAnimalFoodFactionPatch.cs`). Reads only; unchanged outside multiplayer or when
+the active database is already the pawn's. Not covered: the colony-wide "Animal" default policy is one id for the whole
+game and its getter can create a policy, so it is left alone. Build completed with no errors; live multiplayer
+validation pending. Companion fixes: [Desynctegrator](../Desynctegrator/README.md) (syncing), [Gameplay
+Niceties](../GameplayNiceties/README.md) (wording).
 
 ## Version 0.4.6: UI Rethemed quest reward choices
 

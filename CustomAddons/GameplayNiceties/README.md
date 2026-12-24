@@ -1,4 +1,4 @@
-# Gameplay Niceties 0.5.0
+# Gameplay Niceties 0.5.1
 
 Home for small gameplay and notification fixes that would exist **even with a single player
 faction**, and that carry no RNG or shared-state divergence risk. If the problem is that something
@@ -24,6 +24,13 @@ becoming full cover. A targeted door-support patch also accepts built or planned
 The wall is no longer classified as a fence, which also changes fence-specific
 behavior. Without ReBuild or Gerrymon's Fences, the patch does nothing. All players need matching
 mods. This has not yet been tested in game or multiplayer.
+
+# Version 0.5.1: feed-patient wording
+
+Assign Animal Food (`nercury.AssignAnimalFood`, Workshop) postfixes vanilla's `WorkGiver_FeedPatient.HasJobOnThing`
+for every patient and always words the failure as "the animal's" food policy, so a colonist (seen on a child) was
+called an animal in the float menu. A postfix after the mod's rewrites only that exact reason, only for humanlike
+patients; feeding behavior is unchanged. No-ops when the mod is absent. Builds clean for 1.7; needs a live check.
 
 # Version 0.5.0: architect menu - mod additions sorted out of the way
 

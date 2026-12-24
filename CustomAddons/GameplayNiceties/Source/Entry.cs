@@ -14,6 +14,7 @@ public sealed class Entry : Mod
         {
             WallTelevisionPatch.Install();
             RestUntilHealedPatch.Install();
+            FeedPatientMessagePatch.Install();
             SpikeBarsDoorSupport.Install();
         });
     }

@@ -77,6 +77,10 @@ namespace Desynctegrator
                 try { TuckedFurnitureSettingsSync.Install(tuckedSettingsHarmony); }
                 catch (Exception e)
                 { tuckedSettingsHarmony.UnpatchAll(tuckedSettingsHarmony.Id); TuckedFurnitureSettingsSync.Available = false; Log.Error("[Desynctegrator] TUCKED FURNITURE SETTINGS PATCH FAILED (rolled back): " + e); }
+                var animalFoodHarmony = new Harmony("simone.desynctegrator.assignanimalfood");
+                try { AssignAnimalFoodSync.Install(animalFoodHarmony); }
+                catch (Exception e)
+                { animalFoodHarmony.UnpatchAll(animalFoodHarmony.Id); AssignAnimalFoodSync.Available = false; Log.Error("[Desynctegrator] ASSIGN ANIMAL FOOD SYNC FAILED (rolled back): " + e); }
             });
         }
     }
