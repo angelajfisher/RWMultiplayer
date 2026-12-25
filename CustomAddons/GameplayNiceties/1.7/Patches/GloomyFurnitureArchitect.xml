@@ -13,37 +13,57 @@
             <match Class="PatchOperationSequence">
                 <operations>
                 <!-- Bedroom -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_bedSingle"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_bedSingle"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_bedSingleB"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_bedSingleB"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_bedDouble"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_bedDouble"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_bedDoubleB"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_bedDoubleB"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_ClassyDoubleBed"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_ClassyDoubleBed"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
@@ -55,207 +75,319 @@
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_EndTable"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_EndTable"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_EndTableWithLamp"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_EndTableWithLamp"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_EndTableWithLampE"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_EndTableWithLampE"]</xpath>
                     <value>
                         <designationCategory>Ferny_Bedroom</designationCategory>
                     </value>
                 </li>
 
                 <!-- Decorations -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_bucketr"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_bucketr"]</xpath>
                     <value>
                         <designationCategory>Ferny_Decorations</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_orc"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_orc"]</xpath>
                     <value>
                         <designationCategory>Ferny_Decorations</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Flower"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Flower"]</xpath>
                     <value>
                         <designationCategory>Ferny_DecoPlants</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Teaset"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Teaset"]</xpath>
                     <value>
                         <designationCategory>Ferny_Decorations</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Teddy"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Teddy"]</xpath>
                     <value>
                         <designationCategory>Ferny_Decorations</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_BoundaryWood"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_BoundaryWood"]</xpath>
                     <value>
                         <designationCategory>Ferny_DecoOutdoor</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_BoundaryStone"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_BoundaryStone"]</xpath>
                     <value>
                         <designationCategory>Ferny_DecoOutdoor</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_BoundaryWoodCorner"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_BoundaryWoodCorner"]</xpath>
                     <value>
                         <designationCategory>Ferny_DecoOutdoor</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_BoundaryStoneCorner"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_BoundaryStoneCorner"]</xpath>
                     <value>
                         <designationCategory>Ferny_DecoOutdoor</designationCategory>
                     </value>
                 </li>
 
                 <!-- Seating -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_SimpleChair"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_SimpleChair"]</xpath>
                     <value>
                         <designationCategory>Ferny_Seating</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Chair"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Chair"]</xpath>
                     <value>
                         <designationCategory>Ferny_Seating</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGKDiningChair"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGKDiningChair"]</xpath>
                     <value>
                         <designationCategory>Ferny_Seating</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Bench"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Bench"]</xpath>
                     <value>
                         <designationCategory>Ferny_Seating</designationCategory>
                     </value>
                 </li>
 
                  <!-- Table -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableA"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableA"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableC"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableC"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableB"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableB"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableD"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableD"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableE"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableE"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableF"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableF"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableG"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableG"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_TableH"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_TableH"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_MiniTableA"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_MiniTableA"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_MiniTableB"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_MiniTableB"]</xpath>
                     <value>
                         <designationCategory>Ferny_Tables</designationCategory>
                     </value>
                 </li>
   
                 <!-- Food Storage -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RKGWineRackB"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RKGWineRackB"]</xpath>
                     <value>
                         <designationCategory>Ferny_FoodStorage</designationCategory>
                     </value>
                 </li>
 
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RKGWineRackTall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RKGWineRackTall"]</xpath>
                     <value>
                         <designationCategory>Ferny_FoodStorage</designationCategory>
                     </value>
@@ -263,94 +395,142 @@
 
 
                 <!-- Gear Storage -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="WardrobeA"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="WardrobeA"]</xpath>
                     <value>
                         <designationCategory>Ferny_GearStorage</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="WardrobeB"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="WardrobeB"]</xpath>
                     <value>
                         <designationCategory>Ferny_GearStorage</designationCategory>
                     </value>
                 </li>
 
                 <!-- Information Storage -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Bookshelf"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Bookshelf"]</xpath>
                     <value>
                         <designationCategory>Ferny_InformationStorage</designationCategory>
                     </value>
                 </li>
 
                  <!-- Auxiliaries -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Cupboard"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Cupboard"]</xpath>
                     <value>
                         <designationCategory>Ferny_Auxiliaries</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_TablewareShelf"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_TablewareShelf"]</xpath>
                     <value>
                         <designationCategory>Ferny_Auxiliaries</designationCategory>
                     </value>
                 </li>
 
                 <!-- Animal - Ranching -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Manger"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Manger"]</xpath>
                     <value>
                         <designationCategory>Ferny_Ranching</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_DogBowl"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_DogBowl"]</xpath>
                     <value>
                         <designationCategory>Ferny_Ranching</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_WoodFence"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_WoodFence"]</xpath>
                     <value>
                         <designationCategory>Ferny_Ranching</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_DogBowl"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_DogBowl"]</xpath>
                     <value>
                         <designationCategory>Ferny_Ranching</designationCategory>
                     </value>
                 </li>
 
                 <!-- General Storage -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Shelf"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Shelf"]</xpath>
                     <value>
                         <designationCategory>Ferny_GeneralStorage</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Small_Shelf"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Small_Shelf"]</xpath>
                     <value>
                         <designationCategory>Ferny_GeneralStorage</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Locker"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Locker"]</xpath>
                     <value>
                         <designationCategory>Ferny_GeneralStorage</designationCategory>
                     </value>
@@ -365,9 +545,13 @@
                         <label>Gloomy Wall</label>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Wall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Wall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
@@ -379,225 +563,349 @@
                         <label>Gloomy Walls</label>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Wall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Wall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_VentWall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_VentWall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_VentWall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_VentWall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_window"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_window"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_WindowWall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_WindowWall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_WindowWall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_WindowWall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_FlowerWall"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_FlowerWall"]</xpath>
                     <value>
                         <designationCategory>Ferny_Walls</designationCategory>
                     </value>
                 </li>
 
                 <!-- Doors -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_DoorOld"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_DoorOld"]</xpath>
                     <value>
                         <designationCategory>Ferny_Doors</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Door"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Door"]</xpath>
                     <value>
                         <designationCategory>Ferny_Doors</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_AutodoorOld"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_AutodoorOld"]</xpath>
                     <value>
                         <designationCategory>Ferny_Doors</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_DoorFrame"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_DoorFrame"]</xpath>
                     <value>
                         <designationCategory>Ferny_Doors</designationCategory>
                     </value>
                 </li>
 
                  <!-- Entertain -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_ChessTable"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_ChessTable"]</xpath>
                     <value>
                         <designationCategory>Joy</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_PokerTable"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_PokerTable"]</xpath>
                     <value>
                         <designationCategory>Joy</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_BilliardsTable"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_BilliardsTable"]</xpath>
                     <value>
                         <designationCategory>Joy</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_TubeTelevision"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_TubeTelevision"]</xpath>
                     <value>
                         <designationCategory>Joy</designationCategory>
                     </value>
                 </li>
 
                 <!-- Lighting -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Fireplace"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Fireplace"]</xpath>
                     <value>
                         <designationCategory>Ferny_Heating</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_FireplaceE"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_FireplaceE"]</xpath>
                     <value>
                         <designationCategory>Ferny_Heating</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_lamp"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_lamp"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_LampM"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_LampM"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_lampE"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_lampE"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_lamp_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_lamp_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_LampM_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_LampM_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_lampE_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_lampE_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Street_Lamp_L"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Street_Lamp_L"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Street_Lamp"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Street_Lamp"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Street_Lamp_Seven"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Street_Lamp_Seven"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_Street_Lamp_SevenE"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_Street_Lamp_SevenE"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Street_Lamp_L_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Street_Lamp_L_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Street_Lamp_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Street_Lamp_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Street_Lamp_Seven_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Street_Lamp_Seven_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Street_Lamp_SevenE_White"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Street_Lamp_SevenE_White"]</xpath>
                     <value>
                         <designationCategory>Ferny_Lighting</designationCategory>
                     </value>
@@ -620,71 +928,107 @@
                 </li>
 
                 <!-- Ferny_ResearchProduction -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_SimpleResearchBench"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_SimpleResearchBench"]</xpath>
                     <value>
                         <designationCategory>Ferny_ResearchProduction</designationCategory>
                     </value>
                 </li>
 
                 <!-- Ferny_Kitchen -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_TableButcher"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_TableButcher"]</xpath>
                     <value>
                         <designationCategory>Ferny_Kitchen</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="RGK_FueledStove"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="RGK_FueledStove"]</xpath>
                     <value>
                         <designationCategory>Ferny_Kitchen</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_ElectricStove"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_ElectricStove"]</xpath>
                     <value>
                         <designationCategory>Ferny_Kitchen</designationCategory>
                     </value>
                 </li>
 
                 <!-- Ferny_Heating -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_Bonfire"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_Bonfire"]</xpath>
                     <value>
                         <designationCategory>Ferny_Heating</designationCategory>
                     </value>
                 </li>
 
                 <!-- Ferny_Production -->
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_HandTailoringBench"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_HandTailoringBench"]</xpath>
                     <value>
                         <designationCategory>Ferny_Production</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_ElectricTailoringBench"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_ElectricTailoringBench"]</xpath>
                     <value>
                         <designationCategory>Ferny_Production</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_FueledSmithy"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_FueledSmithy"]</xpath>
                     <value>
                         <designationCategory>Ferny_Production</designationCategory>
                     </value>
                 </li>
-                <li Class="PatchOperationReplace">
+                <li Class="PatchOperationRemove">
                     <success>Always</success>
                     <xpath>Defs/ThingDef[defName="GL_ElectricSmithy"]/designationCategory</xpath>
+                </li>
+                <li Class="PatchOperationAdd">
+                    <success>Always</success>
+                    <xpath>Defs/ThingDef[defName="GL_ElectricSmithy"]</xpath>
                     <value>
                         <designationCategory>Ferny_Production</designationCategory>
                     </value>

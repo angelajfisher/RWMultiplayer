@@ -5,9 +5,9 @@
   <packageId>simone.desynctegrator</packageId>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
   <modDependencies>
-    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li>
-    <li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName></li>
-    <li><packageId>kaitorisenkou.WhatsTodaysMenu</packageId><displayName>What's Today's Menu</displayName></li>
+    <li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li>
+    <li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2606448745</steamWorkshopUrl></li>
+    <li><packageId>kaitorisenkou.WhatsTodaysMenu</packageId><displayName>What's Today's Menu</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2814874440</steamWorkshopUrl></li>
   </modDependencies>
   <loadAfter><li>brrainz.harmony</li><li>rwmt.Multiplayer</li><li>kaitorisenkou.WhatsTodaysMenu</li><li>jamaicancastle.rf.fertilefields</li><li>limetreesnake.furnishing</li><li>VanillaExpanded.VEE</li><li>assssssqwww.visualtweaks</li><li>gguake.ai.dsfi</li><li>dubwise.dubsbadhygiene</li><li>Keno.TuckedFurniture</li><li>Andromeda.NiceBillTab</li><li>nercury.AssignAnimalFood</li></loadAfter><loadAfterByVersion><v1.6><li>Oblitus.AnimalsLogic</li><li>taranchuk.performanceoptimizer</li></v1.6></loadAfterByVersion>
   <description>Fixes multiplayer desyncs and unsynchronized behavior in several third-party mods: What's Today's Menu, Fertile Fields, Nice Bill Tab (including production count controls), Vanilla Events Expanded, Visual Tweaks, Dubs Bad Hygiene, Do Something for Idle, Shoo, Tech Advancing and Tucked Furniture (adjustments are synchronized and its settings follow the host) and Assign Animal Food (policy dropdowns are synchronized and its plant-food setting follows the host). Each fix applies only when its mod is installed. On 1.7 the Performance Optimizer cache bypasses live in Performance Optimizer Multiplayer Compatibility (the 1.6 build here still has them). All players must install the same version and restart. The README lists every fix.</description>

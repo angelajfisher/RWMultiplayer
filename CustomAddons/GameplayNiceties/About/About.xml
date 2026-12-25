@@ -1,10 +1,10 @@
 <?xml version='1.0' encoding='utf-8'?>
 <ModMetaData>
   <name>Gameplay Niceties</name><author>Angela Fisher</author>
-  <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.5.1</modVersion>
+  <packageId>angelajfisher.gameplayniceties</packageId><modVersion>0.5.3</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
   <description>Small gameplay and notification-behavior fixes for multiplayer that aren't performance-related, desync-prevention, or faction-scoping of gameplay state. Currently: wall-mounted TVs (e.g. from [LTS]Furnishing) use reachable viewing positions instead of failing to path there, and can be watched from side-facing beds; patients ordered to rest until healed keep that order after watching from bed; with Assign Animal Food, a colonist who can't be fed under their food policy is no longer called an animal in the right-click menu; and buildables that mods file in their own architect-menu sections are moved into per-mod sub-tabs under a catch-all Other tab (vanilla and Better Architect Menu placement is left alone). With ReBuild: Doors and Corners, Gerrymon's spike bars wall divides rooms and supports large doors while allowing line of sight and shots through. All players must enable this addon.</description>
-  <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName></li></modDependencies>
+  <modDependencies><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li><li><packageId>rwmt.multiplayer</packageId><displayName>Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2606448745</steamWorkshopUrl></li></modDependencies>
   <loadAfter>
     <li>rwmt.multiplayer</li>
     <li>rwmt.multiplayercompatibility</li>

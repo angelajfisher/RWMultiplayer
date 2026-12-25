@@ -2,7 +2,7 @@
 <ModMetaData>
   <name>Multiplayer Ideology Faction Fix</name><author>Angela</author><packageId>angelajfisher.ideologyfactionfix</packageId><modVersion>0.2.0</modVersion>
   <supportedVersions><li>1.6</li><li>1.7</li></supportedVersions>
-  <modDependencies><li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName></li><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName></li><li><packageId>ludeon.rimworld.ideology</packageId><displayName>Ideology</displayName></li></modDependencies>
+  <modDependencies><li><packageId>rwmt.Multiplayer</packageId><displayName>Multiplayer</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2606448745</steamWorkshopUrl></li><li><packageId>brrainz.harmony</packageId><displayName>Harmony</displayName><steamWorkshopUrl>steam://url/CommunityFilePage/2009463077</steamWorkshopUrl></li><li><packageId>ludeon.rimworld.ideology</packageId><displayName>Ideology</displayName></li></modDependencies>
   <loadAfter><li>rwmt.Multiplayer</li><li>rwmt.MultiplayerCompatibility</li><li>angelajfisher.multifactioncompat</li></loadAfter>
   <description>Separates shared-ideology follower counts, obligations and single-holder roles by player faction. Preserves role holders and abilities in save data. Tracks tree destruction per map and responsible faction. Install the same version on every multiplayer peer.</description>
 </ModMetaData>

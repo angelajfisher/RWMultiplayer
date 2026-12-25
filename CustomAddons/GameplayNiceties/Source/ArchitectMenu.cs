@@ -165,7 +165,73 @@ internal static class ArchitectMenu
         ["StylingStation"] = "Ideology",                         // Culture
         ["RFF_PoweredExcavator"] = "Ferny_ProcessingProduction",  // Refine
         ["TableMending"] = "Ferny_Production",                    // Produce
+        ["SeedPackingCraftingSpot"] = "Ferny_Production",         // Fertile Fields seed packing spot and bench
+        ["SeedPackingBench"] = "Ferny_Production",
         ["CaravanPackingSpot"] = "Ferny_ColonyLocations",        // Manage > Locations (was Animals > Travel)
+
+        // Furnish > Fixtures (nothing else in the mod list fills it)
+        ["PFS_HoloGlassPanel"] = "Ferny_Fixtures",
+        ["PFS_HoloGlassDesktop"] = "Ferny_Fixtures",
+        ["PFS_MiniHoloGlass"] = "Ferny_Fixtures",
+        ["ucp_register"] = "Ferny_Fixtures",
+        ["ucp_remote"] = "Ferny_Fixtures",
+
+        // Items that sat loose in the top-level Decorate tab, sorted into its existing sub-tabs
+        ["LTS_ArchStone"] = "Ferny_Framing",                      // Frames
+        ["LTS_ArchWood"] = "Ferny_Framing",
+        ["LTS_LargeArchStone"] = "Ferny_Framing",
+        ["LTS_LargestArchStone"] = "Ferny_Framing",
+        ["LTS_FuturisticDoorFrame"] = "Ferny_Framing",
+        ["LTS_FuturisticLargeDoorFrame"] = "Ferny_Framing",
+        ["LTS_MetalFrameL"] = "Ferny_Framing",
+        ["LTS_SimpleDoorFrame"] = "Ferny_Framing",
+        ["LTS_SimpleDoorFrameL"] = "Ferny_Framing",
+        ["LTS_SimpleLargeDoorFrame"] = "Ferny_Framing",
+        ["LTS_PathA"] = "Ferny_DecoOutdoor",                      // Outdoor
+        ["LTS_PathB"] = "Ferny_DecoOutdoor",
+        ["LTS_PathC"] = "Ferny_DecoOutdoor",
+        ["LTS_LumberBorderCorner"] = "Ferny_DecoOutdoor",
+        ["LTS_LumberBorderEdge"] = "Ferny_DecoOutdoor",
+        ["LTS_StoneBorderCorner"] = "Ferny_DecoOutdoor",
+        ["LTS_StoneBorderEdge"] = "Ferny_DecoOutdoor",
+        ["LTS_TilesBorderCorner"] = "Ferny_DecoOutdoor",
+        ["LTS_TilesBorderEdge"] = "Ferny_DecoOutdoor",
+        ["LTS_TilesBorderInvertedEdge"] = "Ferny_DecoOutdoor",
+        ["LTS_WarningBorderCorner"] = "Ferny_DecoOutdoor",
+        ["LTS_WarningBorderEdge"] = "Ferny_DecoOutdoor",
+        ["ucp_picnic1x1c"] = "Ferny_DecoOutdoor",
+        ["ucp_picnic1x2c"] = "Ferny_DecoOutdoor",
+        ["ucp_picnic2x1c"] = "Ferny_DecoOutdoor",
+        ["ucp_picnic2x2c"] = "Ferny_DecoOutdoor",
+        ["ucp_picnic2x4c"] = "Ferny_DecoOutdoor",
+        ["ucp_picnic4x2c"] = "Ferny_DecoOutdoor",
+        ["RGK_window"] = "Ferny_Windows",                         // Gloomy's plain window was filed under Walls
+        ["PFS_TabletopPlant"] = "Ferny_DecoPlants",               // Plants
+        ["PFS_DecoTablewareE"] = "Ferny_DecoPlants",              // artificial rose
+        ["PFS_ObsidianFigurine"] = "Ferny_DecoArt",               // Art
+        ["PFS_DecoTablewareA"] = "Ferny_Tables",                  // tableware sits on Furnish > Tables
+        ["PFS_DecoTablewareB"] = "Ferny_Tables",
+        ["PFS_DecoTablewareC"] = "Ferny_Tables",
+        ["PFS_DecoTablewareD"] = "Ferny_Tables",
+        ["RGK_Teaset"] = "Ferny_Tables",
+        ["PFK_Ball"] = "Ferny_Decorations",                       // loose in Decorate (not Art); toys, plushies and teddies below -> Decorate > Art
+        ["PFK_GiantPlushie"] = "Ferny_DecoArt",
+        ["PFK_GiantPlushieB"] = "Ferny_DecoArt",
+        ["PFK_GiantPlushieM"] = "Ferny_DecoArt",
+        ["PFK_PKCDog"] = "Ferny_DecoArt",
+        ["PFK_PKCRobo"] = "Ferny_DecoArt",
+        ["PKC_DecorPlushie"] = "Ferny_DecoArt",
+        ["PKC_DecorPlushieL"] = "Ferny_DecoArt",
+        ["GL_Teddy"] = "Ferny_DecoArt",
+        ["PFS_MetalTeddyBear"] = "Ferny_DecoArt",
+        ["PFK_WoodenToy"] = "Ferny_DecoArt",
+        ["PFK_WoodenToyB"] = "Ferny_DecoArt",
+        ["PFK_WoodenToyC"] = "Ferny_DecoArt",
+        ["PFK_WoodenToyD"] = "Ferny_DecoArt",
+        ["PFK_WoodenToyS"] = "Ferny_DecoArt",
+        ["PFK_WoodenToySB"] = "Ferny_DecoArt",
+        ["PFK_WoodenToySC"] = "Ferny_DecoArt",
+        ["PFK_WoodenToySD"] = "Ferny_DecoArt",
     };
 
     private static void ApplyOverrides(List<BuildableDef> buildables)

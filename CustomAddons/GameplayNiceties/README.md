@@ -1,4 +1,4 @@
-# Gameplay Niceties 0.5.1
+# Gameplay Niceties 0.5.3
 
 Home for small gameplay and notification fixes that would exist **even with a single player
 faction**, and that carry no RNG or shared-state divergence risk. If the problem is that something
@@ -16,6 +16,31 @@ Currently:
   mod-made sections go to per-mod sub-tabs under Other. See 0.5.0 below.
 
 All players must enable this addon. These changes require live multiplayer validation.
+
+# Version 0.5.3: Fixtures and loose Decorate items
+
+`Placements` now files the PFS holo glass panel, desktop and mini holo glass, plus the Tabletop Decorations
+cash register and TV remote, under Furnish > Fixtures (empty before: it exists for Better Architect's
+per-mod patches of mods that are not installed). Items that sat loose in the top-level Decorate tab moved
+into its sub-tabs: LTS arches and door frames -> Frames; LTS paths and borders and the picnic blankets ->
+Outdoor; the tabletop plant and artificial rose -> Plants; the obsidian figurine -> Art; the PFS tableware
+and the Gloomy tea set -> Furnish > Tables; the PFK wooden toys, plushies and teddies (PFK/PKC/Gloomy/PFS) -> Art (the PFK ball stays loose in Decorate).
+The Fertile Fields seed packing spot and bench moved from farming to Produce. Gloomy's plain `RGK_window` moved from Walls to Windows (the window-wall and glass-wall items are real walls
+and stay). The cushion, bucket, barrel, workmats and the like stay loose (no sub-tab fits).
+Verify in game; the layout dump (`architect-menu-layout.txt`) shows where everything landed.
+
+# Version 0.5.2: Gloomy Furniture placement actually applies
+
+The Gloomy Furniture patch removed the `OldStyleFurniture`/`OldStyleDeco` categories but 14 defs
+(`RGK_*` tables and chairs, `GL_Bench`, `GL_Small_Shelf`) still pointed at them, logging "Could not
+resolve cross-reference" at every startup. Those defs inherit `designationCategory` from abstract
+parents (`RGKFurnitureBase`, `RGKTableBase`, ...), so `PatchOperationReplace` on the child's own
+element matched nothing (and `success=Always` hid it). Every placement is now a `Remove`
+(`success=Always`) of the child's own element followed by an `Add` of the new one, which works whether or
+not the element is inherited. Each `Add` also carries `success=Always`, like the original Replace: without it,
+one placement for a def that is not installed fails the whole sequence, aborting the patch and logging
+"[Gameplay Niceties] Patch operation PatchOperationFindMod(Better Architect Menu) failed". This differs from the Better Architect original, which used Replace.
+Needs a game restart to verify the errors are gone and the items sit in Better Architect's tabs.
 
 # Version 0.4.0: spike bars rooms
 
@@ -64,7 +89,7 @@ The architect menu keeps **exactly** the layout vanilla, the DLCs and Better Arc
   per-item placement patch for Gloomy Furniture but only loads it for the package id
   `gloomy.furniture.continued.fix`; this install runs it as `Solaris.FurnitureBase`, so it never applied
   and the items fell into the mod-made OldStyle* tabs (then into the "GloomyFurniture" sub-tab here).
-  The patch is copied unchanged and applied when "Better Architect Menu" and "GloomyFurniture" are both
+  The patch is copied from it (placements rewritten as Remove+Add, see 0.5.2) and applied when "Better Architect Menu" and "GloomyFurniture" are both
   active (matched by name), placing every item in Better Architect's own categories and removing the
   OldStyle* ones. Retire it if Better Architect starts matching this package id. It is the same shape
   of fix as an `UpstreamCompatBridge` entry (a stale package id upstream); it lives here because it is
