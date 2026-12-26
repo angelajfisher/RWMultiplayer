@@ -129,9 +129,8 @@ build for any multiplayer test: mixed builds or runtimes between peers are not a
   `Languages/`, which resets the submodule and silently drops them. Retire the script if the locale repo ever
   gets its own personal fork and the additions move there.
 - `CustomAddons/`: every custom addon mod; the index is [`CustomAddons/README.md`](CustomAddons/README.md).
-  **Read an addon's `README.md` before changing it** and record behavior, limits and validation status there
-  (READMEs are changelogs with a current-state summary on top; older entries and test notes are 1.6-era, so check
-  current source when they disagree). Most addons exist because vanilla and Workshop mods assume one player
+  **Read an addon's `README.md` before changing it** and keep it current (see "Documentation and file hygiene"
+  for how; older entries and test notes are 1.6-era, so check current source when they disagree). Most addons exist because vanilla and Workshop mods assume one player
   faction: ask "which faction/map is this for, and does it stay correct for a spectator (a hidden player faction) or a
   second faction?",
   and never let UI reads mutate shared simulation state. Where a fix belongs: "Mod boundaries".
@@ -158,8 +157,8 @@ Host Steam root: `~/Library/Application Support/Steam/steamapps/common/RimWorld/
   `RimWorld/Mods/Multiplayer/1.7/Languages/English/Keyed/Multiplayer.xml`.
 - Game log: `~/Library/Application Support/Ludeon Studios/RimWorld by Ludeon Studios/Logs/Player.log`. It can be
   overwritten on the next game restart, so read it promptly and check its timestamps.
-- Multiplayer user data: `~/Library/Application Support/RimWorld/`, with profiles in `MpLogs/` and desync ZIPs in
-  `MpDesyncs/`, **only on the machine that desynced** (the host usually has none; request the joiner's). Always
+- Multiplayer user data: `~/Library/Application Support/RimWorld/`, with profiles and per-session logs
+  (`PoShadow-*.log`) in `MpLogs/` and desync ZIPs in `MpDesyncs/`, **only on the machine that desynced** (the host usually has none; request the joiner's). Always
   use the newest ZIP, not just a log: it holds both peers' traces, metadata and possibly a replay. How to find,
   request and read them: [`docs/desync-investigation.md`](docs/desync-investigation.md).
 - **Current multiplayer saves** are the replay ZIPs in `~/Library/Application Support/RimWorld/MpReplays/`
@@ -317,10 +316,15 @@ settings; check there before writing a new one.
 Docs and dead files have sprawled before (see git history around the `CustomAddons/` reorg). Apply these as you go:
 
 - **Where new documentation goes:** an addon's behavior, limits and validation status → that addon's
-  `README.md` (a new dated entry if it reads as a changelog), not a new file; a durable project-wide convention
+  `README.md`, not a new file; a durable project-wide convention
   or architecture note → this file or `docs/`; a one-off investigation's findings → the conversation, a commit
   message or PR (or your memory, if you have one), **not** a new `.md` in the repo. If the user asks for a
   persisted record, ask where.
+- **Keep addon READMEs concise.** Lead with a current-state summary (what it does, limits, validation status).
+  Do not add a `Version x.y.z` entry for every version bump; fold changes into the summary. A short "What's new in
+  this version" note for the latest version only is welcome, and is replaced (not appended to) on the next bump.
+  Keep a dated history entry only for a change a future reader needs the reasoning for. Version numbers live in
+  `About.xml` and the csproj, and the git log is the full changelog.
 - **Fix every reference when you move, rename or delete something:** this file, `docs/`, each addon's
   `README.md`, and `.github/workflows/*.yml` path filters and build commands. A rename isn't finished until
   `grep -rln` for the old name (excluding `artifacts/`, `bin/`, `obj/`) comes back empty.
