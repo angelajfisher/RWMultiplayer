@@ -54,7 +54,11 @@ restart). All paths are under `~/Library/Application Support/`:
 
 - `Ludeon Studios/RimWorld by Ludeon Studios/Logs/Player.log`
 - `RimWorld/MpDesyncs/`: desync ZIPs, **only on the machine that desynced**
-- `RimWorld/MpLogs/`: Multiplayer profiles and logs
+- `RimWorld/MpLogs/`: Multiplayer profiles and logs, including `PoShadow-*.log`: the always-on
+  `PerformanceOptimizerMultiplayerFix` diagnostics log, one per game session (newest 20 kept), created once a
+  multiplayer session ticks. Its header says `role=host|client`; it holds average tick time, shadow-verify
+  results, join-point timing and the pertinent `Player.log` lines (desync writes, errors, mod install lines). It
+  includes the `Multiplayer version` line, so it also confirms which build a peer ran.
 - `RimWorld/DesyncDiagnostics/`: journals, if that addon is installed (section 4)
 - installed mod versions: `Steam/steamapps/common/RimWorld/Mods/*/About/About.xml`
 
@@ -79,7 +83,7 @@ join point right after a joiner desync is the resync.
 | You need to know | Ask for | Why |
 | --- | --- | --- |
 | Which event diverged first, on both peers | The joiner's newest ZIP only | One ZIP holds both peers' traces (`local_traces.txt`, `host_traces.txt`) |
-| A joiner-only load error, exception or warning; whether builds, mods and patch installs match; joiner-side timing | The joiner's `Player.log` | Only that machine logs them. A ZIP's `local_logs.txt` is often just a "Log file not found" error on macOS |
+| A joiner-only load error, exception or warning; whether builds, mods and patch installs match; joiner-side timing | The joiner's `Player.log` (and their `PoShadow-*.log`, which mirrors most of it) | Only that machine logs them. A ZIP's `local_logs.txt` is often just a "Log file not found" error on macOS |
 | Why a system decided differently on one peer | Both peers' `DesyncDiagnostics` journals | `compare_events.py` needs both |
 | Specs, OS, mod list and load order; anything the host did | Nothing | `desync_info`, `local_metadata.txt` and this machine's files |
 
