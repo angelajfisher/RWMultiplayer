@@ -274,7 +274,7 @@ settings; check there before writing a new one.
      upstream fix to wait for (an identity-keyed cache that can't survive the save-reload-for-a-snapshot approach,
      a concurrency assumption that fails on CoreCLR), or add a performance option?** →
      `PerformanceOptimizerMultiplayerFix/`. Performance Optimizer bypasses (sunlight, mood, mental-break
-     threshold, plant/social, hostility) all live there, not in Desynctegrator.
+     threshold, plant/social, hostility, IsForbidden) all live there, not in Desynctegrator.
   3. **Is one mod's patch against another mod broken (a renamed or restructured type, a changed lambda ordinal, a
      stale API assumption) so that a routine update from either side would resolve it?** That is a
      **bridge-category fix** → `UpstreamCompatBridge/`, which must add its own `RequiresUpstreamFix` flag (or

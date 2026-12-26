@@ -1,5 +1,60 @@
-# Performance Optimizer Multiplayer Compatibility 0.3.2
+# Performance Optimizer Multiplayer Compatibility 0.4.5
 
+## What's new in 0.4.5
+
+The always-on diagnostics now sit on top of the `IsForbidden` cache bypass from 0.3.2 (`ForbiddenCachePatch`).
+With that bypass the `ISFORBIDDEN` summary line is expected to show `hits=0`; `WorkToBuild` is still
+verified. Desync-39 (host ended a construction-delivery job inside `CheckCurrentToilEndOrFail`, joiner did
+not) was the stale-cache case it fixes. Not yet confirmed in a live session. The summary also keeps the
+`MEMORY` line added in 0.4.4 (see Diagnostics).
+
+## Diagnostics (`ShadowVerify.cs`)
+
+Before reimplementing any Performance Optimizer (PO) cache deterministically, this measures whether it is
+worth doing and whether PO's current cache ever returns a wrong value. It is installed on every machine
+running this addon, always on, with no setting to switch it off. It only acts during a multiplayer simulation,
+is local to each machine (nothing is sent over the network), and never changes simulation state. If a
+component fails to install it rolls itself back and logs `[PO Shadow] ... unavailable`; a Player.log line
+`[PO Shadow] Diagnostics installed` confirms the install.
+
+What it records, and how it stays free of simulation side effects:
+
+* `ForbidUtility.IsForbidden(Thing, Pawn)` and `Frame.WorkToBuild`: on a PO cache **hit** the true value is
+  recomputed and compared. (`IsForbidden` hits are expected to be 0 since the 0.3.2 bypass.) PO's own hooks are bypassed for that one recompute,
+  RNG state is saved and restored around it, and sampling depends only on tick and entity ids (never on
+  timing or per-peer call counts). Pawns with a `HostFaction` are skipped for `IsForbidden` because that path
+  can lazily rebuild regions. A mismatch line carries tick, map, pawn/thing ids, both values, and PO's
+  `refreshTick`.
+* Hostility response (`TryGiveJob`) and `Plant.TickLong`: timing and counters only, never re-executed
+  (re-running `TryGiveJob` would consume job ids and RNG). In multiplayer the existing bypasses make both run
+  on every call, so the measured cost is what an optimization could remove. Hostility is split by response
+  mode and by whether a job came back; plants by whether PO would throttle them.
+* A baseline of simulation time per tick (`TickPatch.DoTick`) so each cost is reported as a share of tick time.
+* A `MEMORY` line with each summary: managed heap, cumulative allocation, GC counts per generation, cumulative
+  GC pause time and the last GC's pause share, fragmentation, committed bytes, process working set, and the
+  number of things and spawned pawns across loaded maps. Managed memory only; native and graphics memory are
+  not included.
+
+Output goes to `MpLogs/PoShadow-<timestamp>.log` (`~/Library/Application Support/RimWorld/MpLogs/`), created
+lazily on the first multiplayer data so single-player and menu sessions write nothing. Only the newest 20 are
+kept. It has one summary block every 30 s of real time, at most 300 `MISMATCH` detail lines, and a 16 MB cap.
+The file starts with a `HEADER` line (addon version, game version, `role=host|client`, local time) and each
+`BASELINE` line states the role, so a host log and a joiner log can be compared directly.
+
+The log also mirrors the `Player.log` lines relevant to this analysis, as `PLAYERLOG INFO/WARN/ERROR` lines
+(errors include the top four stack frames), so one file per machine is enough and nothing is lost when
+`Player.log` rotates on the next restart. Mirrored: lines containing `[PO Shadow]`,
+`[PO Multiplayer Compatibility]`, `PerformanceOptimizer` / `Performance Optimizer`, `Multiplayer version`
+(which Multiplayer build ran), `[Join point timing]` (when each host reload/cache clear happened),
+`Rendering resumed after` (the minimized-window timing confound), Multiplayer Compatibility's
+`interface cache` warning, and Multiplayer's desync-time messages. The mirror is installed at the very start
+of this mod's constructor and backfilled from the game's in-memory message queue (last 1000 messages). At most
+600 lines are mirrored.
+
+Limits: it measures one machine's session, not host/joiner agreement; run it on both peers to compare.
+Validation: 0.4.2 has run in live host and joiner sessions (0 cached-vs-fresh mismatches in about 100k samples
+per session). The `Multiplayer version` mirror and the `MEMORY` line are build-verified only; they have not yet
+run in a live game.
 
 Version 0.3.2 bypasses Performance Optimizer’s 30-tick forbidden-result cache in
 multiplayer. A cached allowed result can persist after a synchronized Forbid command;
