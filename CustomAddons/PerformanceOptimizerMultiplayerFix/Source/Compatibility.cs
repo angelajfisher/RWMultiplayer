@@ -27,6 +27,7 @@ public sealed class CompatibilityMod : Mod
             InstallBypass("socialmode", PlantSocialCachePatch.InstallSocial);
             InstallBypass("mentalthreshold", MentalThresholdCachePatch.Install);
             InstallBypass("hostility", HostilityCachePatch.Install);
+            InstallBypass("forbidden", ForbiddenCachePatch.Install);
         });
     }
 

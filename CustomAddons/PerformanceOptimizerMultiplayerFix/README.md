@@ -1,5 +1,11 @@
-# Performance Optimizer Multiplayer Compatibility 0.3.1
+# Performance Optimizer Multiplayer Compatibility 0.3.2
 
+
+Version 0.3.2 bypasses Performance Optimizer’s 30-tick forbidden-result cache in
+multiplayer. A cached allowed result can persist after a synchronized Forbid command;
+the existing shadow comparison observed this on an active blueprint and pawn during
+a desync. Fresh game and other mod checks run normally. Single-player caching remains
+enabled. Both peers must update and fully restart. The 1.7 Release build passed; live validation is pending.
 
 Version 0.3.1 bypasses Performance Optimizer's `SkillRecord.LearnRateFactor`
 cache while multiplayer is active. Its pawn-only cache key omits the skill,
