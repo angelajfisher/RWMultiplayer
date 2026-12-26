@@ -136,6 +136,9 @@ namespace Multiplayer.Client
             SyncMethod.Register(typeof(Caravan_PathFollower), nameof(Caravan_PathFollower.Paused));
             SyncMethod.Register(typeof(CaravanFormingUtility), nameof(CaravanFormingUtility.StopFormingCaravan)).CancelIfAnyArgNull();
             SyncMethod.Register(typeof(CaravanFormingUtility), nameof(CaravanFormingUtility.RemovePawnFromCaravan)).CancelIfAnyArgNull();
+            // The "Depart now" gizmo (after its confirmation dialog) mutates the lord: removes mentally-broken pawns,
+            // undrafts/unropes the rest and fires the ForceDepartNow memo. Unsynced, only the clicking peer ran it.
+            SyncMethod.Register(typeof(CaravanFormingUtility), nameof(CaravanFormingUtility.ForceCaravanDepart)).CancelIfAnyArgNull();
             SyncMethod.Register(typeof(CaravanFormingUtility), nameof(CaravanFormingUtility.LateJoinFormingCaravan)).CancelIfAnyArgNull();
             SyncMethod.Register(typeof(SettleInEmptyTileUtility), nameof(SettleInEmptyTileUtility.Settle)).CancelIfAnyArgNull();
             SyncMethod.Register(typeof(SettleInExistingMapUtility), nameof(SettleInExistingMapUtility.Settle)).CancelIfAnyArgNull();
