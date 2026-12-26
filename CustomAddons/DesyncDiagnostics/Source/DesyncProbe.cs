@@ -18,7 +18,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.18.13";
+  internal const string Version="0.18.18";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,X,Z;
@@ -75,6 +75,9 @@ namespace DesyncDiagnostics {
    InstallTargeted("pathprogress", PathProgressProbe.Install);
    InstallTargeted("movementinputs", MovementInputsProbe.Install);
    InstallTargeted("animalwander", AnimalWanderProbe.Install);
+   InstallTargeted("jobtransition", JobTransitionProbe.Install);
+   InstallTargeted("haulselection", HaulSelectionProbe.Install);
+   InstallTargeted("joyselection", JoySelectionProbe.Install);
   }
   static void InstallTargeted(string name,Action install) {
    try { install(); } catch(Exception ex) {
@@ -89,6 +92,9 @@ namespace DesyncDiagnostics {
    try { ReadingProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] reading dump failed: "+ex); }
    try { WorkSelectionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] work selection dump failed: "+ex); }
    try { PathProgressProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] path dump failed: "+ex); }
+   try { JoySelectionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] joy selection dump failed: "+ex); }
+   try { HaulSelectionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] haul selection dump failed: "+ex); }
+   try { JobTransitionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] job transition dump failed: "+ex); }
    try { AnimalWanderProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] animal wander dump failed: "+ex); }
    try { MovementInputsProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] movement inputs dump failed: "+ex); }
   }

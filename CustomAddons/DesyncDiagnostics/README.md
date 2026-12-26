@@ -1,4 +1,4 @@
-# Desync Diagnostics 0.18.13 (RimWorld 1.7)
+# Desync Diagnostics 0.18.18 (RimWorld 1.7)
 
 For when to use this addon, and how to add, update and retire probes, see
 [`docs/desync-investigation.md`](../../docs/desync-investigation.md). This README is the per-version
@@ -40,6 +40,48 @@ names. The parser treats quotes literally, matching the writer.
 
 ## Targeted journals
 
+Version 0.18.18 removes the book-selection journal and its eligibility and outcome
+hooks after the core Multiplayer fix for differing book enumeration order. Reading
+tick and outcome journals remain. The 1.7 build passed; live validation is pending. Install
+the same addon and Multiplayer builds on both peers and restart.
+
+Version 0.18.17 retains haul candidate and search outcomes, but summarizes storage-group
+checks that do not advance RNG as `quietGroups`, preserving space for meaningful draws.
+The detail limit is 32,768 characters; omissions remain reported. Quiet group outcomes
+are not individually available. This is diagnostic only and does not replay checks.
+The 1.7 build and isolated Harmony hook-install checks passed; live validation and
+overhead measurement are pending. Install the same build on both peers and restart.
+
+Version 0.18.16 adds `JoySelection-*.tsv`, observing actual recreation priority, boredom, eligibility,
+chance and attempted recreation jobs with before/after RNG state for all pawns.
+No checks are rerun. It retains 4,096 rows, limits capture to 128 priority checks or selections per
+tick and 32,768 detail characters per selection, and reports omissions, skips,
+evictions, errors and worker-hook failures. Inlining and unhooked mod paths can leave gaps; a hook-install failure rolls back
+the entire joy probe. The 1.7 build and isolated hook-install checks passed;
+live validation and overhead measurement are pending. Install the same build on
+both peers and restart. After a desync collect both peers’
+`JoySelection`, `HaulSelection`, `Events` and `JobTransitions` journals and the ZIP.
+
+Version 0.18.15 adds `HaulSelection-*.tsv`: actual haul candidates, storage
+searches and slot-group worker calls, their results and before/after RNG states,
+plus haul job starts. It observes existing calls only; it does not repeat checks.
+It retains 4,096 rows, limits capture to 128 selections or starts per tick and
+16,384 detail characters per selection, and reports omissions, skips, evictions
+and errors. Mod overrides, inlined hooks and non-slot storage checks may be missed.
+The 1.7 build and isolated hook-install checks succeeded; live validation and
+overhead measurement remain pending. Both peers must update and fully restart.
+After a desync collect both peers’ `HaulSelection`, `Events`, and `JobTransitions`
+journals and the newest ZIP.
+
+Version 0.18.14 adds `JobTransitions-*.tsv` for pawn job starts and endings
+and the vanilla medical-bed action. It records the job, condition, source,
+queue count, interface state and a bounded managed stack without repeating game
+checks. It retains 8,192 rows, limits recording to 128 rows per game tick and
+4,096 stack characters, and reports skips, evictions, truncations and errors.
+Stacks are diagnostic only. Hooks can miss mod overrides or inlined calls. Build
+validation completed; live validation is pending. Both peers must update and restart. Collect both
+peers’ `JobTransitions`, `Events` and `PathProgress` journals and the desync ZIP.
+
 Version 0.18.13 adds `AnimalWander-*.tsv` for animal wander destination
 selection: actual candidate cells and validation results in order, selected cell,
 inputs and RNG states. It observes existing calls only. It retains 8,192 selections,
@@ -63,7 +105,7 @@ These probes add overhead; overridden methods, asynchronous pathfinding and boun
 can leave gaps. Build validation is complete; live multiplayer validation and
 overhead measurement are pending. Both peers must update and fully restart. Collect
 both peers’ `PathProgress`, `PathCheckpoints`, `MovementInputs`, `WorkSelection`,
-`BookSelection` and `Events` journals together with the newest desync ZIP.
+`ReadingEvents` and `Events` journals together with the newest desync ZIP.
 
 Version 0.18.11 adds `WorkSelection-*.tsv` for all pawns. It records actual
 work-priority results, work givers considered and their usability results, existing
@@ -75,9 +117,9 @@ and 16,384 detail characters per selection, and reports omissions, evictions,
 skips and errors. Build and isolated hook validation are complete; live multiplayer
 validation and overhead measurement are pending. Both peers must update and restart.
 After a desync, collect the newest ZIP and both peers’ `WorkSelection-*.tsv`,
-`BookSelection-*.tsv`, `ReadingPawnTicks-*.tsv` and `Events-*.tsv`.
+`ReadingEvents-*.tsv`, `ReadingPawnTicks-*.tsv` and `Events-*.tsv`.
 
-Version 0.18.10 adds `BookSelection-*.tsv`, recording every reader’s actual
+Version 0.18.10 added the now-retired `BookSelection-*.tsv`, recording every reader’s actual
 book eligibility checks and outcome checks in their original order, the selected
 book, and the random state before and after selection. It observes existing calls
 only; it does not rerun eligibility checks or change selection. Each row is limited
@@ -85,8 +127,7 @@ to 32,768 detail characters, with omitted entries reported; the ring retains
 4,096 selections and reports evictions and errors. An empty or incomplete check
 list can also mean a hook was bypassed by another patch or inlining. Build validation
 is complete; live multiplayer validation and overhead measurement are pending.
-Both peers must update and restart. After a desync, collect the newest ZIP and both
-peers’ `BookSelection-*.tsv`, `ReadingPawnTicks-*.tsv` and `Events-*.tsv`.
+This journal was removed in 0.18.18.
 
 Version 0.18.9 removes the temporary pain, capacity, movement-input and path-progress
 journals used to investigate a suspected VEF load-cache mismatch. The general event
