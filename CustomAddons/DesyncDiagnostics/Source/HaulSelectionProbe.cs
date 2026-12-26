@@ -45,12 +45,23 @@ namespace DesyncDiagnostics {
     var search=AccessTools.DeclaredMethod(typeof(StoreUtility),"TryFindBestBetterStoreCellFor");
     var worker=AccessTools.DeclaredMethod(typeof(StoreUtility),"TryFindBestBetterStoreCellForWorker");
     var start=AccessTools.DeclaredMethod(typeof(Pawn_JobTracker),"StartJob");
+    var forbid=AccessTools.DeclaredMethod(typeof(ForbidUtility),"IsForbidden",new[]{typeof(Thing),typeof(Pawn)});
+    var fast=AccessTools.DeclaredMethod(typeof(HaulAIUtility),"PawnCanAutomaticallyHaulFast_NewTemp");
+    var reserve=AccessTools.DeclaredMethod(typeof(ReservationManager),"CanReserve");
+    var first=AccessTools.PropertyGetter(typeof(BillStack),"FirstShouldDoNow");
+    var carry=AccessTools.DeclaredMethod(typeof(Pawn_CarryTracker),"MaxStackSpaceEver");
+    if(forbid==null||fast==null||reserve==null||first==null||carry==null||boundBillField==null||boundUftField==null||billIdField==null) throw new MissingMethodException("haul eligibility hooks");
     if(select==null||validator==null||search==null||worker==null||start==null||rng==null||trackerPawn==null) throw new MissingMethodException("haul selection hooks");
     Patch(h,select,nameof(Begin),nameof(End),nameof(Finish));
-    Patch(h,validator,nameof(PhaseBegin),nameof(ValidatorEnd));
+    Patch(h,validator,nameof(ValidatorBegin),nameof(ValidatorEnd));
     Patch(h,search,nameof(PhaseBegin),nameof(SearchEnd));
     Patch(h,worker,nameof(PhaseBegin),nameof(WorkerEnd));
     Patch(h,start,nameof(StartBegin),nameof(StartEnd));
+    h.Patch(forbid,postfix:new HarmonyMethod(typeof(HaulSelectionProbe),nameof(ForbidEnd)){priority=Priority.Last});
+    h.Patch(fast,postfix:new HarmonyMethod(typeof(HaulSelectionProbe),nameof(FastEnd)){priority=Priority.Last});
+    h.Patch(reserve,postfix:new HarmonyMethod(typeof(HaulSelectionProbe),nameof(ReserveEnd)){priority=Priority.Last});
+    h.Patch(first,postfix:new HarmonyMethod(typeof(HaulSelectionProbe),nameof(FirstBillEnd)){priority=Priority.Last});
+    h.Patch(carry,postfix:new HarmonyMethod(typeof(HaulSelectionProbe),nameof(CarryEnd)){priority=Priority.Last});
     installed=true; Log.Message("[DesyncDiagnostics] "+Probe.Version+" haul selection and storage journal installed.");
    } catch(Exception ex) { h.UnpatchAll(h.Id); Log.Warning("[DesyncDiagnostics] haul selection journal unavailable: "+ex); }
   }
@@ -85,6 +96,22 @@ namespace DesyncDiagnostics {
    __state=default; if(current==null) return;
    try { __state=new Phase {Valid=true,Before=Rng()}; } catch { System.Threading.Interlocked.Increment(ref errors); }
   }
+  static readonly FieldInfo billIdField=AccessTools.Field(typeof(Bill),"loadID");
+  static readonly FieldInfo boundBillField=AccessTools.Field(typeof(UnfinishedThing),"boundBillInt");
+  static readonly FieldInfo boundUftField=AccessTools.Field(typeof(Bill_ProductionWithUft),"boundUftInt");
+  static void ValidatorBegin(Thing t,ref Phase __state) {
+   PhaseBegin(ref __state); if(!__state.Valid||!(t is UnfinishedThing u))return;
+   try {
+    var b=(Bill_ProductionWithUft)boundBillField.GetValue(u);
+    var back=b==null?null:(UnfinishedThing)boundUftField.GetValue(b);
+    current.Add("unfinished="+ThingInfo(t)+",boundBill="+(b==null?-1:(int)billIdField.GetValue(b))+",backref="+(back?.thingIDNumber??-1)+",suspended="+b?.suspended+",paused="+b?.paused+",mode="+b?.repeatMode?.defName+",count="+b?.repeatCount+",target="+b?.targetCount);
+   } catch { System.Threading.Interlocked.Increment(ref errors); }
+  }
+  static void ForbidEnd(Thing t,Pawn pawn,bool __result) { if(current==null)return;try {current.Add("forbidden="+ThingInfo(t)+",result="+__result);} catch {System.Threading.Interlocked.Increment(ref errors);} }
+  static void FastEnd(Pawn p,Thing t,bool __result) { if(current==null)return;try {current.Add("fast="+ThingInfo(t)+",result="+__result);} catch {System.Threading.Interlocked.Increment(ref errors);} }
+  static void ReserveEnd(Pawn claimant,LocalTargetInfo target,bool __result) { if(current==null)return;try {current.Add("reserve="+target+",result="+__result);} catch {System.Threading.Interlocked.Increment(ref errors);} }
+  static void FirstBillEnd(Bill __result) { if(current==null)return;try {current.Add("firstBill="+(__result==null?-1:(int)billIdField.GetValue(__result)));} catch {System.Threading.Interlocked.Increment(ref errors);} }
+  static void CarryEnd(ThingDef __0,int __result) { if(current==null)return;try {current.Add("carry="+__0?.defName+",result="+__result);} catch {System.Threading.Interlocked.Increment(ref errors);} }
   static void ValidatorEnd(Thing t,bool __result,Phase __state) {
    if(!__state.Valid||current==null) return;
    try { current.Add("candidate="+ThingInfo(t)+",valid="+__result+",rng="+__state.Before+":"+Rng()); } catch { System.Threading.Interlocked.Increment(ref errors); }

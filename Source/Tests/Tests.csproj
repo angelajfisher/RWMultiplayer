@@ -24,6 +24,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <Compile Remove="UnfinishedWorkUiSafetySmoke/**/*.cs" />
       <Compile Include="..\Client\Patches\BookSelectionOrder.cs" Link="BookSelectionOrder.cs" />
       <ProjectReference Include="..\ChatCommandContracts\ChatCommandContracts.csproj" />
       <ProjectReference Include="..\Common\Common.csproj" />

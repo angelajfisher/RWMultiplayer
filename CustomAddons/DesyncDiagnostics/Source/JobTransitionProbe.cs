@@ -9,27 +9,22 @@ using Verse;
 using Verse.AI;
 
 namespace DesyncDiagnostics {
- // Observe existing job transitions and the medical-bed menu action; never repeat game checks.
+ // Observe existing job transitions; never repeat game checks.
  internal static class JobTransitionProbe {
   const int Capacity=8192, PerTickLimit=128, StackLimit=4096;
   struct Row { internal long Seq; internal int Tick,Map,Pawn; internal bool Interface; internal string Event,Detail,Stack; }
   static readonly Row[] rows=new Row[Capacity]; static readonly object gate=new object();
   static int next,count,lastTick=int.MinValue,atTick; static long total,skipped,errors,truncated; static bool installed;
   static readonly FieldInfo pawnField=AccessTools.Field(typeof(Pawn_JobTracker),"pawn");
-  static FieldInfo bedField, menuPawnField;
   internal static void Install() {
    var h=new Harmony("simone.desyncdiagnostics.jobtransition");
    try {
     var start=AccessTools.DeclaredMethod(typeof(Pawn_JobTracker),"StartJob");
     var end=AccessTools.DeclaredMethod(typeof(Pawn_JobTracker),"EndCurrentJob");
-    var action=AccessTools.FirstInner(typeof(Building_Bed), t=>t.Name.Contains("DisplayClass") && AccessTools.DeclaredMethod(t,"<GetBedRestFloatMenuOption>b__0")!=null);
-    var method=action==null?null:AccessTools.DeclaredMethod(action,"<GetBedRestFloatMenuOption>b__0");
-    bedField=action==null?null:AccessTools.Field(action,"<>4__this"); menuPawnField=action==null?null:AccessTools.Field(action,"myPawn");
-    if(start==null||end==null||pawnField==null||method==null||bedField==null||menuPawnField==null) throw new MissingMethodException("job or medical-bed action hooks");
+    if(start==null||end==null||pawnField==null) throw new MissingMethodException("job transition hooks");
     h.Patch(start,prefix:new HarmonyMethod(typeof(JobTransitionProbe),nameof(Start)){priority=Priority.Last});
     h.Patch(end,prefix:new HarmonyMethod(typeof(JobTransitionProbe),nameof(End)){priority=Priority.Last});
-    h.Patch(method,prefix:new HarmonyMethod(typeof(JobTransitionProbe),nameof(BedAction)){priority=Priority.Last});
-    installed=true; Log.Message("[DesyncDiagnostics] "+Probe.Version+" job transition and medical-bed action journal installed.");
+    installed=true; Log.Message("[DesyncDiagnostics] "+Probe.Version+" job transition journal installed.");
    } catch(Exception ex) { h.UnpatchAll(h.Id); Log.Warning("[DesyncDiagnostics] job transition journal unavailable: "+ex); }
   }
   static string JobInfo(Job j) => j==null?"null":(j.def?.defName??"?")+"#"+j.loadID+";targetA="+j.targetA+";forced="+j.playerForced+";rest="+j.restUntilHealed;
@@ -41,11 +36,6 @@ namespace DesyncDiagnostics {
   static void End(Pawn_JobTracker __instance,JobCondition condition,bool startNewJob) {
    if(!installed||!MP.IsInMultiplayer) return;
    try { var p=(Pawn)pawnField.GetValue(__instance); Record(p,"job.end","job="+JobInfo(__instance.curJob)+";condition="+condition+";startNew="+startNewJob+";queue="+__instance.jobQueue.Count,true); }
-   catch { System.Threading.Interlocked.Increment(ref errors); }
-  }
-  static void BedAction(object __instance) {
-   if(!installed||!MP.IsInMultiplayer) return;
-   try { var p=(Pawn)menuPawnField.GetValue(__instance); var bed=(Building_Bed)bedField.GetValue(__instance); Record(p,"bed.action","bed="+(bed?.thingIDNumber??0)+";job="+JobInfo(p?.CurJob),true); }
    catch { System.Threading.Interlocked.Increment(ref errors); }
   }
   static void Record(Pawn p,string kind,string detail,bool stack) {
