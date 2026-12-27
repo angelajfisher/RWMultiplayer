@@ -26,6 +26,7 @@
     <ItemGroup>
       <Compile Remove="UnfinishedWorkUiSafetySmoke/**/*.cs" />
       <Compile Include="..\Client\Patches\BookSelectionOrder.cs" Link="BookSelectionOrder.cs" />
+      <Compile Include="..\Client\Patches\ChairFactionRule.cs" Link="ChairFactionRule.cs" />
       <ProjectReference Include="..\ChatCommandContracts\ChatCommandContracts.csproj" />
       <ProjectReference Include="..\Common\Common.csproj" />
       <ProjectReference Include="..\SourceGen\SourceGen.csproj" ReferenceOutputAssembly="true" />
