@@ -33,6 +33,7 @@ public sealed class MultifactionCompatMod : Mod
 			{ recoveryHarmony.UnpatchAll(recoveryHarmony.Id); Log.Error("[MP Multifaction Compat] RECOVERY MESSAGE PATCH FAILED (rolled back): " + e); }
 			WeHadATraderAlertPatch.Install(HarmonyId);
 			AssignAnimalFoodFactionPatch.Install(HarmonyId);
+			WorldMapLifeMeetingPatch.Install(HarmonyId);
 				var popupHarmony = new Harmony(HarmonyId + ".researchpopup");
 			try { ResearchPopupPatch.Install(popupHarmony); }
 			catch (Exception e)

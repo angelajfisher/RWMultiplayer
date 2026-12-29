@@ -1,10 +1,23 @@
-# Multifaction Compatibility 0.4.7
+# Multifaction Compatibility 0.4.8
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.8: World Map in Motion caravan meetings
+
+World Map in Motion (`WorldMapLife`, Workshop) runs its own caravan meetings and opens the dialog on every peer for
+whichever faction's caravan met someone, so one player got another colony's modal meeting popup (camera jump
+included), and answering it from the wrong peer desynced. Core's `ForeignCaravanDialogs` only wrapped vanilla's meeting
+and demand incidents. `WorldMapLifeMeetingPatch.cs` wraps `WMLMeet.Meet` in its begin/end hooks, so the dialog is built
+and tracked everywhere (option clicks still sync by owner) but only shown to the caravan's owner. `WMLMeet.Check` also
+refused a new meeting while any meeting dialog was in the local window stack, which would now differ between peers; a
+transpiler makes it read `ForeignCaravanDialogs.AnyPending` instead (unchanged outside multiplayer). Needs the core
+build that adds `Begin`/`End`/`AnyPending`. Build completed with no errors; live two-player validation pending (a
+meeting for the other faction's caravan: no popup for you, owner's Trade/Attack/Move on stays in sync).
+Not covered: the attack option's long event still jumps the camera on every peer, as in vanilla.
 
 ## Version 0.4.7: Assign Animal Food policy lookups
 

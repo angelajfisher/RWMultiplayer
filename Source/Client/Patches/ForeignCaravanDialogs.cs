@@ -21,7 +21,8 @@ namespace Multiplayer.Client.Patches
         public const int NoOwner = -1;
 
         // Dialogs built for a caravan, newest last. Includes the visible ones so a synced click can name its dialog.
-        static readonly List<(int owner, Dialog_NodeTree dialog)> tracked = new();
+        // The game is recorded so an entry left over from a previous game (a reload builds a new Game) is ignored.
+        static readonly List<(int owner, Dialog_NodeTree dialog, Game game)> tracked = new();
 
         // The faction that owns the caravan whose incident is executing right now, or NoOwner
         static int executingOwner = NoOwner;
@@ -39,18 +40,43 @@ namespace Multiplayer.Client.Patches
         [HarmonyPriority(Priority.First)]
         static void Prefix(IncidentParms parms)
         {
-            if (Multiplayer.Client == null || parms.target is not Caravan { Faction: { } faction } caravan)
-                return;
-
-            executingOwner = faction.loadID;
-            hidingExecuting = !IsLocalFaction(caravan.Faction);
+            if (parms.target is Caravan caravan)
+                Begin(caravan);
         }
 
         // A finalizer so an exception inside the incident cannot leave the state set
-        static void Finalizer()
+        static void Finalizer() => End();
+
+        // For code outside the core that opens its own caravan meeting dialog (a mod's meeting). Call Begin before it
+        // builds and adds the dialog and End (in a finalizer) afterwards; the dialog is then tracked for the
+        // caravan's faction and only added to the window stack on the peer that owns the caravan.
+        public static void Begin(Caravan caravan)
+        {
+            if (Multiplayer.Client == null || caravan?.Faction is not { } faction)
+                return;
+
+            executingOwner = faction.loadID;
+            hidingExecuting = !IsLocalFaction(faction);
+        }
+
+        public static void End()
         {
             executingOwner = NoOwner;
             hidingExecuting = false;
+        }
+
+        // The newest tracked meeting dialog of this type that is still waiting for an answer, hidden on this peer or
+        // not. Unlike WindowStack.WindowOfType it is the same on every peer, so simulation code may use it to hold
+        // back a second meeting.
+        public static T AnyPending<T>() where T : Dialog_NodeTree
+        {
+            tracked.RemoveAll(e => e.game != Current.Game);
+
+            for (int i = tracked.Count - 1; i >= 0; i--)
+                if (tracked[i].dialog is T match)
+                    return match;
+
+            return null;
         }
 
         // This machine's player controls the faction. Single-faction games (and no game) are always "local".
@@ -96,7 +122,7 @@ namespace Multiplayer.Client.Patches
 
                 // One live dialog per owner: a newer one replaces whatever that faction had left over
                 tracked.RemoveAll(e => e.owner == executingOwner);
-                tracked.Add((executingOwner, dialog));
+                tracked.Add((executingOwner, dialog, Current.Game));
 
                 return !hidingExecuting;
             }
