@@ -25,6 +25,7 @@
 
     <ItemGroup>
       <Compile Remove="UnfinishedWorkUiSafetySmoke/**/*.cs" />
+      <Compile Include="..\..\CustomAddons\MultifactionCompat\Source\ResearchTechRules.cs" Link="ResearchTechRules.cs" />
       <Compile Include="..\Client\Patches\BookSelectionOrder.cs" Link="BookSelectionOrder.cs" />
       <Compile Include="..\Client\Patches\ChairFactionRule.cs" Link="ChairFactionRule.cs" />
       <ProjectReference Include="..\ChatCommandContracts\ChatCommandContracts.csproj" />

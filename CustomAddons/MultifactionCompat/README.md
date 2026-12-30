@@ -19,6 +19,12 @@ build that adds `Begin`/`End`/`AnyPending`. Build completed with no errors; live
 meeting for the other faction's caravan: no popup for you, owner's Trade/Attack/Move on stays in sync).
 Not covered: the attack option's long event still jumps the camera on every peer, as in vanilla.
 
+## Version 0.4.8: faction-correct Research Reinvented progress
+
+When Tech Advancing is installed, it changes the tech level on a shared faction Def. Two colonies using that Def can have different research progress, so the last local update could make Research Reinvented apply a different cost factor on each peer. Its research calculation now derives Tech Advancing's level from the researcher's faction's own research progress and the mod's configured rules; it does not write the shared Def or initialize missing research records. The calculation is cached per research manager and invalidated when research completion or relevant settings change.
+
+The optional Tech Advancing rule requiring high-tech colonists is not covered: it uses a separate global pawn cache. If that rule is enabled or an original faction baseline is unavailable, the patch logs a warning and leaves the mod's original calculation in place. Other reads of the mutable faction Def are not changed. The 1.7 build and rule regression tests passed; the transpiler guard was checked against the installed method shape. Live multiplayer validation is pending.
+
 ## Version 0.4.7: Assign Animal Food policy lookups
 
 Assign Animal Food (`nercury.AssignAnimalFood`, Workshop) stores a caravan and a tamer food-policy id on each pawn and

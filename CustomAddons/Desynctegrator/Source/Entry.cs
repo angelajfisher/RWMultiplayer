@@ -37,6 +37,10 @@ namespace Desynctegrator
                 try { NiceBillCountPatch.Install(countHarmony); }
                 catch (Exception e)
                 { countHarmony.UnpatchAll(countHarmony.Id); Log.Error("[Desynctegrator] BILL COUNT PATCH FAILED (rolled back): " + e); }
+                var cutPlantsHarmony = new Harmony("simone.desynctegrator.cutplants");
+                try { CutPlantsNotificationPatch.Install(cutPlantsHarmony); }
+                catch (Exception e)
+                { cutPlantsHarmony.UnpatchAll(cutPlantsHarmony.Id); Log.Error("[Desynctegrator] CUT PLANTS WARNING PATCH FAILED (rolled back): " + e); }
                 var shooHarmony = new Harmony("simone.desynctegrator.shoo");
                 try { ShooNotificationPatch.Install(shooHarmony); }
                 catch (Exception e)

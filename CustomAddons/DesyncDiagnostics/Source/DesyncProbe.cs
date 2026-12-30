@@ -18,7 +18,7 @@ namespace DesyncDiagnostics {
  }
  internal static class Probe {
   const string Owner="simone.desyncdiagnostics";
-  internal const string Version="0.18.22";
+  internal const string Version="0.18.30";
   const int Capacity=262144;
   struct Row {
    internal int Map,Tick,Pawn,X,Z;
@@ -54,8 +54,11 @@ namespace DesyncDiagnostics {
     Log.Warning("[DesyncDiagnostics] Thing.DoTick attribution disabled: "+ex);
    }
    InstallTargeted("workselection", WorkSelectionProbe.Install);
-   InstallTargeted("jobtransition", JobTransitionProbe.Install);
+   InstallTargeted("jobids", JobIdProbe.Install);
    InstallTargeted("haulselection", HaulSelectionProbe.Install);
+   InstallTargeted("craftingprogress", CraftingProgressProbe.Install);
+   InstallTargeted("worldpawn", WorldPawnProbe.Install);
+   InstallTargeted("recreation", RecreationProbe.Install);
   }
   static void InstallTargeted(string name,Action install) {
    try { install(); } catch(Exception ex) {
@@ -64,9 +67,12 @@ namespace DesyncDiagnostics {
    }
   }
   static void WriteTargeted(string dir,string stamp) {
+   try { RecreationProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] recreation dump failed: "+ex); }
+   try { WorldPawnProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] world pawn dump failed: "+ex); }
    try { WorkSelectionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] work selection dump failed: "+ex); }
+   try { CraftingProgressProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] crafting progress dump failed: "+ex); }
    try { HaulSelectionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] haul selection dump failed: "+ex); }
-   try { JobTransitionProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] job transition dump failed: "+ex); }
+   try { JobIdProbe.Write(dir,stamp); } catch(Exception ex) { Log.Warning("[DesyncDiagnostics] job ID dump failed: "+ex); }
   }
   static void Hook(Harmony harmony,MethodInfo method,string prefix) {
    if(method==null) throw new MissingMethodException(prefix);
