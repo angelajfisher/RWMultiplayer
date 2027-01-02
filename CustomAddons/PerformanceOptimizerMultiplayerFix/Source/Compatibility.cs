@@ -13,6 +13,7 @@ public sealed class CompatibilityMod : Mod
 {
     public CompatibilityMod(ModContentPack content) : base(content)
     {
+        ShadowVerify.StartLogMirror(); // first, so this mod's own startup lines are captured too
         InitCompatibilityRepair.Install();
         InvisibleCacheSafety.Register();
         SkillLearningCacheSafety.Register();
@@ -28,6 +29,8 @@ public sealed class CompatibilityMod : Mod
             InstallBypass("mentalthreshold", MentalThresholdCachePatch.Install);
             InstallBypass("hostility", HostilityCachePatch.Install);
             InstallBypass("forbidden", ForbiddenCachePatch.Install);
+            // Last: local diagnostics observe the final patch set.
+            ShadowVerify.Install();
         });
     }
 
@@ -52,6 +55,10 @@ public sealed class CompatibilityMod : Mod
             list.CheckboxLabeled("Reuse repeated floating-animal movement calculations", ref movement, "Reuses a movement speed only within one cell-cost calculation.");
             if (raid != settings.raidWait || movement != settings.movement) OptimizationControls.SetOptions(raid, movement);
         }
+        list.GapLine();
+        list.Label(ShadowVerify.LogPath != null
+            ? "Shadow-verify diagnostics (this machine only) are writing " + ShadowVerify.LogPath
+            : "Shadow-verify diagnostics (this machine only) are installed; the log is created once a multiplayer session ticks.");
         list.End();
     }
     public static void Install()

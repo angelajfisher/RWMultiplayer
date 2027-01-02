@@ -72,8 +72,18 @@ separate re-signed copy instead of touching a signed app bundle in place,
 and track the target process by PID (`pgrep -f` + `caffeinate -w`) rather
 than by process ancestry, since RimWorld's self-relaunch breaks any
 ancestry-based approach. Also detect the Mac's actual CPU architecture
-(`uname -m`) rather than hardcoding `arch -arm64` - that fails outright on
-an Intel Mac.
+rather than hardcoding `arch -arm64` (that fails outright on an Intel Mac),
+and do it with `sysctl -n hw.optional.arm64` (`1` on Apple Silicon), **not**
+`uname -m`: if Steam or the script runs under Rosetta, `uname -m` reports
+`x86_64` and the game silently runs translated at about half speed (seen on the
+joiner: `Architecture: X64` in the render profile, "Intel" in Activity Monitor's
+Kind column).
+
+**A joiner whose wrapper predates this fix** needs the one-line change in
+`launch-rimworld-multiplayer.sh` (next to `RimWorld.app`): replace
+`if [ "$(uname -m)" = "arm64" ]; then` with
+`if [ "$(/usr/sbin/sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then`,
+then relaunch. Check afterwards that Activity Monitor's Kind says "Apple".
 
 **Saves stalling while the window is hidden is a separate, in-game cause.**
 Keeping the Mac awake does not fix it. RimWorld 1.7 (the Waylith engine, not
