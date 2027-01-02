@@ -28,6 +28,8 @@
       <Compile Include="..\..\CustomAddons\MultifactionCompat\Source\ResearchTechRules.cs" Link="ResearchTechRules.cs" />
       <Compile Include="..\Client\Patches\BookSelectionOrder.cs" Link="BookSelectionOrder.cs" />
       <Compile Include="..\Client\Patches\ChairFactionRule.cs" Link="ChairFactionRule.cs" />
+      <Compile Include="..\Client\Patches\PoliticalProprietyRule.cs" Link="PoliticalProprietyRule.cs" />
+      <Compile Include="..\Client\Patches\DoorVisitorRule.cs" Link="DoorVisitorRule.cs" />
       <ProjectReference Include="..\ChatCommandContracts\ChatCommandContracts.csproj" />
       <ProjectReference Include="..\Common\Common.csproj" />
       <ProjectReference Include="..\SourceGen\SourceGen.csproj" ReferenceOutputAssembly="true" />

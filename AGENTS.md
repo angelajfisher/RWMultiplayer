@@ -104,8 +104,12 @@ it is symlinked.
    the game is running, unless the user has said to hold the install. Addons: the DLL from
    `CustomAddons/<name>/1.7/Assemblies/` plus `About/About.xml`, the README and `LoadFolders.xml`, into
    `Mods/<name>/`. Core: `Multiplayer.dll`, `MultiplayerCommon.dll` and their `.pdb`s from `1.7/AssembliesCustom/`
-   into `Mods/Multiplayer/1.7/AssembliesCustom/`. Back up the files you replace with a timestamp suffix and `cmp`
-   the result. A running game may log misleading `BadImageFormatException`s until restarted.
+   into `Mods/Multiplayer/1.7/AssembliesCustom/`. `cmp` the result. **Do not create backup copies**
+   (`*.bak-*`, `*.backup-*`, timestamp-suffixed files) of the files you replace, in `Mods/` or anywhere else: git
+   history is the fallback if a change goes wrong, and hundreds of stale backups piled up before. If you find
+   backup files in an installed mod, delete them. Copy onto a running game's DLL via a temp file in the same
+   folder plus `mv`, never an in-place `cp`. A running game may log misleading `BadImageFormatException`s until
+   restarted.
 
 Do not build separate artifacts for the other players unless explicitly requested. Both peers must run the same
 build for any multiplayer test: mixed builds or runtimes between peers are not a valid test of anything.

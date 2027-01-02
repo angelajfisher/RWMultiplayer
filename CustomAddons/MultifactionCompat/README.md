@@ -1,10 +1,23 @@
-# Multifaction Compatibility 0.4.8
+# Multifaction Compatibility 0.4.9
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.9: Dubs Bad Hygiene fixtures for visiting colonists
+
+Dubs Bad Hygiene (`Dubwise.DubsBadHygiene`, Workshop) gives its toilets, latrines, basins, showers, baths and hot tubs
+(`Building_AssignableFixture`) a forbid/allow toggle. Multiplayer tracks that per faction and only the builder's faction
+has the fixture allowed, so a colonist of the other player faction visiting the map saw every fixture as forbidden,
+could not toggle it (not their building) and had to build their own. `DubsHygieneVisitorFixturePatch.cs` adds a
+postfix to `ForbidUtility.IsForbidden(Thing, Faction)`: when a *player* faction asks about a fixture owned by a
+*different player* faction, the answer is the owner's own setting. The owner can still forbid a fixture to everyone.
+NPC-owned or ownerless fixtures and a faction's own pawns are unchanged, as is everything outside multiplayer.
+Deterministic: it reads only the owner and asking faction. Not covered: fixtures linked to a bed or restricted by gender
+still apply Dubs' own assignment rules (`PawnAllowed`), as for any pawn. Build completed with no errors; live two-player
+validation pending (visitor from the other faction uses your toilet; forbidding it stops them).
 
 ## Version 0.4.8: World Map in Motion caravan meetings
 

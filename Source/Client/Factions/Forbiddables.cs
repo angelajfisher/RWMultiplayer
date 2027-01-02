@@ -84,7 +84,11 @@ namespace Multiplayer.Client
         {
             FactionContext.Push(Multiplayer.RealPlayerFaction);
             __state = __instance.forbiddenInt;
-            __instance.forbiddenInt = __instance.Forbidden;
+            // Ask the same question pawns do, so the X agrees with what the local faction can actually use
+            // (e.g. another player faction's doors and Dubs Bad Hygiene fixtures follow their owner's setting).
+            __instance.forbiddenInt = Multiplayer.Client != null && Multiplayer.RealPlayerFaction != null
+                ? ForbidUtility.IsForbidden(__instance.parent, Multiplayer.RealPlayerFaction)
+                : __instance.Forbidden;
         }
 
         [HarmonyPriority(MpPriority.MpLast)]
