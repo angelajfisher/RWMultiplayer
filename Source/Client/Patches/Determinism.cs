@@ -507,8 +507,13 @@ namespace Multiplayer.Client.Patches
 
         private static bool HasValueInCache(bool hasValueInCache, StatWorker worker, Thing t)
         {
-            var simulating = !Multiplayer.InInterface;
-            return hasValueInCache && !(simulating && worker.temporaryStatCache[t].gameTick < 0);
+            if (!hasValueInCache) return false;
+            if (Multiplayer.InInterface) return true;
+
+            // World and map clocks can differ. A cache entry written on a faster
+            // clock must not remain fresh until a slower clock catches up.
+            return StatCacheClockRule.CanUseInSimulation(worker.temporaryStatCache[t].gameTick,
+                Find.TickManager.TicksGame);
         }
 
         private static StatCacheEntry NewCacheTicksCtor(StatCacheEntry entry)

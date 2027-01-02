@@ -30,6 +30,8 @@
       <Compile Include="..\Client\Patches\ChairFactionRule.cs" Link="ChairFactionRule.cs" />
       <Compile Include="..\Client\Patches\PoliticalProprietyRule.cs" Link="PoliticalProprietyRule.cs" />
       <Compile Include="..\Client\Patches\DoorVisitorRule.cs" Link="DoorVisitorRule.cs" />
+      <Compile Include="..\Client\Patches\RoomBeautyFactionRule.cs" Link="RoomBeautyFactionRule.cs" />
+      <Compile Include="..\Client\Patches\StatCacheClockRule.cs" Link="StatCacheClockRule.cs" />
       <ProjectReference Include="..\ChatCommandContracts\ChatCommandContracts.csproj" />
       <ProjectReference Include="..\Common\Common.csproj" />
       <ProjectReference Include="..\SourceGen\SourceGen.csproj" ReferenceOutputAssembly="true" />
