@@ -48,7 +48,13 @@ namespace Multiplayer.Client
             if (Multiplayer.Client == null) return;
 
             if (___parent.Spawned)
+            {
                 __result = !___parent.Map.MpComp().GetCurrentCustomFactionData().unforbidden.Contains(___parent);
+                // A building another player faction lets us use (doors, Dubs Bad Hygiene fixtures) follows its owner's
+                // setting in IsForbidden, so the Allow button must read the same answer as the overlay and pathing.
+                if (__result && ___parent is Building && Faction.OfPlayer != null)
+                    __result = ForbidUtility.IsForbidden(___parent, Faction.OfPlayer);
+            }
             else
                 __result = false; // Keeping track of unspawned things is more difficult, just say it's not forbidden
         }

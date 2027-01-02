@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using HarmonyLib;
 using Multiplayer.API;
 using RimWorld;
@@ -6,8 +7,8 @@ using Verse;
 
 namespace MultifactionCompat
 {
-    // Dubs Bad Hygiene's toilets, latrines, basins, showers and baths (Building_AssignableFixture) carry
-    // CompForbiddable. Multiplayer keeps forbid state per faction, and a building is only "unforbidden"
+    // Dubs Bad Hygiene's toilets, latrines, basins, showers and baths (Building_AssignableFixture) and its
+    // stall doors (Building_StallDoor, not a vanilla Building_Door) carry CompForbiddable. Multiplayer keeps forbid state per faction, and a building is only "unforbidden"
     // for the faction that built it. A colonist of another player faction who is visiting that map
     // therefore sees every fixture as forbidden, cannot toggle it (it is not their building), and has to
     // build their own.
@@ -19,21 +20,22 @@ namespace MultifactionCompat
     // asking faction), so every peer computes the same result.
     internal static class DubsHygieneVisitorFixturePatch
     {
-        private static Type fixtureType;
+        private static Type[] followedTypes;
 
         internal static void Install(string harmonyId)
         {
             var harmony = new Harmony(harmonyId + ".dubshygienevisitors");
             try
             {
-                fixtureType = AccessTools.TypeByName("DubsBadHygiene.Building_AssignableFixture");
-                if (fixtureType == null) return;
+                followedTypes = new[] { "DubsBadHygiene.Building_AssignableFixture", "DubsBadHygiene.Building_StallDoor" }
+                    .Select(AccessTools.TypeByName).Where(t => t != null).ToArray();
+                if (followedTypes.Length == 0) return;
                 var target = AccessTools.DeclaredMethod(typeof(ForbidUtility), nameof(ForbidUtility.IsForbidden),
                     new[] { typeof(Thing), typeof(Faction) });
                 if (target == null || target.ReturnType != typeof(bool))
                     throw new InvalidOperationException("Unsupported ForbidUtility.IsForbidden(Thing, Faction) signature.");
                 harmony.Patch(target, postfix: new HarmonyMethod(typeof(DubsHygieneVisitorFixturePatch), nameof(Postfix)) { priority = Priority.Last });
-                Log.Message("[MP Multifaction Compat] Dubs Bad Hygiene fixtures follow their owner's forbid setting for visiting player factions.");
+                Log.Message("[MP Multifaction Compat] Dubs Bad Hygiene fixtures and stall doors follow their owner's forbid setting for visiting player factions.");
             }
             catch (Exception e)
             {
@@ -42,10 +44,17 @@ namespace MultifactionCompat
             }
         }
 
+        private static bool IsFollowed(Thing t)
+        {
+            foreach (var type in followedTypes)
+                if (type.IsInstanceOfType(t)) return true;
+            return false;
+        }
+
         private static void Postfix(Thing t, Faction faction, ref bool __result)
         {
             if (!__result || !MP.IsInMultiplayer || faction == null || t == null || !faction.IsPlayer) return;
-            if (!fixtureType.IsInstanceOfType(t)) return;
+            if (!IsFollowed(t)) return;
             var owner = t.Faction;
             if (owner == null || owner == faction || !owner.IsPlayer) return;
             __result = ForbidUtility.IsForbidden(t, owner); // owner != faction, so this cannot recurse

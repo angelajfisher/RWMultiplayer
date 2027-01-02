@@ -1,10 +1,19 @@
-# Multifaction Compatibility 0.4.9
+# Multifaction Compatibility 0.4.10
 
 Home for fixes that exist **only because a campaign has more than one player faction**: something
 (vanilla, a DLC or a Workshop mod) iterates every map, pawn, quest, letter or alert without asking
 whose it is, so one player sees or acts on another colony's things. Display-only fixes count. Fixes
 that would also be needed with a single player faction go to `GameplayNiceties/`, and see
 `AGENTS.md` for the full placement rules.
+
+## Version 0.4.10: Dubs Bad Hygiene stall doors
+
+Stall doors (`Building_StallDoor`) carry the same per-faction allow toggle as the Dubs fixtures but are not vanilla
+`Building_Door`s, so neither the fixture rule nor the core door rule covered them: visiting colonists could pass (no
+real door) but the stall doors drew the forbidden X. `DubsHygieneVisitorFixturePatch.cs` now follows the owner's
+setting for them too. Companion core change: the forbid getter that the Allow button reads now returns the same
+effective answer as the overlay and pathing for buildings, so a visitor no longer sees a crossed Allow button on a door
+that is drawn allowed. Build completed with no errors; live validation pending.
 
 ## Version 0.4.9: Dubs Bad Hygiene fixtures for visiting colonists
 
